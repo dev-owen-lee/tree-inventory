@@ -1,15 +1,17 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, memo } from "react";
 import "./storecard.scss";
 import random from "random";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../__redux/slices/StoreSlice";
 
-const StoreCard = ({ index, productInfo, onCardClick }) => {
+const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   const [rotation, setRotation] = React.useState(0);
   const [scale, setScale] = React.useState(1);
   const [bottomPadding, setBottomPadding] = useState("15px");
   const [showOverlay, setShowOverlay] = useState(false);
   const isMobile = useSelector((state) => state.appSlice.isMobile);
+  const [imageLoaded, setImageLoaded] = useState(false);
+  const imageRef = useRef(null);
 
   const titleRef = useRef(null);
   const dispatch = useDispatch();
@@ -23,6 +25,27 @@ const StoreCard = ({ index, productInfo, onCardClick }) => {
       }
     }
   }, [productInfo.title]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && imageRef.current) {
+            // Load the actual image
+            imageRef.current.src = productInfo.imagePath;
+          }
+        });
+      },
+      { rootMargin: "50px" }
+    );
+
+    if (imageRef.current) {
+      observer.observe(imageRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [productInfo.imagePath]);
+
   const handleMouseEnter = () => {
     // Generate a random degree between -20 and 20
     const randomDegree = random.boolean()
@@ -72,13 +95,22 @@ const StoreCard = ({ index, productInfo, onCardClick }) => {
       {showOverlay && <div className="overlay">Added to Cart</div>}
       <div className="img-container">
         {!isMobile && (
-          <img
-            loading="lazy"
-            style={imageStyle}
-            src={productInfo.imagePath}
-            onError={handleImageError}
-            alt="Product"
-          />
+          <>
+            {!imageLoaded && (
+              <img src="./store-images/rootstock.png" alt="Loading" />
+            )}
+            <img
+              ref={imageRef}
+              style={{
+                ...imageStyle,
+                display: imageLoaded ? "block" : "none",
+              }}
+              src="./store-images/rootstock.png" // Initial placeholder
+              onLoad={() => setImageLoaded(true)}
+              onError={handleImageError}
+              alt={productInfo.title}
+            />
+          </>
         )}
         {isMobile && (
           <img
@@ -105,5 +137,5 @@ const StoreCard = ({ index, productInfo, onCardClick }) => {
       </div>
     </div>
   );
-};
+});
 export default StoreCard;

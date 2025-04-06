@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useTransition } from "react";
 import "./cart.scss";
 import { useSelector, useDispatch } from "react-redux";
@@ -14,7 +15,7 @@ import {
 } from "../../utility/UtilityFuncs";
 import MissingInventoryModal from "../../components/MissingInventoryModal";
 
-const Cart = ({}) => {
+const Cart = ({ }) => {
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
   const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
@@ -188,11 +189,6 @@ const Cart = ({}) => {
     );
   };
 
-  const linkClass =
-    cartItems.length === 0 || getTotals().total < 0
-      ? "proceed-to-checkout-btn button-animation link-disabled"
-      : "proceed-to-checkout-btn button-animation";
-
   return (
     <div className="cart-container">
       <div className="cart-title-container">
@@ -298,7 +294,7 @@ const Cart = ({}) => {
             {cartItems.length <= 0 ? (
               <div>Proceed to Checkout</div>
             ) : (
-              <div className={linkClass} onClick={handleProceedToCheckout}>
+              <div className="proceed-to-checkout-btn button-animation" onClick={handleProceedToCheckout}>
                 Proceed to Checkout
               </div>
             )}

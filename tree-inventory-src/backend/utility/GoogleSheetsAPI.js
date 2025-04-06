@@ -50,7 +50,6 @@ async function authorize() {
   if (client) {
     return client;
   }
-  //error is on next line
   client = await authenticate({
     scopes: SCOPES,
     keyfilePath: CREDENTIALS_PATH,
