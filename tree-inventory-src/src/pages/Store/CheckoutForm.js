@@ -51,8 +51,8 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
       date: new Date().toLocaleDateString("en-CA"),
       total: formatCurrency(
         payWithCreditCard
-          ? getTotals().total - getTotals().couponSavings
-          : getTotals().subtotal - getTotals().couponSavings
+          ? getTotals().total
+          : getTotals().subtotal - getTotals().couponSavings + getTotals().tax
       ),
 
       itemsPurchased: cartItems
@@ -84,7 +84,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
             payWithCreditCard
               ? formatCurrency(getTotals().total)
               : formatCurrency(
-                  getTotals().subtotal - getTotals().couponSavings
+                  getTotals().subtotal - getTotals().couponSavings + getTotals().tax
                 ),
             cartItems
               .map((item) => `${item.title} (${item.numInCart})`)
@@ -109,7 +109,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
 
       const grandTotal = payWithCreditCard
         ? getTotals().total
-        : getTotals().subtotal - getTotals().couponSavings;
+        : getTotals().subtotal - getTotals().couponSavings + getTotals().tax;
 
       navigate(
         `/thank-you?payWithCreditCard=${payWithCreditCard}&orderID=${updatedFormData.orderID}&grandTotal=${grandTotal}`
@@ -221,6 +221,12 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
               </div>
             ))}
           <div>
+            <h3>Tax (14%):</h3>{" "}
+            <span className="subtotal">
+              <h3>{formatCurrency(getTotals().tax)}</h3>
+            </span>
+          </div>
+          <div>
             <div>
               <h3>Credit Card Fee:</h3> <p>3% charge for credit card*</p>
             </div>
@@ -239,7 +245,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
                 {payWithCreditCard
                   ? formatCurrency(getTotals().total)
                   : formatCurrency(
-                      getTotals().subtotal - getTotals().couponSavings
+                      getTotals().subtotal - getTotals().couponSavings + getTotals().tax
                     )}
               </h2>
             </span>
@@ -264,7 +270,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
               <span className="bold">
                 Send an E-Transfer of{" "}
                 {formatCurrency(
-                  getTotals().subtotal - getTotals().couponSavings
+                  getTotals().subtotal - getTotals().couponSavings + getTotals().tax
                 )}
                 $ to maplegrovepermaculture@gmail.com
               </span>

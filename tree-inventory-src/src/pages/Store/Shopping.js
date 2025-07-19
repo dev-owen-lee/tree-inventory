@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, memo } from "react";
-import "./shopping.scss"; // Import your modal CSS here
+import "./shopping.scss";
 import { useSelector } from "react-redux";
 import StoreCard from "../../components/StoreCard";
 import shoppingCartIcon from "../../assets/icons/checkout.png";
@@ -18,6 +18,7 @@ const Shopping = ({ storeData }) => {
   const numItemsInCart = useSelector(
     (state) => state.storeSlice.numItemsInCart
   );
+  console.log(storeData);
   const isMobile = useSelector((state) => state.appSlice.isMobile);
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -89,22 +90,30 @@ const Shopping = ({ storeData }) => {
 
   // Memoize sorted and filtered products
   const filteredAndSortedProducts = useMemo(() => {
-    let productList = storeTab === "Everything" ? allTrees : 
-      storeTab === "Nut and Other Tree Seedlings" ? nutOthers :
-      storeTab === "Perennials, Berries and Bushes" ? perennialBerryBushes :
-      storeTab === "Supplies" ? supplies :
-      storeTab === "Rootstock" ? rootstock :
-      allTrees;
+    let productList =
+      storeTab === "Everything"
+        ? allTrees
+        : storeTab === "Nut and Other Tree Seedlings"
+        ? nutOthers
+        : storeTab === "Perennials, Berries and Bushes"
+        ? perennialBerryBushes
+        : storeTab === "Supplies"
+        ? supplies
+        : storeTab === "Rootstock"
+        ? rootstock
+        : allTrees;
 
     if (searchTerm) {
-      productList = productList.filter(item =>
-        item.Variety.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+      productList = productList.filter(
+        (item) =>
+          item.Variety.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (item.description &&
+            item.description.toLowerCase().includes(searchTerm.toLowerCase()))
       );
     }
 
     if (showOnlyAvailable) {
-      productList = productList.filter(item => item.Inventory > 0);
+      productList = productList.filter((item) => item.Inventory > 0);
     }
 
     // Map to Product objects
@@ -127,7 +136,17 @@ const Shopping = ({ storeData }) => {
     });
 
     return sortProducts(products, sortType);
-  }, [storeTab, searchTerm, showOnlyAvailable, sortType, allTrees, nutOthers, perennialBerryBushes, supplies, rootstock]);
+  }, [
+    storeTab,
+    searchTerm,
+    showOnlyAvailable,
+    sortType,
+    allTrees,
+    nutOthers,
+    perennialBerryBushes,
+    supplies,
+    rootstock,
+  ]);
 
   // Memoize callback functions
   const handleCardClick = useCallback((productInfo) => {
@@ -151,52 +170,58 @@ const Shopping = ({ storeData }) => {
 
   // Modified generateFruitCards that uses the same pattern
   const generateFruitCards = useCallback(() => {
-    return Object.entries(fruitTrees).map(([key, value]) => {
-      if (!value || !value.length) return null;
+    return Object.entries(fruitTrees)
+      .map(([key, value]) => {
+        if (!value || !value.length) return null;
 
-      const filteredValue = value.filter(item => {
-        if (showOnlyAvailable && item.Inventory <= 0) return false;
-        if (searchTerm && !item.Variety.toLowerCase().includes(searchTerm.toLowerCase())) return false;
-        return true;
-      });
+        const filteredValue = value.filter((item) => {
+          if (showOnlyAvailable && item.Inventory <= 0) return false;
+          if (
+            searchTerm &&
+            !item.Variety.toLowerCase().includes(searchTerm.toLowerCase())
+          )
+            return false;
+          return true;
+        });
 
-      if (!filteredValue.length) return null;
+        if (!filteredValue.length) return null;
 
-      return (
-        <div key={key} className="fruit-basket">
-          <div>
-            <h2 className="basket-title">{key}</h2>
+        return (
+          <div key={key} className="fruit-basket">
+            <div>
+              <h2 className="basket-title">{key}</h2>
+            </div>
+            <div className="cards-container">
+              {filteredValue.map((item, index) => {
+                let imagePath = `./store-images/${item.Variety.toLowerCase()
+                  .replace(/\s+/g, "-")
+                  .replace(/[^a-z0-9-]/g, "")}.png`;
+
+                const product = new Product(
+                  item.Variety,
+                  item.Price,
+                  item.Inventory > 0,
+                  item.Description,
+                  item.Size,
+                  item.Rootstock,
+                  item.Pollination,
+                  item.Form,
+                  imagePath
+                );
+
+                return (
+                  <StoreCard
+                    key={`${key}-${index}`}
+                    productInfo={product}
+                    onCardClick={handleCardClick}
+                  />
+                );
+              })}
+            </div>
           </div>
-          <div className="cards-container">
-            {filteredValue.map((item, index) => {
-              let imagePath = `./store-images/${item.Variety.toLowerCase()
-                .replace(/\s+/g, "-")
-                .replace(/[^a-z0-9-]/g, "")}.png`;
-
-              const product = new Product(
-                item.Variety,
-                item.Price,
-                item.Inventory > 0,
-                item.Description,
-                item.Size,
-                item.Rootstock,
-                item.Pollination,
-                item.Form,
-                imagePath
-              );
-
-              return (
-                <StoreCard
-                  key={`${key}-${index}`}
-                  productInfo={product}
-                  onCardClick={handleCardClick}
-                />
-              );
-            })}
-          </div>
-        </div>
-      );
-    }).filter(Boolean); // Remove null entries
+        );
+      })
+      .filter(Boolean); // Remove null entries
   }, [fruitTrees, showOnlyAvailable, searchTerm, handleCardClick]);
 
   const removeUnavailable = (productList) => {

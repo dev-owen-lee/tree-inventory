@@ -25,7 +25,7 @@ const ThankYou = () => {
             Only one more step to fruit bearing bliss!
             <br />{" "}
             <span className="bold">
-              To complete the order, please send an etransfer of {grandTotal}$
+              To complete the order, please send an etransfer of ${grandTotal}
               to maplegrovepermaculture@gmail.com.
             </span>{" "}
             As soon as we can confirm payment, you can expect a confirmation

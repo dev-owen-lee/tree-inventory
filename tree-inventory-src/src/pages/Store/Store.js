@@ -39,7 +39,7 @@ function Store() {
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
   const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
-  const data = useSelector((state) => state.storeSlice.googleSheetData);
+  const storeData = useSelector((state) => state.storeSlice.googleSheetData);
   const status = useSelector((state) => state.storeSlice.status);
 
   //END OF FROM GOOGLE SHEETS
@@ -180,7 +180,7 @@ function Store() {
               <img className="__store-hero" src={storeHero} alt="Store main" />
               <div className="sale-banner">
                 <h2>Pre Order Sale</h2>
-                <h4 className="bold">No Tax Site-Wide!</h4>
+                {/* <h4 className="bold">No Tax Site-Wide!</h4> */}
               </div>
             </div>
           )}
@@ -188,7 +188,7 @@ function Store() {
       </div>
       <div className="store-content-container">
         <Routes>
-          <Route index element={<Shopping storeData={data} />} />
+          <Route index element={<Shopping storeData={storeData} />} />
           <Route path="review-cart" element={<Cart />} />
           <Route path="thank-you" element={<ThankYou />} />
           <Route path="checkout" element={<Checkout />} />

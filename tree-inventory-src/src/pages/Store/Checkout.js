@@ -52,7 +52,7 @@ const Checkout = () => {
   }, []);
 
   const getTotals = () => {
-    let totals = { subtotal: 0, credit: 0, couponSavings: 0, total: 0 };
+    let totals = { subtotal: 0, tax: 0, credit: 0, couponSavings: 0, total: 0 };
 
     // Calculate the subtotal
     cartItems.forEach((item) => {
@@ -64,12 +64,15 @@ const Checkout = () => {
       totals.couponSavings += parseFloat(coupon.dollarsSaved);
     });
 
-    // Calculate the tax or additional credit
-    // Assuming the credit is based on the subtotal minus coupon savings
-    totals.credit = (totals.subtotal - totals.couponSavings) * 0.03;
+    // Calculate tax (14% on subtotal after coupons)
+    let subtotalAfterCoupons = totals.subtotal - totals.couponSavings;
+    totals.tax = subtotalAfterCoupons * 0.14; // 14% tax rate for Nova Scotia
+
+    // Calculate the credit card fee (3% on subtotal after coupons + tax)
+    totals.credit = (subtotalAfterCoupons + totals.tax) * 0.03;
 
     // Calculate the grand total for credit card
-    totals.total = totals.subtotal - totals.couponSavings + totals.credit;
+    totals.total = subtotalAfterCoupons + totals.tax + totals.credit;
     return totals;
   };
 

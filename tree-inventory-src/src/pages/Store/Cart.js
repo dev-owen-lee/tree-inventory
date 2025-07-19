@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useTransition } from "react";
 import "./cart.scss";
 import { useSelector, useDispatch } from "react-redux";
@@ -15,13 +14,14 @@ import {
 } from "../../utility/UtilityFuncs";
 import MissingInventoryModal from "../../components/MissingInventoryModal";
 
-const Cart = ({ }) => {
+const Cart = ({}) => {
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
   const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
   const { storeData } = useSelector((state) => ({
     storeData: state.storeSlice.googleSheetData,
   }));
+  console.log(cartItems);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupons, setAppliedCoupons] = useState([]);
   const [couponMessage, setCouponMessage] = useState("");
@@ -54,22 +54,33 @@ const Cart = ({ }) => {
 
   // get the totals for items in the cart
   const getTotals = () => {
-    let totals = { subtotal: 0, couponSavings: 0, total: 0 };
+    console.log(cartItems);
+    let totals = { subtotal: 0, couponSavings: 0, tax: 0, total: 0 };
 
     // Calculate the subtotal from the cart items
     cartItems.forEach((item) => {
-      totals.subtotal += parseFloat(item.price) * item.numInCart;
+      const itemPrice = parseFloat(item.price) || 0;
+      const itemQuantity = parseInt(item.numInCart) || 0;
+      totals.subtotal += itemPrice * itemQuantity;
     });
 
     // Calculate the total coupon savings
     appliedCoupons.forEach((coupon) => {
-      totals.couponSavings += parseFloat(coupon.dollarsSaved);
+      const couponSavings = parseFloat(coupon.dollarsSaved) || 0;
+      totals.couponSavings += couponSavings;
     });
 
-    // Calculate the final total: subtract coupon savings from subtotal, then add 3% of the new subtotal
+    // Calculate tax (14% on subtotal after coupons)
     let subtotalAfterCoupons = totals.subtotal - totals.couponSavings;
-    let credit = subtotalAfterCoupons * 0.03; // 3% credit based on the subtotal after coupon deductions
-    totals.total = subtotalAfterCoupons + credit;
+    totals.tax = subtotalAfterCoupons * 0.14; // 14% tax rate for Nova Scotia
+
+    // Calculate the final total: subtotal - coupons + tax
+    totals.total = subtotalAfterCoupons + totals.tax;
+
+    // Ensure all values are valid numbers
+    Object.keys(totals).forEach((key) => {
+      totals[key] = isNaN(totals[key]) ? 0 : totals[key];
+    });
 
     return totals;
   };
@@ -117,6 +128,9 @@ const Cart = ({ }) => {
   };
 
   const applyCoupon = () => {
+    if (couponInput === "") {
+      return;
+    }
     const matchedCoupon = validCoupons.find(
       (coupon) => coupon.code === couponInput.trim()
     );
@@ -249,24 +263,34 @@ const Cart = ({ }) => {
             <p>{getTotalItemCount()} Items</p>
           </div>
           <div className="order-financial-info">
-            <div className="total">
-              <h2>Total: </h2>{" "}
+            <div>
+              <h3>Subtotal:</h3>{" "}
               <span>
-                <h2>
-                  {formatCurrency(
-                    getTotals().subtotal - getTotals().couponSavings
-                  )}
-                </h2>
+                <h3>{formatCurrency(getTotals().subtotal)}</h3>
               </span>
             </div>
             {appliedCoupons.map((coupon, index) => (
               <div key={index} className="conditional-coupon">
-                <h2>{coupon.code}</h2>
-                <span>
-                  <h2>- {formatCurrency(coupon.dollarsSaved)}</h2>
-                </span>
+                <h3>{coupon.code}</h3>
+                {coupon.dollarsSaved > 0 && (
+                  <span>
+                    <h3>- {formatCurrency(coupon.dollarsSaved)}</h3>
+                  </span>
+                )}
               </div>
             ))}
+            <div>
+              <h3>Tax (14%):</h3>{" "}
+              <span>
+                <h3>{formatCurrency(getTotals().tax)}</h3>
+              </span>
+            </div>
+            <div className="total">
+              <h2>Total: </h2>{" "}
+              <span>
+                <h2>{formatCurrency(getTotals().total)}</h2>
+              </span>
+            </div>
             <p>**Credit card payments are subject to a 3% surcharge</p>
           </div>
           <div className="coupon-container">
@@ -294,7 +318,10 @@ const Cart = ({ }) => {
             {cartItems.length <= 0 ? (
               <div>Proceed to Checkout</div>
             ) : (
-              <div className="proceed-to-checkout-btn button-animation" onClick={handleProceedToCheckout}>
+              <div
+                className="proceed-to-checkout-btn button-animation"
+                onClick={handleProceedToCheckout}
+              >
                 Proceed to Checkout
               </div>
             )}
