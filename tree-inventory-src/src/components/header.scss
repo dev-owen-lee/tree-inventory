@@ -1,49 +1,63 @@
 @import "../assets/colors.scss";
 
 .header {
-  background-color: $accent;
-  position: absolute;
-  display: flex;
-  flex-direction: row;
-  gap: 6em;
-  padding: 2em;
-  padding-right: 3em;
-  top: 0.5em;
-  left: 0.5em;
-  height: calc(9em + (30 - 9) * ((100vw - 945px) / (945 - 480)));
-  min-height: 9em;
-  border-radius: 20px;
-  box-shadow: inset 0 0 5px 0 rgba(80, 57, 6, 0.781);
-
-  @media (max-width: 590px) {
-    gap: 2em;
-    padding: 1em;
-    padding-right: 1.5em;
+  background-color: rgba(244, 235, 221, 0.3);
+  backdrop-filter: blur(4px);
+  position: fixed;
+  width: 100vw;
+  z-index: 100000;
+  .header-content {
+    display: flex;
+    flex-direction: row;
+    height: 6em;
+    justify-content: space-between;
+    padding: 2.5em;
     align-items: center;
+    max-width: 1310px;
+    margin-left: auto;
+    margin-right: auto;
     a {
-      display: flex;
-      align-items: center;
+      text-decoration: none;
+      line-height: 1;
     }
   }
 
-  .logo-container {
-    height: 6em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    .__maple-grove-permaculture {
-      height: 8vw;
-      max-height: 5em;
-      min-height: 2em;
-      object-fit: cover;
-      //mobile
-      @media (max-width: 590px) {
-        object-fit: contain;
-        height: 15vw;
+  .MGLogo {
+    gap: 0.5ch;
+    h2,
+    span {
+      font-size: 1.4rem;
+      -webkit-text-stroke: 0px;
+    }
+    img {
+      margin-right: 0.5em;
+      width: 4em;
+    }
+  }
+  @media (max-width: 1100px) {
+    .header-content {
+      height: 100%;
+      padding: 1em;
+    }
+    .MGLogo {
+      padding: 0;
+      gap: 0;
+      line-height: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      h2 {
+        margin-left: 0;
+        text-align: left;
+      }
+      img {
+        margin-right: 0.5em;
+        width: 4em;
+        height: auto;
       }
     }
   }
+
   .links-container {
     display: flex;
     height: 5em;
@@ -53,45 +67,53 @@
     gap: 2.5em;
 
     .header-link {
-      color: $text;
+      font-family: "Londrina";
+      color: var(--color-dark);
+      letter-spacing: 1px;
       text-decoration: none;
       cursor: pointer;
-      font-size: 0.75rem;
+      font-size: 1rem;
       text-align: center;
       text-decoration: none;
       transition: transform 0.2s ease-in-out, color 0.2s ease-in-out;
       &:hover {
-        color: $lightBrown;
+        color: var(--color-green-200);
       }
     }
     .active {
-      transform: scale(1.1);
       color: $lightBrown;
-      border-bottom: 2px solid $lightBrown;
+      color: var(--color-green-200);
     }
     // sidebar
     @media (max-width: 1100px) {
-      background-image: url("../../src/assets/images/bg.png");
+      background-color: var(--color-dark);
       opacity: 0.99;
       position: fixed;
-      border-left: 15px double $darkBrown;
       top: 0;
       right: 0;
-      height: 100%;
+      height: 100vh;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
       justify-content: flex-start;
       padding: 4em;
       padding-top: 10em;
       transform: translateX(100%);
       transition: 0.5s ease;
       z-index: 200;
+      .header-link {
+        color: var(--color-green-100);
+        letter-spacing: 2px;
+        &.active {
+          color: var(--color-light) !important;
+        }
+      }
       .close-icon {
         position: absolute;
         top: 0.5em;
         right: 0.5em;
         font-size: 35px;
         cursor: pointer;
+        color: var(--color-green-100);
       }
     }
     &.active {
@@ -104,24 +126,11 @@
     cursor: pointer;
     align-self: center;
     font-size: 35px;
+    color: var(--color-dark);
   }
 }
 
-//when screen is small
-@media (max-width: 1000px) {
-  .header {
-    width: 100%;
-    justify-content: space-between;
-    height: 9em;
-    transition: height 0.3s ease;
-  }
-}
-
-//when screen is big
 @media (min-width: 1100px) {
-  .header {
-    height: 30vw;
-  }
   .hamburger-icon {
     display: none;
   }

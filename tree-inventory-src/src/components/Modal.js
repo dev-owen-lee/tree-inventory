@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
-import "./modal.scss"; // Import your modal CSS here
-import { useDispatch } from "react-redux";
+import "./modal.scss";
+import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../__redux/slices/StoreSlice";
 import Tooltip from "./Tooltip";
 import tooltipIcon from "../assets/icons/tooltip.png";
+import Button from "./Button/Button";
 
 const Modal = ({ product, onClose }) => {
   const [quantity, setQuantity] = useState(1);
@@ -11,8 +12,9 @@ const Modal = ({ product, onClose }) => {
   const [showOverlay, setShowOverlay] = useState(false);
   const dispatch = useDispatch();
 
-  const descriptionRef = useRef(null); // Ref for the product description container
+  const descriptionRef = useRef(null);
   const [showScrollbar, setShowScrollbar] = useState(false);
+  const isMobile = useSelector((state) => state.appSlice.isMobile);
 
   useEffect(() => {
     const descriptionContainer = descriptionRef.current;
@@ -37,23 +39,34 @@ const Modal = ({ product, onClose }) => {
     };
     dispatch(addToCart(productDataForCart));
     setShowOverlay(true);
-    setTimeout(() => setShowOverlay(false), 2000);
+    setTimeout(() => setShowOverlay(false), 2500);
   };
 
   useEffect(() => {
     const handleContainerClick = (event) => {
       if (modalRef.current && !modalRef.current.contains(event.target)) {
-        // Click occurred outside the modal, close the modal
         onClose();
       }
     };
 
-    const container = document.querySelector(".store-content"); // Adjust the selector as needed
-    container.addEventListener("click", handleContainerClick);
+    const handleEscapeKey = (event) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
 
-    // Clean up the event listener when the component unmounts
+    const container = document.querySelector(".store-content");
+    if (container) {
+      container.addEventListener("click", handleContainerClick);
+    }
+
+    document.addEventListener("keydown", handleEscapeKey);
+
     return () => {
-      container.removeEventListener("click", handleContainerClick);
+      if (container) {
+        container.removeEventListener("click", handleContainerClick);
+      }
+      document.removeEventListener("keydown", handleEscapeKey);
     };
   }, [onClose]);
 
@@ -65,14 +78,37 @@ const Modal = ({ product, onClose }) => {
     const newQuantity = e.target.value;
     setQuantity(newQuantity ? parseInt(newQuantity, 10) : "");
   };
+
+  const handleQuantityBlur = () => {
+    if (!quantity || quantity < 1) {
+      setQuantity(1);
+    }
+  };
+
+  const incrementQuantity = () => {
+    setQuantity((prev) => prev + 1);
+  };
+
+  const decrementQuantity = () => {
+    if (quantity > 1) {
+      setQuantity((prev) => prev - 1);
+    }
+  };
+
   return (
     <div className="modal-backdrop">
       <div className="modal" ref={modalRef}>
         {showOverlay && (
-          <div className="overlay">Added {quantity} items to Cart</div>
+          <div className="overlay">
+            Added {quantity} {quantity === 1 ? "item" : "items"} to Cart!
+          </div>
         )}
-        <button className="close-button" onClick={onClose}>
-          X
+        <button
+          className="close-button"
+          onClick={onClose}
+          aria-label="Close modal"
+        >
+          <p>x</p>
         </button>
         <div className="modal-left">
           <h2>{product.title}</h2>
@@ -81,11 +117,13 @@ const Modal = ({ product, onClose }) => {
             {product.inStock ? "In Stock" : "Currently Unavailable"}
           </p>
           <div className="mobile-product-img">
-            <img
-              src={product.imagePath}
-              onError={handleImageError}
-              alt="Modal"
-            />
+            {isMobile && (
+              <img
+                src={product.imagePath}
+                onError={handleImageError}
+                alt={product.title}
+              />
+            )}
           </div>
           <div
             className={`product-description-container ${
@@ -97,76 +135,106 @@ const Modal = ({ product, onClose }) => {
           </div>
           <div>
             <div className="quantity-input-container">
-              <input
-                type="number"
-                value={quantity}
-                onChange={handleQuantityChange}
-                onBlur={() => {
-                  if (!quantity) setQuantity(1);
-                }}
-              />
-
-              <button disabled={!product.inStock} onClick={handleAddToCart}>
+              <div className="quantity-controls">
+                <button
+                  type="button"
+                  onClick={decrementQuantity}
+                  disabled={quantity <= 1}
+                  className="quantity-btn"
+                  aria-label="Decrease quantity"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  value={quantity}
+                  onChange={handleQuantityChange}
+                  onBlur={handleQuantityBlur}
+                  min="1"
+                  aria-label="Product quantity"
+                />
+                <button
+                  type="button"
+                  onClick={incrementQuantity}
+                  className="quantity-btn"
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+              </div>
+              <Button
+                disabled={!product.inStock}
+                onClick={handleAddToCart}
+                className="add-to-cart-btn"
+                variant="secondary"
+              >
                 Add to Cart
-              </button>
+              </Button>
             </div>
           </div>
         </div>
         <div className="modal-right">
-          <img src={product.imagePath} onError={handleImageError} alt="Modal" />
+          {!isMobile && (
+            <img
+              src={product.imagePath}
+              onError={handleImageError}
+              alt={product.title}
+              loading="lazy"
+            />
+          )}
           <div className="product-detail-container">
             {product.size && (
-              <div className="product-detail">
-                <Tooltip text="The sizes listed in cm are heights. Those in mm are the width of the trunk.">
+              <Tooltip text="The sizes listed in cm are heights. Those in mm are the width of the trunk.">
+                <div className="product-detail">
                   <img
                     className="__tooltip"
                     alt="tooltip icon"
                     src={tooltipIcon}
                   />
-                </Tooltip>
-                <span className="bold">Size: </span>
-                {product.size}
-              </div>
+                  <span className="bold">Size: </span>
+                  <span>{product.size}</span>
+                </div>
+              </Tooltip>
             )}
 
             {product.form && (
-              <div className="product-detail">
-                <Tooltip text="Many of the items are being sold bare root. meaning that there is no soil or pot with the plant and that it must be planted immediately or stored appropriately.">
-                  <img
-                    className="__tooltip"
-                    alt="tooltip icon"
-                    src={tooltipIcon}
-                  />{" "}
-                </Tooltip>
-                <span className="bold">Form: </span>
-                {product.form}
-              </div>
-            )}
-            {product.rootstock && (
-              <div className="product-detail">
-                <Tooltip text="Rootstock refers to the lower part of a grafted plant, determining the tree's growth rate, size, and resilience. It affects the fruit yield, disease resistance, and adaptability to soil and climate conditions.">
-                  <img
-                    className="__tooltip"
-                    alt="tooltip icon"
-                    src={tooltipIcon}
-                  />{" "}
-                </Tooltip>
-                <span className="bold">Rootstock: </span>
-                {product.rootstock}
-              </div>
-            )}
-            {product.pollination && (
-              <div className="product-detail">
-                <Tooltip text="Proper pollination is essential for some plants to produce fruit. Make sure you understand the pollination requirements of your purchase.">
+              <Tooltip text="Many of the items are being sold bare root. meaning that there is no soil or pot with the plant and that it must be planted immediately or stored appropriately.">
+                <div className="product-detail">
                   <img
                     className="__tooltip"
                     alt="tooltip icon"
                     src={tooltipIcon}
                   />
-                </Tooltip>
-                <span className="bold">Pollination: </span>
-                {product.pollination}
-              </div>
+                  <span className="bold">Form: </span>
+                  <span>{product.form}</span>
+                </div>
+              </Tooltip>
+            )}
+            {product.rootstock && (
+              <Tooltip text="Rootstock refers to the lower part of a grafted plant, determining the tree's growth rate, size, and resilience. It affects the fruit yield, disease resistance, and adaptability to soil and climate conditions.">
+                <div className="product-detail">
+                  <img
+                    className="__tooltip"
+                    alt="tooltip icon"
+                    src={tooltipIcon}
+                  />
+                  <span className="bold">Rootstock: </span>
+                  <span>{product.rootstock}</span>
+                </div>
+              </Tooltip>
+            )}
+            {product.pollination && (
+              <Tooltip text="Proper pollination is essential for some plants to produce fruit. Make sure you understand the pollination requirements of your purchase.">
+                <div className="product-detail">
+                  <img
+                    className="__tooltip"
+                    alt="tooltip icon"
+                    src={tooltipIcon}
+                  />
+                  <span className="bold">Pollination: </span>
+                  <span>{product.pollination}</span>
+                </div>
+              </Tooltip>
             )}
           </div>
         </div>

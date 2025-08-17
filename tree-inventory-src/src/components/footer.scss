@@ -1,46 +1,55 @@
-
 @import "../assets/colors.scss";
 @import "../assets/page-layout.scss";
 .footer {
-  background-color: #f0f0f0; // Example background color
+  background-color: var(--color-light); // Example background color
   padding: 20px 10vw;
   width: 100%;
-  position:relative;
+  position: relative;
   display: flex;
-  justify-content: space-between;  
+  justify-content: space-between;
   align-items: center;
   @media (max-width: 750px) {
-    padding:20px 5px;
+    padding: 20px 5px;
   }
   @media (max-width: 570px) {
     flex-direction: column;
-    gap:1em;
+    gap: 1em;
   }
-  .right{
-    display: flex;;
+  .left,
+  .right {
+    display: flex;
+    flex-direction: row;
+    flex-direction: column;
+    gap: 1em;
+    color: var(--color-green-300);
+    font-weight: bold;
+  }
+  .right {
+    display: flex;
     flex-direction: column;
     align-items: flex-end;
+    p,
+    a {
+      color: var(--color-dark);
+    }
     @media (max-width: 570px) {
-      padding-top:1em;
-      border-top:1px solid #333;
+      padding-top: 1em;
     }
   }
 
-  .contact-pair{
+  .contact-pair {
     display: flex;
     align-items: center;
-    gap:1em;
+    gap: 1em;
     text-decoration: none;
-    color:$darkBrown;
-    img{
-      width:5vw;
-      max-width:50px;
-      height:5vw;
-      max-height:50px;
+    img {
+      width: 2em;
+      max-width: 50px;
+      height: 2em;
+      max-height: 50px;
     }
   }
-  .link:hover{
-    color:$lightBrown;
+  .link:hover {
+    color: var(--color-purple-100);
   }
-  
 }

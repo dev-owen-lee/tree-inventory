@@ -15,7 +15,7 @@
 
   .contact-details {
     border-radius: $borderRadius;
-    background-color: $blue;
+    background-color: var(--color-dark);
     color: $lightGray;
     display: flex;
     gap: 1em;
@@ -24,6 +24,10 @@
     width: 100%;
     h2 {
       padding-left: 0.5em;
+      font-family: var(--display-font);
+      color: var(--color-light);
+      font-weight: 300;
+      letter-spacing: 2px;
     }
     .form-group {
       display: flex;
@@ -51,22 +55,24 @@
 
   .pickup-locations {
     border-radius: $borderRadius;
-    background-color: $blue;
-    color: $lightGray;
+    background-color: var(--color-dark);
+    color: var(--color-light);
     width: 100%;
     padding: 1em 2em;
+    display: flex;
+    flex-direction: column;
     gap: 1em;
     .location-item {
       display: flex;
       gap: 1em;
-      padding: 0.25em;
+      padding: 1em;
       border-radius: $borderRadius;
-      border: 1px solid gray;
+      border: 1px solid var(--color-green-100);
       $box-shadow: 3px 3px 5px 0px rgba(233, 233, 233, 0.3);
 
-      margin: 0.5em 0em;
       .location {
-        font-size: 1.2rem;
+        font-size: 1rem;
+        color: var(--color-green-200);
         font-weight: bold;
       }
     }
@@ -80,10 +86,16 @@
     justify-content: center;
     align-items: space-around;
     border-radius: $borderRadius;
-    background-color: $lightGray;
-    color: $gray;
+    background-color: var(--color-dark);
+    color: var(--color-light);
     .order-summary-title-container {
-      border-bottom: 2px solid $darkBrown;
+      h2 {
+        font-weight: 300;
+      }
+      p {
+        color: var(--color-purple-100);
+      }
+      border-bottom: 2px solid var(--color-green-200);
     }
     .order-financial-info {
       padding-top: 1em;
@@ -95,9 +107,12 @@
         justify-content: space-between;
       }
       .total {
-        border-top: 2px solid $darkBrown;
+        border-top: 2px solid var(--color-green-200);
         display: flex;
         justify-content: space-between;
+        :last-child {
+          color: var(--color-purple-100);
+        }
       }
     }
   }
@@ -122,38 +137,21 @@
       justify-content: center;
       width: 80%;
     }
-    .pay-with-btn {
-      border-radius: $borderRadius;
-      border: none;
-      padding: 0.5em;
-      box-shadow: 1px 1px 8px #8a8a8a;
-      &:hover {
-        background-color: #ffffff;
-      }
+    .secondary {
+      background-color: var(--color-purple-100);
+      color: var(--color-purple-300);
     }
-    .submit-button {
-      margin-bottom: 1em;
-      background-color: $blue;
-      border-radius: $borderRadius;
-      border: none;
-      color: $accent;
-      padding: 0.25em 1em;
-      cursor: pointer;
-      &:disabled {
-        cursor: auto;
-        background-color: $gray;
-        color: #8a8a8a;
-        transform: translateY(2px);
-
-        &:hover {
-          -webkit-filter: drop-shadow(0px 0px 0px #808080);
-          filter: drop-shadow(0px 0px 0px#808080);
-          transform: translateY(2px);
-        }
-      }
+    p {
+      color: var(--color-dark-light);
     }
     .bold {
       font-weight: bold;
+      color: var(--color-dark);
+    }
+    .dollar-total {
+      color: var(--color-purple-200);
+      font-weight: 800;
+      font-size: 1.2rem;
     }
   }
 }

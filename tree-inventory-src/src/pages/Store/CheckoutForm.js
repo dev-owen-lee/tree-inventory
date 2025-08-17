@@ -15,6 +15,7 @@ import {
 } from "../../components/api/api";
 import { clearCart } from "../../__redux/slices/StoreSlice";
 import { formatCurrency } from "../../utility/UtilityFuncs";
+import Button from "../../components/Button/Button";
 
 function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
   const [formData, setFormData] = useState({
@@ -84,7 +85,9 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
             payWithCreditCard
               ? formatCurrency(getTotals().total)
               : formatCurrency(
-                  getTotals().subtotal - getTotals().couponSavings + getTotals().tax
+                  getTotals().subtotal -
+                    getTotals().couponSavings +
+                    getTotals().tax
                 ),
             cartItems
               .map((item) => `${item.title} (${item.numInCart})`)
@@ -150,6 +153,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
             type="text"
             id="name"
             name="name"
+            placeholder="Enter Name"
             value={formData.name}
             onChange={handleChange}
             required
@@ -161,6 +165,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
           <input
             type="tel"
             id="phone"
+            placeholder="(123) 456-7890"
             name="phone"
             value={formData.phone}
             onChange={handleChange}
@@ -171,6 +176,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
         <div className="form-group">
           <label htmlFor="email">Email:</label>
           <input
+            placeholder="example@email.com"
             type="email"
             id="email"
             name="email"
@@ -181,7 +187,9 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
         </div>
       </div>
       <div className="pickup-locations">
-        <h2 id="pickup-location-title">Pickup Location:</h2>
+        <h2 id="pickup-location-title" className="display-font">
+          Pickup Location:
+        </h2>
         {pickupLocations.map((location, index) => (
           <div className="location-item" key={index}>
             <input
@@ -200,7 +208,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
         ))}
       </div>
       <div className="order-summary-container">
-        <div className="order-summary-title-container">
+        <div className="order-summary-title-container display-font">
           <h2>Order Summary</h2>
           <p>{getTotalItemCount()} Items</p>
         </div>
@@ -245,7 +253,9 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
                 {payWithCreditCard
                   ? formatCurrency(getTotals().total)
                   : formatCurrency(
-                      getTotals().subtotal - getTotals().couponSavings + getTotals().tax
+                      getTotals().subtotal -
+                        getTotals().couponSavings +
+                        getTotals().tax
                     )}
               </h2>
             </span>
@@ -254,13 +264,9 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
       </div>
       <div className="payment-section">
         <h2>Payment Details</h2>
-        <button
-          type="button"
-          className="pay-with-btn button-animation"
-          onClick={togglePaymentMethod}
-        >
+        <Button type="button" variant="secondary" onClick={togglePaymentMethod}>
           {payWithCreditCard ? "Pay with E-Transfer" : "Pay With Credit Card"}
-        </button>
+        </Button>
         {payWithCreditCard && <PaymentElement required />}
         {!payWithCreditCard && (
           <div className="etransfer-payment-container">
@@ -269,10 +275,15 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
               <br />
               <span className="bold">
                 Send an E-Transfer of{" "}
-                {formatCurrency(
-                  getTotals().subtotal - getTotals().couponSavings + getTotals().tax
-                )}
-                $ to maplegrovepermaculture@gmail.com
+                <span className="dollar-total">
+                  {formatCurrency(
+                    getTotals().subtotal -
+                      getTotals().couponSavings +
+                      getTotals().tax
+                  )}
+                  $
+                </span>{" "}
+                to maplegrovepermaculture@gmail.com
               </span>
             </p>
             <br />
@@ -283,7 +294,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
             <br />
           </div>
         )}
-        <button
+        <Button
           type="submit"
           className="submit-button button-animation"
           disabled={submitting}
@@ -293,7 +304,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
           ) : (
             <p>Pay with E-Transfer</p>
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

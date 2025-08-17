@@ -2,8 +2,8 @@
 @import "../../assets/page-layout.scss";
 
 .shopping-container {
-  display:flex;
-  height:85vh;
+  display: flex;
+  height: 85vh;
   @media screen and (max-width: 950px) {
     flex-direction: column;
     height: fit-content;
@@ -17,22 +17,43 @@
     padding: 1em;
     height: 100%;
     border-radius: $borderRadius 0 0 $borderRadius;
-    background-color: $blue;
-    @media screen and (max-width: 950px) {
+    background-color: var(--color-dark);
+    @media screen and (max-width: 1100px) {
       padding: 0;
       margin-bottom: 1em;
-      width: 80%;
+      width: 100%;
+      height: fit-content;
       align-self: center;
       border-radius: $borderRadius;
+    }
+
+    &.sticky-sidebar {
+      @media screen and (max-width: 1100px) {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 200;
+        height: 10em;
+        background-color: var(--color-dark);
+        padding: 1em;
+        border-top: 2px solid var(--color-green-300);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+        width: 100%;
+        margin-bottom: 0;
+        border-radius: 0;
+
+        .store-categories {
+          position: relative;
+        }
+      }
     }
     .dropdown-btn {
       width: 100%;
       border: none;
       border-radius: $borderRadius;
-      background-color: $blue;
+      background-color: var(--color-dark);
       color: $accent;
-      padding: 0.25em;
-      margin: 0.25em 0em;
       @media screen and (min-width: 950px) {
         visibility: hidden;
         position: absolute;
@@ -51,34 +72,43 @@
         @media screen and (max-width: 950px) {
           font-size: 18px;
         }
+
         .category-list {
           display: flex;
-          padding-left: 0.5em;
+          padding-top: 4em;
           flex-direction: column;
-          transition:max-height 0.3s ease-in-out;
+          transition: max-height 0.3s ease-in-out;
+          gap: 1em;
+          z-index: -1;
           @media screen and (max-width: 950px) {
-            max-height:0;
-            overflow:hidden;
+            max-height: 0;
+            overflow: hidden;
             font-size: 18px;
           }
-          &.open{
+          &.open {
+            padding: 1em 0.5em;
+            background-color: var(--color-dark);
+            border: 2px solid var(--color-green-300);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
             max-height: 500px;
           }
-          li {
-            color: $lightBrown;
-            border-radius: $borderRadius;
-            padding: 0.25em;
-            margin: 0.25em 0em;
-            cursor: pointer;
-            transition: background-color 0.2s ease;
-            &:hover {
-              color: $darkBrown;
-              background-color: $accent;
-            }
+        }
+
+        .category-list li {
+          color: var(--color-light);
+          padding: 0.25em;
+          font-family: var(--display-font);
+          cursor: pointer;
+          transition: background-color 0.2s ease, transform 0.2s ease-in;
+          transform-origin: left;
+          transform: scale(1);
+          &:hover {
+            color: var(--color-green-200);
           }
-          li.active {
-            color: $accent;
-            background-color: #d28b289f;
+
+          &.active {
+            transform: scale(1.2);
+            color: var(--color-green-200);
           }
         }
       }
@@ -88,29 +118,43 @@
       display: flex;
       justify-content: center;
 
-      .checkout-button {
-        text-decoration: none;
-        color: $text;
-        display: flex;
-        cursor: pointer;
-        width: 80%;
-        background-color: $accent;
-        gap: 1em;
+      .Button {
+        position: relative;
         align-items: center;
-        padding: 0.75em 1.25em;
-        border-radius: $borderRadius;
-        justify-content: space-around;
+        gap: 1em;
+        width: 90%;
+        justify-content: center;
+        align-self: center;
         .updating-cart-items {
+          position: absolute;
+          top: -1em;
+          right: -1em;
+          width: 2em;
+          height: 2em;
+          border-radius: 50%;
           text-align: center;
-          border: 2px solid $lightBrown;
+          line-height: 1;
+          background-color: var(--color-green-100);
+          border: 2px solid var(--color-green-300);
           padding: 0.5em;
-          border-radius: $borderRadius;
           @media screen and (min-width: 950px) and (max-width: 1200px) {
             display: none;
           }
         }
-        .__checkout {
-          height: 40px;
+        h3 {
+          line-height: 1;
+          color: var(--color-dark);
+        }
+        img {
+          width: 2em;
+          height: 2em;
+          transform: translate(0);
+          transition: transform 0.3s ease-in-out;
+        }
+        &:hover {
+          img {
+            transform: translateX(10px);
+          }
         }
       }
 
@@ -122,7 +166,6 @@
           bottom: 0;
           z-index: 200;
           right: 0;
-          max-width:300px;
           margin: 1em;
           opacity: 0.9;
         }
@@ -137,11 +180,19 @@
     background-color: #ccc8c0;
     flex: 3;
     overflow-y: scroll;
+
+    @media screen and (max-width: 950px) {
+      // Add bottom padding when sidebar is sticky to prevent content overlap
+      .sticky-sidebar-active & {
+        padding-bottom: 140px;
+      }
+    }
     .content-header-container {
-      position:sticky;
+      position: sticky;
       z-index: 199;
-      top:0;
-      background-color: $blue;
+      top: 0;
+      min-height: 5em;
+      background-color: var(--color-dark);
       width: 100%;
       color: $accent;
       justify-content: space-between;
@@ -159,10 +210,10 @@
           width: 80vw;
         }
         .search-input {
-          background-color: $accent;
+          background-color: var(--color-light);
           width: 100%;
           border-radius: $borderRadius;
-          border: 2px solid $text;
+          border: 2px solid var(--color-green-300);
           outline: none;
           padding: 0.5em;
           padding-left: 50px;
@@ -190,7 +241,66 @@
       }
       .available-container {
         display: flex;
-        gap: 0.5em;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        background-color: rgba(179, 209, 159, 0.2);
+        border-radius: 8px;
+        padding: 0 0.5em;
+        color: var(--color-light);
+        flex-direction: column;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+
+        &:hover {
+          background-color: var(--color-green-300);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        label {
+          cursor: pointer;
+          user-select: none;
+          font-size: 0.9rem;
+        }
+
+        .toggle-switch {
+          position: relative;
+          width: 44px;
+          height: 24px;
+          background-color: var(--color-light);
+          border-radius: 12px;
+          border: 2px solid var(--color-dark);
+          transition: all 0.3s ease;
+          cursor: pointer;
+
+          &.active {
+            background-color: var(--color-green-100);
+            border-color: var(--color-green-100);
+
+            .toggle-slider {
+              transform: translateX(20px);
+              background-color: var(--color-dark);
+            }
+          }
+
+          .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background-color: var(--color-dark);
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            transform: translateX(0);
+          }
+        }
+        @media screen and (max-width: 1100px) {
+          gap: 0.5em;
+          align-items: flex-start;
+        }
       }
       div {
         align-items: center;
@@ -203,41 +313,67 @@
       }
       .sort-select {
         border-radius: $borderRadius;
-        padding: 0.5em;
-        background-color: $accent;
+        padding: 1em;
+        background-color: var(--color-light);
         &:active,
         &:focus {
-          outline: 1px solid $darkBrown;
+          outline: 1px solid var(--color-green-200);
         }
         option:hover {
-          background-color: #33373f;
-          color: white;
-        }
-        .availability-checkbox:checked {
-          accent-color: $orange;
+          background-color: var(--color-dark);
+          color: var(--color-light);
         }
       }
     }
-    
+
     .cards-container {
       flex-wrap: wrap;
       align-items: flex-start;
       justify-content: center;
+      border-top-left-radius: 20px;
       gap: 2em;
-      max-width:1200px;
+      max-width: 1200px;
     }
     .fruit-basket {
-      width:100%;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       justify-content: flex-start;
       .basket-title {
-        background-color: $lightBrown;
-        border-radius: $borderRadius;
+        color: var(--color-dark);
+        background-color: var(--color-green-100);
         text-align: center;
         width: 100%;
         align-items: center;
+      }
+    }
+  }
+}
+
+// Sticky sidebar category list styles
+.sticky-sidebar .store-categories {
+  @media screen and (max-width: 950px) {
+    position: relative;
+  }
+
+  .category-list {
+    @media screen and (max-width: 950px) {
+      padding-top: 0 !important;
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      right: 0;
+      background-color: var(--color-dark);
+      border-radius: $borderRadius;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+      margin-bottom: 0.5em;
+      z-index: 201;
+
+      &.open {
+        padding: 1em 0.5em;
+        max-height: 300px;
+        overflow-y: auto;
       }
     }
   }

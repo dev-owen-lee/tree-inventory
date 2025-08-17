@@ -1,0 +1,43 @@
+.Button {
+  padding: 0.5em 1.25em;
+  line-height: 1;
+  background-color: var(--color-green-200);
+  display: flex;
+  width: fit-content;
+  border-radius: 12px;
+  color: var(--color-dark);
+  font-family: "Londrina";
+  font-size: 1.2rem;
+  font-weight: 300;
+  letter-spacing: 1px;
+  color: var(--color-dark);
+  transition: background-color 0.3s ease;
+  border: 2px solid var(--color-dark);
+  cursor: pointer;
+  &:hover {
+    background-color: var(--color-green-100);
+  }
+  @media screen and (max-width: 1100px) {
+    width: 100%;
+    text-align: center;
+    font-size: 1.3rem;
+    align-items: center;
+    justify-content: center;
+  }
+  &.secondary {
+    background-color: var(--color-purple-300);
+    color: var(--color-light);
+    &:hover {
+      background-color: var(--color-purple-200);
+    }
+  }
+  &.disabled,
+  &:disabled {
+    background-color: var(--color-dark-light);
+    color: var(--color-dark);
+    cursor: default;
+    &:hover {
+      background-color: var(--color-dark-light);
+    }
+  }
+}

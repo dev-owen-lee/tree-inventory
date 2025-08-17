@@ -35,10 +35,10 @@
   position: relative;
   width: 100%;
   height: 50vw;
-  max-height:600px;
+  max-height: 600px;
 }
-.slides-container.big-carousel{
-  max-height:50vw;
+.slides-container.big-carousel {
+  max-height: 50vw;
 }
 .slide {
   width: 100%;
@@ -49,9 +49,8 @@
   background-position: center;
   background-repeat: no-repeat;
   opacity: 0;
-  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
   overflow: hidden;
-  padding:1em;
+  padding: 1em;
   border-radius: $borderRadius;
 }
 .slide.cover {
@@ -59,7 +58,6 @@
 }
 .slide.contain {
   background-size: contain;
-  border:2px solid $accent;
 }
 
 .slide.visible {

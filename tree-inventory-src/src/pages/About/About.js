@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import "./about.scss";
 import about_1 from "../../assets/images/about1.png";
 import about_2 from "../../assets/images/about2.png";
+import mgHero from "../../assets/images/grove-dome.png";
+import { useSelector } from "react-redux";
 function About() {
   const [apiKey, setApiKey] = useState("");
   useEffect(() => {
@@ -11,11 +13,12 @@ function About() {
       .then((data) => setApiKey(data.apiKey))
       .catch((error) => console.error("Error fetching API key:", error));
   }, []);
+  const isMobile = useSelector((state) => state.appSlice.isMobile);
 
   return (
     <div className="content-container">
       <div className="about-grid">
-        <div className="grid-item about-title">
+        <div className="grid-item about-title display-font">
           Our
           <br />
           Story
@@ -70,6 +73,7 @@ function About() {
         <div className="come-visit-section">
           <div>
             <h2>Come Visit!</h2>
+            {isMobile && <img src={mgHero} alt="welcoming photo of property" />}
             <p>
               We are located on the land of the Mi'kmaq near the famous tidal
               bore wave that joins the sacred Shubenacadie river with the record
@@ -80,7 +84,7 @@ function About() {
               Caves.
             </p>
           </div>
-          <div className="come-visit-img"></div>
+          {!isMobile && <img src={mgHero} alt="welcoming photo of property" />}
         </div>
       </section>
       <section className="google-maps-section">

@@ -3,12 +3,14 @@ import "./storecard.scss";
 import random from "random";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../__redux/slices/StoreSlice";
+import Button from "./Button/Button";
 
 const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   const [rotation, setRotation] = React.useState(0);
   const [scale, setScale] = React.useState(1);
   const [bottomPadding, setBottomPadding] = useState("15px");
   const [showOverlay, setShowOverlay] = useState(false);
+  const [buttonScale, setButtonScale] = useState(1);
   const isMobile = useSelector((state) => state.appSlice.isMobile);
   const [imageLoaded, setImageLoaded] = useState(false);
   const imageRef = useRef(null);
@@ -60,13 +62,15 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
     transform: `scale(${scale}) rotate(${rotation}deg)`,
   };
   const handleMouseLeave = () => {
-    // Reset rotation to 0 degrees
     setScale(1.0);
     setRotation(0);
   };
 
   const handleAddToCart = (event) => {
     event.stopPropagation();
+
+    setButtonScale(0.95);
+    setTimeout(() => setButtonScale(1), 150);
 
     const productDataForCart = {
       title: productInfo.title,
@@ -78,12 +82,15 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
       key: Math.random() * 11,
     };
     dispatch(addToCart(productDataForCart));
+
     setShowOverlay(true);
-    setTimeout(() => setShowOverlay(false), 2000);
+    setTimeout(() => setShowOverlay(false), 2500);
   };
+
   const handleImageError = (e) => {
     e.target.src = "./store-images/rootstock.png";
   };
+
   return (
     <div
       key={index}
@@ -92,7 +99,11 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      {showOverlay && <div className="overlay">Added to Cart</div>}
+      {showOverlay && (
+        <div className="overlay">
+          <span className="overlay-text">Added to Cart!</span>
+        </div>
+      )}
       <div className="img-container">
         {!isMobile && (
           <>
@@ -126,14 +137,10 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
         {productInfo.inStock ? "In Stock" : "Unavailable"}
       </p>
       <div className="card-bot" style={{ marginTop: bottomPadding }}>
-        <button
-          className="add-to-cart-btn"
-          onClick={handleAddToCart}
-          disabled={!productInfo.inStock}
-        >
-          Add to Cart
-        </button>
         <p className="price">{productInfo.price}$</p>
+        <Button onClick={handleAddToCart} disabled={!productInfo.inStock}>
+          Add to Cart
+        </Button>
       </div>
     </div>
   );

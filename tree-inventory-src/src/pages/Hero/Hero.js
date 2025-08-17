@@ -1,13 +1,51 @@
-import React, { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./hero.scss";
-import groveDome from "../../assets/images/grove-dome.png";
-import mapleGrovePermaculture from "../../assets/images/maple-grove-permaculture.png";
-import storeButton from "../../assets/images/store-button.jpg";
-import servicesButton from "../../assets/images/services-button.jpg";
-import aboutButton from "../../assets/images/about3.png";
-import { changeTab } from "../../__redux/slices/AppSlice";
+// import groveDome from "../../assets/images/grove-dome.png";
 import { useDispatch } from "react-redux";
+import { changeTab } from "../../__redux/slices/AppSlice";
+import berryIcon from "../../assets/images/berryIcon.png";
+import droveDrone from "../../assets/images/mg-drone-img.JPG";
+import Button from "../../components/Button/Button";
+
+export function MGLogo({ logoPosition, handleClick }) {
+  //can be front or middle or stacked
+  return (
+    <div className="MGLogo" onClick={handleClick}>
+      {logoPosition !== "stacked" && (
+        <>
+          {logoPosition === "front" ? (
+            <>
+              <img className="__logo" alt="maple grove logo" src={berryIcon} />
+              <h2>Maple Grove</h2>
+            </>
+          ) : (
+            <>
+              <h2>Maple Grove</h2>
+              <img className="__logo" alt="maple grove logo" src={berryIcon} />
+            </>
+          )}
+
+          <h2>
+            <span>Permaculture</span>
+          </h2>
+        </>
+      )}
+      {logoPosition === "stacked" && (
+        <div className="stacked-logo">
+          <img className="__logo" alt="maple grove logo" src={berryIcon} />
+          <div>
+            <h2>Maple Grove</h2>
+            <h2>
+              <span>Permaculture</span>
+            </h2>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Hero() {
   const [divHeight, setDivHeight] = useState("80vh"); // Default height
   const navigate = useNavigate();
@@ -16,11 +54,10 @@ function Hero() {
     const handleResize = () => {
       const screenWidth = window.innerWidth;
       if (screenWidth <= 1000) {
-        setDivHeight("50vh"); // Minimum height for small screens
+        setDivHeight("50vh");
       } else {
-        // Calculate the proportional height between 50vh and 80vh
         const height = 50 + 30 * ((screenWidth - 1000) / 600);
-        setDivHeight(`${Math.min(height, 80)}vh`); // Ensure max height is 80vh
+        setDivHeight(`${Math.min(height, 80)}vh`);
       }
     };
 
@@ -56,28 +93,34 @@ function Hero() {
     }
   };
   return (
-    <div className="hero-container">
-      <div className="hero-top" style={{ height: divHeight }}>
-        <img className="__hero-bg" src={groveDome} alt="hero"></img>
-        <div className="hero-title-container">
-          <img
-            className="__logo"
-            alt="maple grove logo"
-            src={mapleGrovePermaculture}
-          ></img>
-          {/* <h3 className="hero-subtitle">
-            Fruit Tree Sales Sales and Retreat Spaces
-          </h3> */}
+    <div className="Hero">
+      <img className="__hero" src={droveDrone} alt="hero"></img>
+      <div className="hero-top">
+        <div className="hero-content-container">
+          <MGLogo logoPosition="middle" />
+          <div className="hero-text-container">
+            <p className="intro-paragraph">
+              Welcome! Our tree and perennial sales for fall pick-up are now in
+              full swing. With limited inventory, we encourage you to visit our
+              store soon to prepare for the spring 2026 season. <br />
+              <br /> Our Earth & Aircrete Dome Home is now available for booking
+              along with several other unique retreat spaces.
+            </p>
+          </div>
+          <div className="cta-buttons">
+            <Button onClick={() => handleLinkClick("Store")}>
+              Check our Shop
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => handleLinkClick("Services")}
+            >
+              Book a Retreat
+            </Button>
+          </div>
         </div>
-        <p className="intro-paragraph">
-          Welcome! Our tree and perennial sales for fall pick-up are now in full
-          swing. With limited inventory, we encourage you to visit our store
-          soon to prepare for the spring 2024 season. <br />
-          <br /> Our Earth & Aircrete Dome Home is now available for booking
-          along with several other unique retreat spaces.
-        </p>
       </div>
-      <div className="hero-bot">
+      {/* <div className="hero-bot">
         <div className="hero-buttons-container">
           <div className="hero-link-row">
             <div
@@ -116,7 +159,7 @@ function Hero() {
             </div>
           </div>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

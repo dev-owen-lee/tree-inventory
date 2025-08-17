@@ -1,20 +1,47 @@
 @font-face {
   font-family: "Railey";
-  src: url("./fonts/Railey-PersonalUse.ttf")format('truetype');
+  src: url("./fonts/Railey-PersonalUse.ttf") format("truetype");
 }
-.Loader{
-  font-family: "Railey",sans-serif;
+@font-face {
+  font-family: "Londrina";
+  src: url("./fonts/LondrinaSolid-Regular.ttf") format("truetype");
+  letter-spacing: 1px;
 }
+@font-face {
+  font-family: "LondrinaThin";
+  src: url("./fonts/LondrinaSolid-Thin.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "PlusJakartaSans";
+  src: url("./fonts/PlusJakartaSans.ttf") format("truetype");
+  font-weight: 1 1000; /* Define the range of available weights */
+  font-stretch: 50% 200%; /* Define the range of available widths */
+  font-display: swap;
+}
+
+:root {
+  --display-font: "Londrina";
+}
+
+.Loader {
+  font-family: "Railey", sans-serif;
+}
+
 .content-container {
-  background-color: $white;
+  background-color: var(--color-light);
   z-index: 1;
   margin-top: 9em;
   margin-bottom: 2em;
   box-shadow: 0 0 15px 0 rgba(63, 63, 63, 0.781);
   @media screen and (max-width: 950px) {
     margin-bottom: 0;
+    margin-top: 0;
+    padding-top: 5em;
+    box-shadow: none;
   }
   width: 90%;
+  max-width: 1310px;
   min-height: 100vh;
   border-radius: 20px;
 }

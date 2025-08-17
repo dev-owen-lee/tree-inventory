@@ -9,7 +9,6 @@ import {
 } from "react-router-dom";
 import About from "./pages/About/About";
 import Header from "./components/Header";
-import HeroMobile from "./pages/Hero/HeroMobile";
 import Hero from "./pages/Hero/Hero";
 import Store from "./pages/Store/Store";
 import Footer from "./components/Footer";
@@ -64,26 +63,8 @@ function App() {
         {loading && <Loader />}
         <ConditionalHeader />
         <Routes>
-          {!isMobile && (
-            <Route
-              index
-              element={
-                <PageWrapper setLoading={setLoading}>
-                  <Hero />
-                </PageWrapper>
-              }
-            />
-          )}
-          {isMobile && (
-            <Route
-              index
-              element={
-                <PageWrapper setLoading={setLoading}>
-                  <HeroMobile />
-                </PageWrapper>
-              }
-            />
-          )}
+          <Route index element={<Hero />} />
+
           <Route
             path="/store/*"
             element={
@@ -183,10 +164,6 @@ function PageWrapper({ setLoading, children }) {
 function ConditionalHeader() {
   const location = useLocation();
 
-  // Don't render the header on the Hero page (home page)
-  if (location.pathname === "/") {
-    return null;
-  }
   return <Header />;
 }
 export default App;

@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import Coupon from "../../components/classes/Coupon";
 import CouponModal from "../../components/CouponModal";
 import { sendOrderConfirmationEmail } from "../../components/api/api";
+import Button from "../../components/Button/Button";
 
 const Admin = () => {
   const [pendingEtransfers, setPendingEtransers] = useState([]);
@@ -86,7 +87,7 @@ const Admin = () => {
         <h1 className="admin-title">Admin</h1>
         {isLoggedIn ? (
           <div className="logged-in-content-container">
-            <button
+            <Button
               className={
                 selectedRows.length <= 0
                   ? "submit-button"
@@ -96,7 +97,7 @@ const Admin = () => {
               onClick={showConfirmModal}
             >
               Confirm Orders
-            </button>
+            </Button>
             <div className="confirmEtransfers">
               <Modal
                 show={isConfirmModalVisible}
@@ -114,9 +115,9 @@ const Admin = () => {
             </div>
             <div className="coupon-container">
               <h2>Coupons</h2>
-              <button className="new-coupon-btn" onClick={showCouponModal}>
+              <Button className="new-coupon-btn" onClick={showCouponModal}>
                 Create New Coupon
-              </button>
+              </Button>
               {isCouponModalVisible && (
                 <CouponModal
                   storeData={storeData}
@@ -165,7 +166,7 @@ const Login = ({ onLogin }) => {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <button onClick={handleLogin}>Login</button>
+      <Button onClick={handleLogin}>Login</Button>
       {error && <p>{error}</p>}
     </div>
   );

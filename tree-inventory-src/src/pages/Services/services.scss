@@ -3,8 +3,6 @@
 
 .services-hero {
   display: flex;
-  width: calc(100% - 0.5em);
-  margin: 0.25em;
   align-items: center;
   justify-content: space-around;
   .services-hero-left {
@@ -21,9 +19,6 @@
     flex-direction: column;
     gap: 1em;
     max-width: 550px;
-    h1 {
-      margin-bottom: 1em;
-    }
     @media screen and (max-width: 1000px) {
       width: 90%;
     }
@@ -34,100 +29,130 @@
   justify-content: center;
   align-items: center;
   height: 100%;
+  padding: 0 2em;
+  gap: 2em;
 
   div {
-    max-width: 500px;
-    border: 2px solid $accent;
-    margin: 1em;
+    border: 2px solid var(--color-green-100);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    height: auto;
+    border-radius: $borderRadius;
+    background-color: var(--color-white);
+    min-height: 15em;
     padding: 1em;
-    width: 50%;
+    flex: 1;
     ul {
       list-style-position: inside;
+      display: flex;
+      flex-direction: column;
+      gap: 2em;
+      padding-top: 1em;
       li {
-        list-style-type: circle;
-        font-weight: bold;
-        padding: 0.25em;
+        list-style-type: none;
+        border-radius: $borderRadius;
+        font-family: var(--display-font);
+        background-color: var(--color-purple-50);
+        padding: 1em;
         cursor: pointer;
-        transition: color 0.2s ease-in-out;
+        border: 2px solid var(--color-purple-300);
+        font-size: 1.2rem;
         &:hover {
-          color: $lightBrown;
+          color: var(--colordark);
+          background-color: var(--color-purple-100);
+          border-radius: $borderRadius;
+          a {
+            font-weight: 300 !important;
+            color: var(--color-purple-300);
+          }
         }
       }
+    }
+    h2 {
     }
   }
   @media screen and (max-width: 1000px) {
     flex-direction: column;
-    div {
-      width: 90%;
-    }
   }
 }
-a {
-  text-decoration: none;
-  font-weight: bold;
-  color: $orange;
-  transition: color 0.3s ease-in-out;
-  &:hover {
-    color: $blue;
+.contact-section {
+  flex: 1;
+  background-color: var(--color-green-100);
+  border-radius: $borderRadius;
+  padding: 2em;
+  h3 {
+    font-family: var(--display-font);
+    font-weight: 300;
+    color: var(--color-purple-300);
   }
 }
-.contact-us {
-  font-weight: bold;
-  color: $orange;
-}
-.rental-container {
-  display: flex;
-  height: 80vh;
-  max-height: 80vh;
-  padding: 2em 0em;
-  width: 100%;
-  justify-content: space-around;
+
+// 2-column layout for rental details
+.rental-details {
   align-items: center;
-  gap: 5%;
-  .left {
+  display: flex;
+  width: 100%;
+  gap: 3em;
+  padding: 0 4em;
+
+  .rental-description {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    width: 40%;
     gap: 1em;
-    margin-left: 5%;
-    @media (max-width: 1000px) {
-      width: 90%;
-      margin-left: 0;
+
+    h1 {
+      font-family: var(--display-font);
+      font-weight: 300;
     }
   }
-  .right {
-    width: 45%;
-    margin-right: 5%;
+
+  .rental-calendar {
+    display: flex;
+    justify-content: flex-end;
+    flex: 1;
+    align-items: flex;
   }
+
+  @media (max-width: 1000px) {
+    flex-direction: column;
+    gap: 2em;
+    padding: 0 1em;
+
+    .rental-calendar {
+      align-items: center;
+    }
+  }
+}
+
+.rental-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 2em;
+  padding: 0 4em;
+  padding-bottom: 4em;
+  scroll-margin-top: 100px; // Add scroll margin for smooth scrolling
+  p {
+    max-width: 60ch;
+  }
+
   @media (max-width: 1000px) {
     height: 100%;
     max-height: 100%;
+    padding: 2em 1em;
+    scroll-margin-top: 80px; // Adjust for mobile
   }
 }
+
 .inverse-rental-container {
   display: flex;
-  height: 80vh;
-  max-height: 80vh;
+  flex-direction: column;
   padding: 2em 0em;
   width: 100%;
-  justify-content: space-around;
   align-items: center;
-  gap: 5%;
-  .left {
-    width: 45%;
-    margin-left: 5%;
-  }
-  .right {
-    display: flex;
-    flex-direction: column;
-    width: 40%;
-    gap: 1em;
-    margin-right: 5%;
-    @media (max-width: 1000px) {
-      width: 90%;
-      margin-right: 0;
-    }
-  }
+
   @media (max-width: 1000px) {
     height: 100%;
     max-height: 100%;

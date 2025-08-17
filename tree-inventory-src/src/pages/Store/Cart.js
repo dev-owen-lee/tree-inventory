@@ -1,18 +1,19 @@
-import React, { useState, useEffect, useTransition } from "react";
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import Button from "../../components/Button/Button";
 import "./cart.scss";
-import { useSelector, useDispatch } from "react-redux";
+
+import { useNavigate } from "react-router-dom";
 import {
+  changeAppliedCoupon,
   removeFromCart,
   updateCartItemQuantity,
-  changeAppliedCoupon,
 } from "../../__redux/slices/StoreSlice";
-import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import MissingInventoryModal from "../../components/MissingInventoryModal";
 import {
   formatCurrency,
   getInventoryForVariety,
 } from "../../utility/UtilityFuncs";
-import MissingInventoryModal from "../../components/MissingInventoryModal";
 
 const Cart = ({}) => {
   const dispatch = useDispatch();
@@ -206,17 +207,17 @@ const Cart = ({}) => {
   return (
     <div className="cart-container">
       <div className="cart-title-container">
-        <h1>Your garden is going to be stunning!</h1>
-        <Link to="/store" className="back-to-shop-btn button-animation">
-          Return to Shop
-        </Link>
+        <Button onClick={() => navigate("/store")}>Return to Shop</Button>
+        <h2>
+          Your garden is going to be <span>stunning!</span>
+        </h2>
       </div>
       <div className="cart-content-container">
         <div className="items-in-cart-container">
           {cartItems.length === 0 && (
-            <h2 className="default-msg">
-              Looks like you dont have any items in your cart yet...
-            </h2>
+            <p className="default-msg">
+              Looks like you dont have any items in your cart yet
+            </p>
           )}
           {cartItems.map((item) => (
             <div className="cart-card" key={item.key}>
@@ -246,12 +247,12 @@ const Cart = ({}) => {
                   </div>
                 </div>
                 <div className="cart-card-bot">
-                  <button
-                    className="remove-btn button-animation"
+                  <Button
+                    variant="secondary"
                     onClick={() => handleItemRemove(item)}
                   >
                     Remove
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -294,9 +295,9 @@ const Cart = ({}) => {
             <p>**Credit card payments are subject to a 3% surcharge</p>
           </div>
           <div className="coupon-container">
-            <p>Coupon:</p>
             <input
               id="coupon-input"
+              placeholder="Coupon Code"
               name="Coupon"
               value={couponInput}
               onChange={handleCouponChange}
@@ -305,25 +306,22 @@ const Cart = ({}) => {
             {couponMessage !== "" && (
               <p className="invalid-coupon-message">{couponMessage}</p>
             )}
-            <button
-              className="apply-coupon-btn button-animation"
+            <Button
+              className="apply-coupon-btn"
+              variant="secondary"
               onClick={applyCoupon}
             >
               Apply
-            </button>
+            </Button>
           </div>
 
-          <div className="spacer"></div>
           <div>
             {cartItems.length <= 0 ? (
-              <div>Proceed to Checkout</div>
+              <div></div>
             ) : (
-              <div
-                className="proceed-to-checkout-btn button-animation"
-                onClick={handleProceedToCheckout}
-              >
+              <Button onClick={handleProceedToCheckout}>
                 Proceed to Checkout
-              </div>
+              </Button>
             )}
           </div>
         </div>

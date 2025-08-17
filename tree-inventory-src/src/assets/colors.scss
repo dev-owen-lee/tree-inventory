@@ -1,4 +1,4 @@
-$borderRadius: 5px;
+$borderRadius: 12px;
 
 $gray: #333;
 $white: #f7f7f7;
@@ -15,3 +15,17 @@ $red: #b7272a;
 $lightGray: rgb(190, 190, 190);
 
 $box-shadow: 3px 3px 5px 0px rgba(0, 0, 0, 0.3);
+
+:root {
+  --color-white: #f9f9f9;
+  --color-dark: #262e29;
+  --color-dark-light: rgba(38, 46, 41, 0.8);
+  --color-light: #f4ebdd;
+  --color-green-100: #b3d19f;
+  --color-green-200: #8eba6f;
+  --color-green-300: #6a9749;
+  --color-purple-50: rgba(184, 106, 200, 0.503);
+  --color-purple-100: #b86ac8;
+  --color-purple-200: #793287;
+  --color-purple-300: #431c4a;
+}

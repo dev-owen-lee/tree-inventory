@@ -19,26 +19,22 @@
   }
 
   .about-title {
-    border: 10px double $lightBrown;
-    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
     grid-column: 1;
     grid-row: 1;
     text-align: center;
-    font-family: "Railey";
     width: 100%;
     height: 100%;
-    color: $accent;
+    color: var(--color-green-200);
     font-size: 2rem;
     background-image: url("../../assets/images/about3.png");
     background-size: cover;
     background-position: center;
     background-blend-mode: multiply;
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: rgba(0, 0, 0, 0.4);
   }
 
   .small-img {
     justify-self: center;
-    box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
     grid-column: 1;
     grid-row: 2;
     width: 100%;
@@ -50,14 +46,13 @@
     padding: 0;
     margin: 0;
     border-radius: $borderRadius;
-    border: 10px double $blue;
   }
 
   .big-img {
     grid-column: 2;
     grid-row: 1 / span 2;
     border-radius: $borderRadius;
-    border: 10px double $darkBrown;
+    // border: 10px double var(--color-purple-200);
     overflow: hidden;
     img {
       object-fit: cover;
@@ -99,64 +94,42 @@
 .about-content-container {
   margin-top: 2em;
   margin-inline: 10%;
-}
-.meet-the-gang {
-  margin-top: 2em;
-  margin-inline: 10%;
   h2 {
-    padding-bottom: 1em;
-    text-align: center;
-  }
-  .gang-container {
-    display: flex;
-    justify-content: center;
-    gap: 2em;
-    .gang-member {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      p {
-        text-align: center;
-        width: 90%;
-      }
-    }
-    .member-img {
-      width: 30vw;
-      height: 30vw;
-      background-size: cover;
-      background-position: center;
-    }
+    font-family: var(--display-font);
+    font-weight: 300;
+    color: var(--color-purple-200);
   }
 }
-.come-visit {
-  h2 {
-    margin-top: 2em;
-  }
-}
+
 .come-visit-section {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
   justify-content: center;
-  gap: 5%;
-  h2 {
-    margin-bottom: 1em;
-    @media (max-width: 950px) {
-      margin: 0;
+  align-items: center;
+  // background-color: var(--color-green-100);
+  border-radius: $borderRadius;
+  padding: 2em;
+  div {
+    flex: 1;
+    h2 {
+      margin-bottom: 1em;
     }
   }
 
-  .come-visit-img {
-    border-radius: $borderRadius;
-    box-shadow: $box-shadow;
-    margin-top: 3em;
-    width: 100%;
+  img {
+    max-width: 60%;
+    flex: 1;
+    object-fit: cover;
     align-self: center;
-    min-height: 20vw;
-    background-size: cover;
-    background-position: center;
-    background-image: url("../../assets/images/come-visit.jpg");
+  }
+  @media (max-width: 950px) {
+    h2 {
+      margin: 0;
+    }
+    img {
+      max-width: 100%;
+      padding-bottom: 2em;
+    }
   }
 }
 .google-maps-section {

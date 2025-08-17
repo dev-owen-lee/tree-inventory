@@ -10,38 +10,32 @@
   height: 100%;
   align-items: center;
   width: 100%;
-  background-color: $accent;
+  background-color: var(--color-white);
   padding-bottom: 2em;
   padding-top: 2em;
   border-radius: $borderRadius;
-
+  padding-inline: 4em;
+  margin: 0 auto;
   .cart-title-container {
     margin: 1em;
     margin-bottom: 0;
-    margin-left: 5%;
     align-self: flex-start;
+    gap: 1em;
+    display: flex;
+    flex-direction: column;
 
-    .back-to-shop-btn {
-      margin-top: 1em;
-      display: flex;
-      width: fit-content;
-      cursor: pointer;
-      text-decoration: none;
-      background-color: $blue;
-      color: $accent;
-      align-items: center;
-      padding: 0.5em 0.75em;
-      border-radius: $borderRadius;
+    span {
+      font-family: var(--display-font);
+      color: var(--color-purple-200);
+      letter-spacing: 2px;
     }
   }
 
   .cart-content-container {
     display: flex;
-    padding: 1em;
     height: 100%;
     width: 100%;
     gap: 1em;
-    justify-content: center;
 
     @media screen and (max-width: 945px) {
       flex-direction: column;
@@ -49,7 +43,9 @@
     }
 
     .default-msg {
-      width: 80%;
+      background-color: var(--color-green-100);
+      padding: 2em;
+      border-radius: 12px;
     }
 
     .items-in-cart-container {
@@ -71,7 +67,7 @@
       .cart-card {
         display: flex;
         border-radius: $borderRadius;
-        background-color: #f9f9f9;
+        background-color: var(--color-light);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         padding: 1em;
 
@@ -153,18 +149,9 @@
             justify-content: flex-end;
             align-items: flex-end;
 
-            .remove-btn {
-              display: flex;
-              background-color: $blue;
-              color: $accent;
-              border: none;
-              align-items: center;
-              padding: 0.25em 0.5em;
-              border-radius: $borderRadius;
-
-              @media screen and (max-width: 945px) {
-                padding: 0.25em;
-              }
+            button {
+              padding: 0.2em 0.5em;
+              font-size: 1rem;
             }
           }
         }
@@ -172,15 +159,13 @@
     }
 
     .order-summary-container {
-      border-radius: $borderRadius;
-      background-color: rgb(190, 190, 190);
+      border-radius: 12px;
+      background-color: var(--color-light);
       font-weight: 400;
       display: flex;
       flex-direction: column;
-      gap: 1vw;
+      gap: 1em;
       padding: 2em;
-      width: 30%;
-      height: 60vh;
 
       @media screen and (max-width: 945px) {
         width: calc(100% - 1em);
@@ -194,6 +179,7 @@
 
       .order-financial-info {
         display: flex;
+        gap: 1em;
         flex-direction: column;
 
         & > div {
@@ -201,7 +187,19 @@
           font-size: 0.8rem;
           justify-content: space-between;
         }
+        h2,
+        h3 {
+          color: var(--color-dark-light);
+          font-weight: 500;
+        }
+        span > h2,
+        span > h3 {
+          color: var(--color-dark) !important;
+        }
 
+        h2 {
+          font-weight: 700;
+        }
         .total {
           font-size: 1rem;
           display: flex;
@@ -214,28 +212,28 @@
       }
 
       .coupon-container {
+        margin-top: 2em;
         display: flex;
-        flex-direction: column;
+        align-items: center;
+        gap: 1em;
 
         #coupon-input {
-          max-width: 150px;
           border-radius: $borderRadius;
           border: none;
           margin: 0.5em 0em;
-          padding: 0.25em;
+          padding: 0.25em 1em;
 
           &:focus {
             border: none;
             outline: none;
           }
         }
-
-        .apply-coupon-btn {
-          width: 30%;
-          border-radius: $borderRadius;
-          border: none;
-          padding: 0em 0.25em;
-        }
+      }
+      .apply-coupon-btn {
+        width: 30% !important;
+        border-radius: $borderRadius;
+        background-color: var(--color-dark);
+        font-size: 1em;
       }
 
       .invalid-coupon-message {
@@ -243,24 +241,16 @@
         padding-bottom: 0.25em;
       }
 
-      .spacer {
-        flex-grow: 1;
-      }
-
-      .proceed-to-checkout-btn {
-        margin-top: 1em;
-        text-decoration: none;
+      .Button {
+        width: 100%;
         justify-content: center;
-        display: flex;
-        color: $accent;
-        cursor: pointer;
-        background-color: $blue;
-        text-align: center;
-        padding: 0.5em 0.75em;
-        border-radius: $borderRadius;
-        margin-top: auto;
-        pointer-events: auto;
       }
+    }
+  }
+  @media screen and (max-width: 1100px) {
+    padding: 0;
+    h2{
+      text-align: center;
     }
   }
 }

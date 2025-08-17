@@ -3,24 +3,29 @@
 .tooltip-container {
   position: relative;
   cursor: pointer;
-  display:flex;
+  display: flex;
+  width: 100%;
   flex-shrink: 0;
 }
 
 .tooltip-text {
   visibility: hidden;
-  width: 240px;
-  background-color: #cfcfcfc7;
+  background-color: var(--color-light);
+  width: 300px;
+  box-shadow: $box-shadow;
   color: $gray;
   backdrop-filter: blur(10px);
   text-align: center;
-  border-radius: $borderRadius;
+  border-radius: 12px;
+  border: 2px solid var(--color-purple-100);
   position: absolute;
   padding: 1em;
   z-index: 10000;
   bottom: 125%;
   left: 50%;
+  transform: translateX(-50%);
   opacity: 0;
+  line-height: 1.6;
   transition: opacity 0.3s;
 }
 

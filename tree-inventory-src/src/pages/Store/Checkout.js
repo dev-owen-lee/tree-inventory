@@ -6,7 +6,7 @@ import CheckoutForm from "./CheckoutForm";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { createPaymentIntent } from "../../components/api/api";
-
+import Button from "../../components/Button/Button";
 //Thoughts on an etransfer checkout process
 const Checkout = () => {
   const [stripePublishableKey, setStripePublishableKey] = useState("");
@@ -84,13 +84,10 @@ const Checkout = () => {
     return (
       <div className="checkout-container">
         <div className="checkout-title-container">
-          <h1>Checkout</h1>
-          <Link
-            to="/store/review-cart"
-            className="back-to-cart-btn button-animation"
-          >
+          <h1>Let's Get You Checked Out</h1>
+          <Button onClick={() => navigate("review-cart")}>
             Return to Cart
-          </Link>
+          </Button>
           <h2 className="loading">Loading...</h2>
         </div>
       </div>
@@ -98,13 +95,8 @@ const Checkout = () => {
   return (
     <div className="checkout-container">
       <div className="checkout-title-container">
-        <h1>Checkout</h1>
-        <Link
-          to="/store/review-cart"
-          className="back-to-cart-btn button-animation"
-        >
-          Return to Cart
-        </Link>
+        <Button to="/store/review-cart">Return to Cart</Button>
+        <h1>Let's Get You Checked Out</h1>
       </div>
       <div className="checkout-form-container">
         <Elements stripe={stripePromise} options={options}>

@@ -7,17 +7,24 @@
   min-height: 100vh;
   flex-direction: column;
   align-items: center;
-  color: $text;
-  background: linear-gradient(to top left, $lightBrown, $darkBrown);
-  // background-image: url("./assets/images/green-bg.png");
-  font-family: "Montserrat", sans-serif;
+  color: var(--color-dark);
+  background: linear-gradient(
+    var(--color-light),
+    var(--color-white),
+    var(--color-light)
+  );
+  font-family: "PlusJakartaSans", sans-serif;
+  font-weight: 400;
+  letter-spacing: 1px;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: #aa9171a6 $white;
-  
-  
+  scrollbar-color: var(--color-dark) $white;
 }
-
+.display-font {
+  font-family: var(--display-font);
+  letter-spacing: 1;
+  font-weight: 300;
+}
 /* CSS for fade-out */
 .fade-out {
   animation: fadeOut 0.5s ease forwards;

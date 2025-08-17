@@ -16,6 +16,7 @@ function Store() {
   const pickupRef = useRef(null);
   const [activeSections, setActiveSections] = useState(["sales"]);
   const [heroImageLoading, setHeroImageLoading] = useState(true);
+
   //Make sure that sales is open
   useEffect(() => {
     if (salesRef.current && activeSections.includes("sales")) {
@@ -91,10 +92,13 @@ function Store() {
             <div className="accordion">
               <div className="accordion-item">
                 <span
-                  className=" accordion-header"
+                  className="accordion-header"
                   onClick={() => toggleSection("sales")}
                 >
-                  Current Sales {activeSections.includes("sales") ? "⤴" : "⤵"}
+                  <span>Current Sales</span>
+                  <span className="accordion-icon">
+                    {activeSections.includes("sales") ? "−" : "+"}
+                  </span>
                 </span>
                 <div
                   ref={salesRef}
@@ -108,8 +112,7 @@ function Store() {
                         : "0",
                   }}
                 >
-                  <p className="bold">Input these coupon codes at checkout!</p>
-                  <br />
+                  <p>Input these coupon codes at checkout!</p>
                   <ul>{renderAdvertisedCoupons()}</ul>
                 </div>
               </div>
@@ -117,11 +120,13 @@ function Store() {
               {/* Our Guarantee Section */}
               <div className="accordion-item">
                 <span
-                  className=" accordion-header"
+                  className="accordion-header"
                   onClick={() => toggleSection("guarantee")}
                 >
-                  Our Guarantee{" "}
-                  {activeSections.includes("guarantee") ? "⤴" : "⤵"}
+                  <span>Our Guarantee</span>
+                  <span className="accordion-icon">
+                    {activeSections.includes("guarantee") ? "−" : "+"}
+                  </span>
                 </span>
                 <div
                   ref={guaranteeRef}
@@ -147,10 +152,13 @@ function Store() {
               </div>
               <div className="accordion-item">
                 <span
-                  className=" accordion-header"
+                  className="accordion-header"
                   onClick={() => toggleSection("pickup")}
                 >
-                  Fall Pickup {activeSections.includes("pickup") ? "⤴" : "⤵"}
+                  <span>Fall Pickup</span>
+                  <span className="accordion-icon">
+                    {activeSections.includes("pickup") ? "−" : "+"}
+                  </span>
                 </span>
                 <div
                   ref={pickupRef}
@@ -180,7 +188,6 @@ function Store() {
               <img className="__store-hero" src={storeHero} alt="Store main" />
               <div className="sale-banner">
                 <h2>Pre Order Sale</h2>
-                {/* <h4 className="bold">No Tax Site-Wide!</h4> */}
               </div>
             </div>
           )}

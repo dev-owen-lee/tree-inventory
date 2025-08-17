@@ -2,7 +2,7 @@
 
 .MissingInventoryModal {
   background-color: $accent;
-  overflow-y:scroll;
+  overflow-y: scroll;
   padding: 2em;
   border-radius: 5px;
   max-width: 800px;
@@ -20,7 +20,7 @@
   }
   button {
     display: flex;
-    margin-top:0.5em;
+    margin-top: 0.5em;
     width: fit-content;
     cursor: pointer;
     text-decoration: none;
@@ -32,9 +32,10 @@
   }
 }
 .InventoryCard {
-  display: grid;
-  grid-template-columns: 0.5fr 1fr 1fr;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  align-items: flex-start;
   flex: 3;
   img {
     max-width: 100px;

@@ -1,14 +1,16 @@
-import { useState, useMemo, useCallback, memo } from "react";
-import "./shopping.scss";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import StoreCard from "../../components/StoreCard";
+import { useLocation, useNavigate } from "react-router-dom";
 import shoppingCartIcon from "../../assets/icons/checkout.png";
 import magnifyingGlass from "../../assets/icons/search.png";
+import Button from "../../components/Button/Button";
 import Modal from "../../components/Modal";
-import MobileModal from "../../components/MobileModal";
-import { Link } from "react-router-dom";
+import StoreCard from "../../components/StoreCard";
+import "./shopping.scss";
 
 const Shopping = ({ storeData }) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [storeTab, setStoreTab] = useState("Everything");
   const [activeProduct, setActiveProduct] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -18,8 +20,12 @@ const Shopping = ({ storeData }) => {
   const numItemsInCart = useSelector(
     (state) => state.storeSlice.numItemsInCart
   );
-  console.log(storeData);
   const isMobile = useSelector((state) => state.appSlice.isMobile);
+
+  // Check if user is in shopping section (index route)
+  const isInShoppingSection =
+    location.pathname === "/store" || location.pathname === "/store/";
+
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
   const fruitTrees = {
@@ -241,8 +247,16 @@ const Shopping = ({ storeData }) => {
   };
 
   return (
-    <div className="shopping-container">
-      <div className="store-sidebar">
+    <div
+      className={`shopping-container ${
+        isMobile && isInShoppingSection ? "sticky-sidebar-active" : ""
+      }`}
+    >
+      <div
+        className={`store-sidebar ${
+          isMobile && isInShoppingSection ? "sticky-sidebar" : ""
+        }`}
+      >
         <div className="sidebar-top">
           <div className="store-categories">
             <button
@@ -272,15 +286,18 @@ const Shopping = ({ storeData }) => {
           </div>
         </div>
         <div className="sidebar-bottom">
-          <Link to="review-cart" className="checkout-button button-animation">
-            <h3>Your Cart</h3>
+          <Button
+            className="checkout-button"
+            onClick={() => navigate("review-cart")}
+          >
             <img
               className="__checkout"
               src={shoppingCartIcon}
               alt="shopping cart icon"
             />
-            <p className="updating-cart-items">{numItemsInCart} items</p>
-          </Link>
+            <h3>Cart</h3>
+            <p className="updating-cart-items">{numItemsInCart}</p>
+          </Button>
         </div>
       </div>
       <div className="store-content">
@@ -304,26 +321,25 @@ const Shopping = ({ storeData }) => {
             </div>
           </div>
           <div>
-            <div className="available-container">
-              <label htmlFor="availableItems">In Stock</label>
-              <input
-                type="checkbox"
-                className="availability-checkbox"
-                name="availableItems"
-                onChange={handleAvailableChange}
-              />
+            <div
+              className="available-container"
+              onClick={handleAvailableChange}
+            >
+              <label htmlFor="availableItems">Only Show In Stock Items</label>
+              <div
+                className={`toggle-switch ${showOnlyAvailable ? "active" : ""}`}
+              >
+                <div className="toggle-slider"></div>
+              </div>
             </div>
             <div className="sort-container">
-              <label className="sort-by" htmlFor="sort">
-                Sort by:
-              </label>
               <select
                 className="sort-select"
                 name="sort"
                 onChange={handleSortChange}
                 defaultValue=""
               >
-                <option value="alphabetical">Alphabetical</option>
+                <option value="alphabetical">A-Z</option>
                 <option value="priceLowHigh">Price Low to High</option>
               </select>
             </div>
@@ -333,11 +349,8 @@ const Shopping = ({ storeData }) => {
           {storeTab !== "Fruit Trees" && generateCards()}
         </div>
         {storeTab === "Fruit Trees" && generateFruitCards()}
-        {activeProduct && !isMobile && (
+        {activeProduct && (
           <Modal product={activeProduct} onClose={handleCloseModal} />
-        )}
-        {activeProduct && isMobile && (
-          <MobileModal product={activeProduct} onClose={handleCloseModal} />
         )}
       </div>
     </div>
