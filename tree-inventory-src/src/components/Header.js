@@ -41,7 +41,7 @@ const Header = forwardRef((props, ref) => {
   return (
     <header ref={ref} className="header ">
       <div className="header-content">
-        <Link to="/">
+        <Link to="/" onClick={() => dispatch(changeTab(undefined))}>
           <MGLogo logoPosition={logoPosition} />
         </Link>
         <div

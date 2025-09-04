@@ -191,7 +191,6 @@ export const sendBookingConfirmationEmail = async (
       emailParams,
       process.env.REACT_APP_EMAILJS_PUBLIC_KEY
     );
-    console.log("EmailJS response:", emailResponse);
     return true;
   } catch (error) {
     console.error("api.js: Failed to send booking confirmation email:", error);

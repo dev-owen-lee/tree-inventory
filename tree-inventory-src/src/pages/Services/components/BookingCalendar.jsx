@@ -19,7 +19,6 @@ const API_URL = "/api";
 
 export default function BookingCalendar({ calendarId, propertyType }) {
   const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
-  console.log(calendarId)
   const [currentDate, setCurrentDate] = useState(new Date());
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);

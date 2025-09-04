@@ -320,12 +320,10 @@ app.get("/api/check-availability", async (req, res) => {
           orderBy: "startTime",
           maxResults: 1000,
         });
-        console.log("Found", events.data.items.length, "events in date range");
         const bookedDates = events.data.items
           .filter((e) => e.start.date) // Only all-day events
           .map((e) => e.start.date);
 
-        console.log("Found booked dates:", bookedDates);
         res.json({ bookedDates });
         return;
       } catch (calendarError) {
@@ -345,12 +343,6 @@ app.get("/api/check-availability", async (req, res) => {
 
     // Single date check
     if (!date) return res.status(400).json({ error: "Missing date" });
-    console.log(
-      "Checking availability for date:",
-      date,
-      "calendar:",
-      targetCalendarId
-    );
 
     try {
       const cal = await getCalendarClient();
