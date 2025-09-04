@@ -9,6 +9,19 @@
   width: 100%;
   place-items: center;
 
+  // Mobile-specific grid layout
+  @media screen and (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  @media screen and (max-width: 480px) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
   .product-card {
     cursor: pointer;
     display: flex;
@@ -24,6 +37,17 @@
     width: 100%;
     transition: transform 0.2s ease-in-out;
     position: relative; // Ensure overlay positioning works correctly
+
+    // Mobile-specific card styling
+    @media screen and (max-width: 768px) {
+      padding: 12px;
+      min-height: 200px;
+    }
+
+    @media screen and (max-width: 480px) {
+      padding: 10px;
+      min-height: 180px;
+    }
 
     &:hover {
       transform: translateY(-4px);
@@ -62,6 +86,17 @@
       -webkit-filter: drop-shadow(5px 5px 5px #222);
       filter: drop-shadow(5px 5px 5px #222);
 
+      // Mobile-specific image sizing
+      @media screen and (max-width: 768px) {
+        height: 90px;
+        width: 90px;
+      }
+
+      @media screen and (max-width: 480px) {
+        height: 80px;
+        width: 80px;
+      }
+
       img {
         width: 100%;
         height: 100%;
@@ -73,6 +108,18 @@
     h3 {
       margin-top: 15px;
       font-size: 16px;
+
+      // Mobile-specific title sizing
+      @media screen and (max-width: 768px) {
+        font-size: 14px;
+        margin-top: 12px;
+        line-height: 1.2;
+      }
+
+      @media screen and (max-width: 480px) {
+        font-size: 13px;
+        margin-top: 10px;
+      }
     }
 
     .card-bot {
@@ -88,6 +135,17 @@
         color: var(--color-dark);
         font-family: "Londrina";
         letter-spacing: 3px;
+
+        // Mobile-specific price sizing
+        @media screen and (max-width: 768px) {
+          font-size: 16px;
+          letter-spacing: 2px;
+        }
+
+        @media screen and (max-width: 480px) {
+          font-size: 15px;
+          letter-spacing: 1px;
+        }
       }
 
       .Button {
@@ -96,6 +154,17 @@
         align-items: center;
         justify-content: center;
         font-size: 1rem;
+
+        // Mobile-specific button sizing
+        @media screen and (max-width: 768px) {
+          font-size: 0.9rem;
+          padding: 8px 12px;
+        }
+
+        @media screen and (max-width: 480px) {
+          font-size: 0.85rem;
+          padding: 6px 10px;
+        }
 
         &:disabled {
           background-color: #7a7a7a;

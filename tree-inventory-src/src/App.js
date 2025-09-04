@@ -60,7 +60,7 @@ function App() {
   return (
     <div className="App">
       <Router>
-        {loading && <Loader />}
+        {/* {loading && <Loader />} */}
         <ConditionalHeader />
         <Routes>
           <Route index element={<Hero />} />

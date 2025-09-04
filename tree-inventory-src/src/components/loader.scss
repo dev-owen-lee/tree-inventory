@@ -17,8 +17,10 @@
   animation: float 3s ease-in-out infinite;
 }
 .loading-text {
-  font-family: "Railey";
+  // font-family: "Railey";
+  font-family: var(--display-font);
   font-weight: 300;
+  color: var(--color-dark-light);
   font-size: 3.5rem;
 }
 
@@ -32,6 +34,6 @@
   position: fixed;
   top: 0;
   left: 0;
-  background-color: $accent;
+  background-color: var(--color-light);
   z-index: 9999;
 }

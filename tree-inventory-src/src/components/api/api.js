@@ -1,4 +1,5 @@
 import emailjs from "emailjs-com";
+import { getConfirmationMessage } from "./getConfirmationMessage";
 
 export const postFormData = async (formData) => {
   try {
@@ -142,6 +143,59 @@ export const sendOrderConfirmationEmail = async (
     return true;
   } catch (error) {
     console.error("api.js: Failed to send email:", error);
+    return false;
+  }
+};
+
+export const sendBookingConfirmationEmail = async (
+  rentalName,
+  name,
+  bookingTime,
+  emailAddress,
+  rentalStart,
+  rentalEnd
+) => {
+  const options = {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  };
+
+  const formatter = new Intl.DateTimeFormat("en-US", options);
+  const formattedDate = formatter.format(bookingTime);
+
+  // Format rental dates if they're Date objects or date strings
+  const formatRentalDate = (dateInput) => {
+    if (dateInput instanceof Date) {
+      return formatter.format(dateInput);
+    } else if (typeof dateInput === "string") {
+      // If it's already a formatted string, return as is
+      return dateInput;
+    }
+    return dateInput; // Return as is if it's something else
+  };
+
+  const emailParams = {
+    name: name.split(" ")[0],
+    to_email: emailAddress,
+    time: formattedDate,
+    rental_start: formatRentalDate(rentalStart),
+    rental_end: formatRentalDate(rentalEnd),
+    message: getConfirmationMessage(rentalName),
+  };
+
+  try {
+    const emailResponse = await emailjs.send(
+      process.env.REACT_APP_EMAILJS_SERVICE_ID,
+      process.env.REACT_APP_EMAILJS_BOOKING_TEMPLATE_ID,
+      emailParams,
+      process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+    );
+    console.log("EmailJS response:", emailResponse);
+    return true;
+  } catch (error) {
+    console.error("api.js: Failed to send booking confirmation email:", error);
+    console.error("Error details:", error.text || error.message || error);
     return false;
   }
 };

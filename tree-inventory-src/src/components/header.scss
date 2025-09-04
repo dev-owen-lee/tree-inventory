@@ -65,6 +65,18 @@
     align-items: center;
     justify-content: center;
     gap: 2.5em;
+    img {
+      width: 48px;
+      height: 48px;
+      filter: brightness(0) saturate(100%) invert(13%) sepia(15%) 
+        saturate(1122%) hue-rotate(180deg) brightness(97%) contrast(90%);
+      transition: filter 0.2s ease-in-out;
+      cursor: pointer;
+      &:hover {
+        filter: brightness(0) saturate(100%) invert(55%) sepia(65%)
+        saturate(1200%) hue-rotate(60deg) brightness(95%) contrast(85%);
+      }
+    }
 
     .header-link {
       font-family: "Londrina";
@@ -81,7 +93,6 @@
       }
     }
     .active {
-      color: $lightBrown;
       color: var(--color-green-200);
     }
     // sidebar

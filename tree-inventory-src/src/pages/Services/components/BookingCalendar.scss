@@ -1,0 +1,230 @@
+@import "../../../assets/colors.scss";
+
+.booking-calendar {
+  padding: 20px;
+  max-width: 600px;
+
+  h3 {
+    text-align: center;
+    background-color: var(--color-green-100);
+    margin: 0 0 20px 0;
+    color: var(--color-dark);
+    font-family: var(--display-font);
+    font-size: 1.5rem;
+  }
+}
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+
+  h4 {
+    margin: 0;
+    color: var(--color-dark);
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  button {
+    padding: 5px 10px;
+    background: var(--color-green-200);
+    border: 1px solid var(--color-green-300);
+    border-radius: 4px;
+    color: var(--color-dark);
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: var(--color-green-300);
+      color: white;
+    }
+  }
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 20px;
+}
+
+.day-header {
+  padding: 10px;
+  text-align: center;
+  font-weight: bold;
+  background-color: var(--color-green-100);
+  color: var(--color-dark);
+  border-radius: 4px 4px 0 0;
+}
+
+.calendar-day {
+  padding: 10px;
+  border: 1px solid #ddd;
+  background-color: white;
+  color: black;
+  cursor: pointer;
+  font-weight: normal;
+  transition: all 0.2s ease;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-green-100);
+    border-color: var(--color-green-200);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  &.booked {
+    background-color: #ff6b6b;
+    color: white;
+    cursor: not-allowed;
+  }
+
+  &.start-date,
+  &.end-date {
+    background-color: var(--color-green-300);
+    color: white;
+    font-weight: bold;
+  }
+
+  &.in-range {
+    background-color: var(--color-green-200);
+    color: white;
+  }
+
+  &.today {
+    background-color: #e3f2fd;
+    font-weight: bold;
+  }
+
+  &.other-month {
+    color: #ccc;
+    background-color: #f9f9f9;
+  }
+}
+
+.status-display {
+  margin-bottom: 20px;
+  padding: 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  text-align: center;
+
+  &.success {
+    background-color: #d4edda;
+    border: 1px solid #c3e6cb;
+    color: #155724;
+  }
+
+  &.info {
+    background-color: #fff3cd;
+    border: 1px solid #ffeaa7;
+    color: #856404;
+  }
+}
+
+.legend {
+  margin-bottom: 20px;
+  font-size: 14px;
+
+  .legend-items {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+
+      .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 3px;
+
+        &.booked {
+          background-color: #ff6b6b;
+        }
+
+        &.arrival-departure {
+          background-color: var(--color-green-300);
+        }
+
+        &.selected-range {
+          background-color: var(--color-green-200);
+        }
+
+        &.today {
+          background-color: #e3f2fd;
+        }
+      }
+
+      span {
+        color: var(--color-dark);
+        font-size: 0.9rem;
+      }
+    }
+  }
+}
+
+.action-buttons {
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+
+  button {
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-width: 100px;
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  .clear-button {
+    background-color: #f5f5f5;
+    border: 1px solid #ddd;
+    color: var(--color-dark);
+
+    &:hover:not(:disabled) {
+      background-color: #e0e0e0;
+      border-color: #bbb;
+    }
+  }
+
+  .book-button {
+    background-color: var(--color-green-300);
+    color: white;
+    border: none;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-green-400);
+    }
+
+    &:disabled {
+      background-color: #ccc;
+      color: #666;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+}

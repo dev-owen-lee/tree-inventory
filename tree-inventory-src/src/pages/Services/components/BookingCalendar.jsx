@@ -10,24 +10,28 @@ import endOfWeek from "date-fns/endOfWeek";
 import isSameMonth from "date-fns/isSameMonth";
 import isSameDay from "date-fns/isSameDay";
 import isToday from "date-fns/isToday";
+import BookingModal from "./BookingModal";
+import "./BookingCalendar.scss";
+import { sendBookingConfirmationEmail } from "../../../components/api/api";
+import Button from "../../../components/Button/Button";
 
-const API_URL = "/api"; // Adjust if needed
+const API_URL = "/api"; 
 
-export default function BookingCalendar({ calId, propertyType }) {
-  const calendarId = calId || process.env.REACT_APP_CALENDAR_ID;
+export default function BookingCalendar({ calendarId, propertyType }) {
+  const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
+  console.log(calendarId)
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState(null);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [startDate, setStartDate] = useState(null);
+  const [endDate, setEndDate] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [checking, setChecking] = useState(false);
-  const [available, setAvailable] = useState(null);
   const [bookedDates, setBookedDates] = useState([]);
 
   // Load booked dates for the current month
   useEffect(() => {
     loadBookedDates();
-  }, [currentDate]);
+  }, [currentDate, targetCalendarId]);
 
   async function loadBookedDates() {
     try {
@@ -38,8 +42,7 @@ export default function BookingCalendar({ calId, propertyType }) {
         `${API_URL}/check-availability?startDate=${format(
           startOfCurrentMonth,
           "yyyy-MM-dd"
-        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${
-          calendarId ? `&calendarId=${calendarId}` : ""
+        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
         }`
       );
       const data = await res.json();
@@ -51,51 +54,149 @@ export default function BookingCalendar({ calId, propertyType }) {
     }
   }
 
-  async function check(date) {
-    setChecking(true);
-    setStatus("");
-    setAvailable(null);
-    try {
-      const dateStr = format(date, "yyyy-MM-dd");
-      // const res = await fetch(
-      //   `${API_URL}/check-availability?date=${dateStr}${
-      //     calendarId ? `&calendarId=${calendarId}` : ""
-      //   }`
-      // );
-      const res = await fetch(`${API_URL}/test-calendar`);
-      const data = await res.json();
-      setAvailable(data.available);
-      setSelectedDate(date);
-    } catch (error) {
-      console.log(error);
-      setStatus("Error checking");
-    }
-    setChecking(false);
-  }
+  async function handleDateClick(date) {
+    const dateStr = format(date, "yyyy-MM-dd");
 
-  async function book() {
-    setStatus("");
-    try {
-      const dateStr = format(selectedDate, "yyyy-MM-dd");
-      const res = await fetch(`${API_URL}/book`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ date: dateStr, name, email, calendarId }),
-      });
-      const data = await res.json();
-      setStatus(data.success ? "Booked!" : data.message || "Failed");
-      if (data.success) {
-        setAvailable(false);
-        loadBookedDates(); // Refresh booked dates
+    // Don't allow clicking on booked dates
+    if (bookedDates.includes(dateStr)) {
+      return;
+    }
+
+    // If no start date is selected, set it
+    if (!startDate) {
+      setStartDate(date);
+      setEndDate(null);
+      setStatus("Select your departure date");
+      return;
+    }
+
+    // If start date is selected but no end date
+    if (startDate && !endDate) {
+      // Check if the selected date is after the start date
+      if (date <= startDate) {
+        setStatus("Departure date must be after arrival date");
+        return;
       }
-    } catch {
-      setStatus("Booking failed");
+
+      // Check if any dates in the range are booked
+      const dateRange = getDatesInRange(startDate, date);
+      const hasBookedDates = dateRange.some((dateInRange) =>
+        bookedDates.includes(format(dateInRange, "yyyy-MM-dd"))
+      );
+
+      if (hasBookedDates) {
+        setStatus("Some dates in this range are already booked");
+        return;
+      }
+
+      setEndDate(date);
+      setStatus("Click 'Book' to continue.");
+      return;
     }
+
+    // If both dates are selected, reset and start over
+    setStartDate(date);
+    setEndDate(null);
+    setStatus("Select your departure date");
   }
 
-  const handleDateClick = (date) => {
-    check(date);
+  // Helper function to get all dates in a range
+  const getDatesInRange = (start, end) => {
+    const dates = [];
+    let currentDate = new Date(start);
+
+    while (currentDate <= end) {
+      dates.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    return dates;
   };
+
+  // Function to open the booking modal
+  const handleBookClick = () => {
+    if (startDate && endDate) {
+      setIsModalOpen(true);
+    }
+  };
+
+  async function handleBookingConfirm(bookingData) {
+    try {
+      // For testing purposes, allow booking without date selection
+      if (!startDate || !endDate) {
+        try {
+          const emailSent = await sendBookingConfirmationEmail(
+            bookingData.rentalName,
+            bookingData.name,
+            new Date(),
+            bookingData.email,
+            bookingData.rentalStart,
+            bookingData.rentalEnd
+          );
+
+          if (emailSent) {
+            setStatus("Test email sent successfully! Check your email.");
+          } else {
+            setStatus("Failed to send test email. Check console for errors.");
+          }
+        } catch (error) {
+          console.error("Error calling sendBookingConfirmationEmail:", error);
+          setStatus("Error testing email service. Check console for details.");
+        }
+        return Promise.resolve();
+      }
+
+      const startDateStr = format(startDate, "yyyy-MM-dd");
+      const endDateStr = format(endDate, "yyyy-MM-dd");
+
+      // Book each date in the range
+      const dateRange = getDatesInRange(startDate, endDate);
+
+      for (const date of dateRange) {
+        const dateStr = format(date, "yyyy-MM-dd");
+        const res = await fetch(`${API_URL}/book`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date: dateStr,
+            name: bookingData.name,
+            email: bookingData.email,
+            calendarId: targetCalendarId,
+          }),
+        });
+        const data = await res.json();
+
+        if (!data.success) {
+          throw new Error(data.message || "Booking failed");
+        }
+      }
+
+      setStatus("Booked successfully! Check your email for confirmation.");
+
+      // Send confirmation email
+      const emailSent = await sendBookingConfirmationEmail(
+        bookingData.rentalName,
+        bookingData.name,
+        new Date(),
+        bookingData.email,
+        bookingData.rentalStart || startDateStr,
+        bookingData.rentalEnd || endDateStr
+      );
+
+      if (!emailSent) {
+        console.warn("Booking successful but email failed to send");
+      }
+
+      loadBookedDates(); // Refresh booked dates
+      // Reset date selection
+      setStartDate(null);
+      setEndDate(null);
+      return Promise.resolve();
+    } catch (error) {
+      console.error("Booking error:", error);
+      throw error;
+    }
+  }
 
   const nextMonth = () => setCurrentDate(addMonths(currentDate, 1));
   const prevMonth = () => setCurrentDate(subMonths(currentDate, 1));
@@ -112,51 +213,40 @@ export default function BookingCalendar({ calId, propertyType }) {
   };
 
   const isSelected = (date) => {
-    return selectedDate && isSameDay(date, selectedDate);
+    if (!startDate) return false;
+
+    // Check if date is the start date
+    if (isSameDay(date, startDate)) return true;
+
+    // Check if date is the end date
+    if (endDate && isSameDay(date, endDate)) return true;
+
+    // Check if date is in the range
+    if (endDate && date > startDate && date < endDate) return true;
+
+    return false;
+  };
+
+  const isInRange = (date) => {
+    if (!startDate || !endDate) return false;
+    return date > startDate && date < endDate;
   };
 
   return (
-    <div style={{ padding: "20px", maxWidth: "600px" }}>
+    <div className="booking-calendar">
       <h3>Book {propertyType}</h3>
 
       {/* Calendar Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "20px",
-        }}
-      >
-        <button onClick={prevMonth} style={{ padding: "5px 10px" }}>
-          &lt; Previous
-        </button>
+      <div className="calendar-header">
+        <button onClick={prevMonth}>&lt; Previous</button>
         <h4>{format(currentDate, "MMMM yyyy")}</h4>
-        <button onClick={nextMonth} style={{ padding: "5px 10px" }}>
-          Next &gt;
-        </button>
+        <button onClick={nextMonth}>Next &gt;</button>
       </div>
 
-      {/* Calendar Grid */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(7, 1fr)",
-          gap: "2px",
-          marginBottom: "20px",
-        }}
-      >
+      <div className="calendar-grid">
         {/* Day headers */}
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-          <div
-            key={day}
-            style={{
-              padding: "10px",
-              textAlign: "center",
-              fontWeight: "bold",
-              backgroundColor: "#f0f0f0",
-            }}
-          >
+          <div key={day} className="day-header">
             {day}
           </div>
         ))}
@@ -165,34 +255,30 @@ export default function BookingCalendar({ calId, propertyType }) {
         {days.map((day) => {
           const isCurrentMonth = isSameMonth(day, currentDate);
           const isBookedDate = isBooked(day);
-          const isSelectedDate = isSelected(day);
+          const isStartDate = startDate && isSameDay(day, startDate);
+          const isEndDate = endDate && isSameDay(day, endDate);
+          const isInRangeDate = isInRange(day);
           const isTodayDate = isToday(day);
+
+          // Build CSS classes based on date state
+          const dayClasses = [
+            "calendar-day",
+            isBookedDate && "booked",
+            isStartDate && "start-date",
+            isEndDate && "end-date",
+            isInRangeDate && "in-range",
+            isTodayDate && "today",
+            !isCurrentMonth && "other-month",
+          ]
+            .filter(Boolean)
+            .join(" ");
 
           return (
             <button
               key={day.toString()}
               onClick={() => handleDateClick(day)}
               disabled={!isCurrentMonth || isBookedDate || checking}
-              style={{
-                padding: "10px",
-                border: "1px solid #ddd",
-                backgroundColor: isBookedDate
-                  ? "#ff6b6b"
-                  : isSelectedDate
-                  ? "#4CAF50"
-                  : isTodayDate
-                  ? "#e3f2fd"
-                  : "white",
-                color: isBookedDate
-                  ? "white"
-                  : isSelectedDate
-                  ? "white"
-                  : isCurrentMonth
-                  ? "black"
-                  : "#ccc",
-                cursor: isCurrentMonth && !isBookedDate ? "pointer" : "default",
-                fontWeight: isTodayDate ? "bold" : "normal",
-              }}
+              className={dayClasses}
             >
               {format(day, "d")}
             </button>
@@ -200,90 +286,70 @@ export default function BookingCalendar({ calId, propertyType }) {
         })}
       </div>
 
-      {/* Legend */}
-      <div style={{ marginBottom: "20px", fontSize: "14px" }}>
-        <div style={{ display: "flex", gap: "20px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-            <div
-              style={{
-                width: "20px",
-                height: "20px",
-                backgroundColor: "#ff6b6b",
-              }}
-            ></div>
+      {/* Status Display */}
+      {status && (
+        <div
+          className={`status-display ${status.includes("successfully") ? "success" : "info"
+            }`}
+        >
+          {status}
+        </div>
+      )}
+
+      <div className="legend">
+        <div className="legend-items">
+          <div className="legend-item">
+            <div className="legend-color booked"></div>
             <span>Booked</span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-            <div
-              style={{
-                width: "20px",
-                height: "20px",
-                backgroundColor: "#4CAF50",
-              }}
-            ></div>
-            <span>Selected</span>
+          <div className="legend-item">
+            <div className="legend-color arrival-departure"></div>
+            <span>Arrival/Departure</span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
-            <div
-              style={{
-                width: "20px",
-                height: "20px",
-                backgroundColor: "#e3f2fd",
-              }}
-            ></div>
+          <div className="legend-item">
+            <div className="legend-color selected-range"></div>
+            <span>Selected Range</span>
+          </div>
+          <div className="legend-item">
+            <div className="legend-color today"></div>
             <span>Today</span>
           </div>
         </div>
+
+        {/* Action Buttons */}
+        {(startDate || endDate) && (
+          <div className="action-buttons">
+            <button
+              className="clear-button"
+              onClick={() => {
+                setStartDate(null);
+                setEndDate(null);
+                setStatus("");
+              }}
+            >
+              Clear Selection
+            </button>
+
+            <button
+              className="book-button"
+              onClick={handleBookClick}
+              disabled={!startDate || !endDate}
+            >
+              Book {propertyType}
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Booking Form */}
-      {selectedDate && (
-        <div
-          style={{
-            marginTop: "20px",
-            padding: "20px",
-            border: "1px solid #ddd",
-            borderRadius: "5px",
-          }}
-        >
-          <h4>Selected: {format(selectedDate, "MMMM d, yyyy")}</h4>
-          {available === false && (
-            <p style={{ color: "red" }}>This date is already booked</p>
-          )}
-          {available === true && (
-            <div>
-              <input
-                placeholder="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                style={{ marginRight: "10px", padding: "8px", width: "150px" }}
-              />
-              <input
-                placeholder="Email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ marginRight: "10px", padding: "8px", width: "200px" }}
-              />
-              <button
-                onClick={book}
-                disabled={!name || !email || checking}
-                style={{
-                  padding: "8px 16px",
-                  backgroundColor: "#4CAF50",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "3px",
-                }}
-              >
-                {checking ? "Checking..." : "Book"}
-              </button>
-            </div>
-          )}
-          {status && (
-            <p style={{ marginTop: "10px", fontWeight: "bold" }}>{status}</p>
-          )}
-        </div>
-      )}
+      {/* Booking Modal */}
+      <BookingModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        startDate={startDate}
+        endDate={endDate}
+        propertyType={propertyType}
+        onConfirm={handleBookingConfirm}
+      />
     </div>
   );
 }

@@ -18,7 +18,7 @@
   letter-spacing: 1px;
   overflow-x: hidden;
   scrollbar-width: thin;
-  scrollbar-color: var(--color-dark) $white;
+  scrollbar-color: var(--color-dark) var(--color-white);
 }
 .display-font {
   font-family: var(--display-font);

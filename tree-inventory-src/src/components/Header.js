@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { changeTab } from "../__redux/slices/AppSlice";
 import { MGLogo } from "../pages/Hero/Hero";
 import "./header.scss";
+import facebookIcon from "../assets/icons/facebook.svg";
 
 const Header = forwardRef((props, ref) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -72,6 +73,13 @@ const Header = forwardRef((props, ref) => {
           >
             <h2 onClick={() => handleLinkChange("About Us")}>About Us</h2>
           </Link>
+          <a
+            href="https://www.facebook.com/people/Maple-Grove-Permaculture/100037322333641/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img src={facebookIcon} alt="facebook icon" />
+          </a>
         </div>
         <div className="hamburger-icon" onClick={toggleSidebar}>
           <FontAwesomeIcon icon={faBars} />

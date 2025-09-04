@@ -73,7 +73,7 @@ function Store() {
           <h2>Welcome to</h2>
           <h1 className="store-title">Our Store</h1>
         </div>
-        <div className="store-hero-container">
+        <div className="hero-content-container">
           <div className="store-text-container">
             <h3 className="store-subtitle">
               We are thrilled to assist you in planting trees and perennials

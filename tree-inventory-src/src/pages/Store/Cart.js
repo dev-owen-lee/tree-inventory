@@ -22,7 +22,6 @@ const Cart = ({}) => {
   const { storeData } = useSelector((state) => ({
     storeData: state.storeSlice.googleSheetData,
   }));
-  console.log(cartItems);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupons, setAppliedCoupons] = useState([]);
   const [couponMessage, setCouponMessage] = useState("");
@@ -55,7 +54,6 @@ const Cart = ({}) => {
 
   // get the totals for items in the cart
   const getTotals = () => {
-    console.log(cartItems);
     let totals = { subtotal: 0, couponSavings: 0, tax: 0, total: 0 };
 
     // Calculate the subtotal from the cart items

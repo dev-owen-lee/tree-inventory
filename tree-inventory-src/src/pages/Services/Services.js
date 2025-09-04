@@ -37,7 +37,6 @@ const RentalContainer = ({ rental, isMobile }) => {
           ) : (
             <div className="contact-section">
               <h3>Contact Us</h3>
-              <p>For more information surrounding rentals, contact us at:</p>
               <p className="contact-email">maplegrovepermaculture@gmail.com</p>
             </div>
           )}
@@ -62,13 +61,13 @@ function Services() {
         "Creative, charming, and cozy, this dome is constructed from aircrete and finished with clay plaster and a natural earthen floor. Equipped with all essentials for cooking, staying cozy, and sleeping deeply, it's situated close to trails for hiking and skiing that meander towards rivers and cliffs. A wood stove provides warmth, while an external composting toilet is located 15 yards outside.",
       images: domeImages,
       hasCalendar: true,
-      calendarProps: { propertyType: "Dome", calId: "dome-calendar" },
+      calendarProps: { propertyType: "Dome", calendarId: process.env.REACT_APP_DOME_CALENDAR_ID },
       buttonProps: {
         onClick: () =>
           handleLinkClick(
             "https://www.airbnb.ca/rooms/1041725069586524761?locale=en&_set_bev_on_new_domain=1706701673_OTUzYTdkNDcxZTA3&source_impression_id=p3_1706701674_wGkUSFcldcHG1x8B"
           ),
-        text: "Book and Learn More on Airbnb",
+        text: "Learn More",
       },
     },
     {
@@ -78,13 +77,13 @@ function Services() {
         "Nestled in the trees on a large deck with the sounds of birds and squirrels all around, this unique structure spans 15 ft across with 14 triangular sides. It holds a double bed, dining table, rocking chair, 3 burner stove, sink with water, full kitchenette and all the cooking utensils you need. A wood stove radiates heat throughout the space, creating a snug and inviting atmosphere.",
       images: yurtImages,
       hasCalendar: true,
-      calendarProps: { propertyType: "Yurt", calId: "yurt-calendar" },
+      calendarProps: { propertyType: "Yurt", calendarId: process.env.REACT_APP_YURT_CALENDAR_ID },
       buttonProps: {
         onClick: () =>
           handleLinkClick(
             "https://glampinghub.com/canada/novascotia/hantscounty/yurt-rental-weekend-getaway-in-nova-scotia-canada/"
           ),
-        text: "Book and Learn More",
+        text: "Learn More",
       },
     },
     {

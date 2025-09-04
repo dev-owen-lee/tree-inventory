@@ -272,20 +272,10 @@ const CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || "primary"; // Replace with
 // Test calendar connection and list available calendars
 app.get("/api/test-calendar", async (req, res) => {
   try {
-    console.log("Testing calendar connection...");
     const cal = await getCalendarClient();
-    console.log("Calendar client created successfully");
 
     // List available calendars
     const calendarList = await cal.calendarList.list();
-    console.log(
-      "Available calendars:",
-      calendarList.data.items.map((c) => ({
-        id: c.id,
-        summary: c.summary,
-        accessRole: c.accessRole,
-      }))
-    );
 
     res.json({
       success: true,
@@ -311,35 +301,14 @@ app.get("/api/test-calendar", async (req, res) => {
 app.get("/api/check-availability", async (req, res) => {
   try {
     const { date, startDate, endDate, calendarId } = req.query;
-    console.log("Received query params:", {
-      date,
-      startDate,
-      endDate,
-      calendarId,
-    });
 
     // Log the calendar ID being used
     const targetCalendarId = calendarId || CALENDAR_ID;
-    console.log("Using calendar ID:", targetCalendarId);
-    console.log(
-      "Environment GOOGLE_CALENDAR_ID:",
-      process.env.GOOGLE_CALENDAR_ID
-    );
 
     // If startDate and endDate are provided, return all booked dates in range
     if (startDate && endDate) {
-      console.log(
-        "Loading booked dates from:",
-        startDate,
-        "to:",
-        endDate,
-        "calendar:",
-        targetCalendarId
-      );
-
       try {
         const cal = await getCalendarClient();
-        console.log("Calendar client created successfully");
 
         const events = await cal.events.list({
           calendarId: targetCalendarId,
@@ -394,9 +363,8 @@ app.get("/api/check-availability", async (req, res) => {
         singleEvents: true,
         orderBy: "startTime",
       });
-      console.log("Found events:", events.data.items.length);
       const taken = events.data.items.some((e) => e.start.date === date);
-      console.log("Date taken:", taken);
+      //TODO: use hide the serviceAccountEmail
       res.json({ available: !taken });
     } catch (calendarError) {
       console.error("Calendar API specific error:", calendarError);
@@ -424,12 +392,6 @@ app.get("/api/check-availability", async (req, res) => {
 app.post("/api/book", async (req, res) => {
   try {
     const { date, name, email, calendarId } = req.body;
-    console.log("Booking request:", {
-      date,
-      name,
-      email,
-      calendarId: calendarId || CALENDAR_ID,
-    });
     if (!date || !name || !email)
       return res.status(400).json({ error: "Missing fields" });
     const cal = await getCalendarClient();
@@ -446,7 +408,6 @@ app.post("/api/book", async (req, res) => {
     const taken = events.data.items.some((e) => e.start.date === date);
     if (taken) return res.json({ success: false, message: "Already taken" });
     // Insert all-day event
-    console.log("Inserting booking event...");
     await cal.events.insert({
       calendarId: calendarId || CALENDAR_ID,
       requestBody: {
@@ -456,7 +417,6 @@ app.post("/api/book", async (req, res) => {
         end: { date: date },
       },
     });
-    console.log("Booking successful");
     res.json({ success: true, message: "Booked" });
   } catch (err) {
     console.error("Booking error:", err.message);

@@ -98,9 +98,13 @@
 
     .product-description-container {
       max-height: 12em;
+      margin-top: auto;
       overflow-y: hidden;
       background: var(--color-light);
       padding: 1em;
+      @media (max-width: 768px) {
+        order: 1;
+      }
 
       p {
         color: var(--color-dark);
@@ -139,7 +143,6 @@
       background: var(--color-green-100);
       border-radius: 12px;
       border: 2px solid var(--color-green-200);
-
       .quantity-controls {
         display: flex;
         align-items: center;
@@ -238,7 +241,7 @@
 
     img {
       filter: drop-shadow(8px 8px 16px rgba(0, 0, 0, 0.3));
-      width: 250px;
+      width: clamp(100px, 20vw, 200px);
       height: auto;
     }
 
@@ -309,10 +312,11 @@
   top: 1rem;
   right: 1.5rem;
   border: none;
-  background: var(--color-purple-300);
-  color: var(--color-light);
+  color: var(--color-purple-300);
   cursor: pointer;
-  font-weight: bold;
+  font-size: 2rem;
+  font-family: var(--display-font);
+  font-weight: 300;
   width: 2.5rem;
   height: 2.5rem;
   border-radius: 50%;
@@ -321,9 +325,6 @@
   justify-content: center;
   transition: all 0.3s ease;
   z-index: 10;
-  p {
-    line-height: 1;
-  }
 
   &:hover {
     background: var(--color-purple-200);
@@ -350,7 +351,6 @@
       order: 1;
 
       h2 {
-        font-size: 1.6rem;
       }
 
       .price {

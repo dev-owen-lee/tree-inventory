@@ -3,7 +3,7 @@ import "./footer.scss"; // Path to your Footer.scss file
 import { Link } from "react-router-dom";
 import phoneIcon from "../assets/icons/phone.png";
 import emailIcon from "../assets/icons/email.png";
-import FBIcon from "../assets/icons/facebook.png";
+import FBIcon from "../assets/icons/facebook.svg";
 import adminIcon from "../assets/icons/admin-icon.png";
 
 const Footer = () => {
