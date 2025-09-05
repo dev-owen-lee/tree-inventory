@@ -28,6 +28,7 @@ const Shopping = ({ storeData }) => {
 
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  console.log(storeData)
   const fruitTrees = {
     "Apple Trees": storeData["fruit trees"]["apple"].flatMap((item) => item),
     "Pear Trees": storeData["fruit trees"]["pear"].flatMap((item) => item),

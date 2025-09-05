@@ -10,6 +10,7 @@ export const fetchStoreData = createAsyncThunk(
       throw new Error("Network response was not ok");
     }
     const data = await response.json();
+    console.log('data', data);
     return data;
   }
 );

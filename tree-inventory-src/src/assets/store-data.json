@@ -40,7 +40,7 @@
         "rootstock": "EMLA 111 Semi-Dwarf",
         "pollination": "Needs Pollinator",
         "price": 123,
-        "inventory": null,
+        "inventory": 11,
         "description": "Cox's Orange Pippin apples are prized for their sweet, aromatic, and honeyed flavor, often considered one of the finest dessert apples.",
         "form": null,
         "img-path": "./store-images/cox-orange-pippin.png"

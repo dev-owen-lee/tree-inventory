@@ -1,64 +1,63 @@
 const fs = require("fs").promises;
 const path = require("path");
 const process = require("process");
-const { authenticate } = require("@google-cloud/local-auth");
 const { google } = require("googleapis");
 
 const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
-const TOKEN_PATH = path.join(__dirname, "token.json");
-const CREDENTIALS_PATH = path.join(__dirname, "credentials.json");
 
 /**
- * Reads previously authorized credentials from the save file.
+ * Reads previously authorized credentials from environment variable.
+ * Note: This is kept for potential future OAuth usage, but currently using service account.
  *
  * @return {Promise<OAuth2Client|null>}
  */
 async function loadSavedCredentialsIfExist() {
   try {
-    const content = await fs.readFile(TOKEN_PATH);
-    const credentials = JSON.parse(content);
+    const tokenJson = process.env.GOOGLE_TOKEN;
+    console.log('tokenJson', tokenJson);
+    if (!tokenJson) {
+      return null;
+    }
+    const credentials = JSON.parse(tokenJson);
+    console.log('credentials', credentials);
     return google.auth.fromJSON(credentials);
   } catch (err) {
     return null;
   }
 }
-/**
- * Serializes credentials to a file comptible with GoogleAUth.fromJSON.
- *
- * @param {OAuth2Client} client
- * @return {Promise<void>}
- */
-async function saveCredentials(client) {
-  const content = await fs.readFile(CREDENTIALS_PATH);
-  const keys = JSON.parse(content);
-  const key = keys.installed || keys.web;
-  const payload = JSON.stringify({
-    type: "authorized_user",
-    client_id: key.client_id,
-    client_secret: key.client_secret,
-    refresh_token: client.credentials.refresh_token,
-  });
-  await fs.writeFile(TOKEN_PATH, payload);
-}
 
 /**
- * Load or request or authorization to call APIs.
- *
+ * Load or request authorization to call APIs.
+ * Uses service account authentication for Google Sheets API.
  */
 async function authorize() {
+  // Try to load existing token first
   let client = await loadSavedCredentialsIfExist();
+  console.log(client);
   if (client) {
     return client;
   }
-  client = await authenticate({
-    scopes: SCOPES,
-    keyfilePath: CREDENTIALS_PATH,
-  });
 
-  if (client.credentials) {
-    await saveCredentials(client);
+  // Get service account credentials from environment variable
+  const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT;
+  if (!serviceAccountJson) {
+    throw new Error("GOOGLE_SERVICE_ACCOUNT environment variable is not set");
   }
-  return client;
+
+  const serviceAccount = JSON.parse(serviceAccountJson);
+
+  // Create JWT auth client for service account
+  const auth = new google.auth.JWT(
+    serviceAccount.client_email,
+    null,
+    serviceAccount.private_key,
+    SCOPES
+  );
+  console.log('auth', auth);
+  // Authorize the client
+  await auth.authorize();
+
+  return auth;
 }
 
 async function dataToObjects(data) {

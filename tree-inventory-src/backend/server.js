@@ -230,26 +230,20 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
 });
 
 //MARK: GC
-// Load service account credentials (user must provide this file)
-const SERVICE_ACCOUNT_PATH = path.join(
-  __dirname,
-  "utility",
-  "service-account.json"
-);
+// Load service account credentials from environment variable
 let calendarClient = null;
 let calendar = null;
 
 async function getCalendarClient() {
   if (!calendarClient) {
-    if (!fs.existsSync(SERVICE_ACCOUNT_PATH)) {
+    const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT;
+    if (!serviceAccountJson) {
       throw new Error(
-        "Missing service-account.json in backend/utility. Download from Google Cloud Console."
+        "GOOGLE_SERVICE_ACCOUNT environment variable is not set. Please set it with your service account JSON."
       );
     }
 
-    const serviceAccount = JSON.parse(
-      fs.readFileSync(SERVICE_ACCOUNT_PATH, "utf8")
-    );
+    const serviceAccount = JSON.parse(serviceAccountJson);
     const auth = new google.auth.JWT(
       serviceAccount.client_email,
       null,
