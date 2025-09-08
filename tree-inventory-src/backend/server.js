@@ -20,6 +20,13 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { google } = require("googleapis");
 const path = require("path");
 const fs = require("fs");
+
+// BOOKING BOUNDS CONFIGURATION
+// These variables control booking limits and can be made configurable later
+const BOOKING_BOUNDS = {
+  MAX_FUTURE_DAYS: 60, // Maximum days in the future users can book (2 weeks)
+  MAX_BOOKING_DURATION: 5, // Maximum consecutive days that can be booked at once
+};
 // const corsOptions = {
 //   origin: [
 //     "https://maplegrovepermaculture.com",
@@ -93,6 +100,20 @@ app.get("/google-sheets/pending-etransfers", async (req, res) => {
   try {
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Pending-E-Transfers");
+    res.json(data);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching pending etransfers: " +
+        error
+    );
+    res.status(500).send("Error retrieving pickup locations");
+  }
+});
+
+app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
+  try {
+    const auth = await authorize();
+    const data = await readDataFromSheet(auth, "Admin");
     res.json(data);
   } catch (error) {
     console.error(
@@ -229,6 +250,11 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
   }
 });
 
+// Get booking bounds configuration
+app.get("/api/booking-bounds", (req, res) => {
+  res.json(BOOKING_BOUNDS);
+});
+
 //MARK: GC
 // Load service account credentials from environment variable
 let calendarClient = null;
@@ -316,7 +342,26 @@ app.get("/api/check-availability", async (req, res) => {
         });
         const bookedDates = events.data.items
           .filter((e) => e.start.date) // Only all-day events
-          .map((e) => e.start.date);
+          .flatMap((e) => {
+            // For multi-day events, expand to all dates in the range
+            const startDate = new Date(e.start.date);
+            const endDate = new Date(e.end.date || e.start.date);
+            const dates = [];
+
+            // If it's a single day event (start and end are the same)
+            if (e.start.date === e.end.date) {
+              return [e.start.date];
+            }
+
+            // For multi-day events, generate all dates in the range
+            let currentDate = new Date(startDate);
+            while (currentDate < endDate) {
+              dates.push(currentDate.toISOString().split("T")[0]);
+              currentDate.setDate(currentDate.getDate() + 1);
+            }
+
+            return dates;
+          });
 
         res.json({ bookedDates });
         return;
@@ -377,9 +422,40 @@ app.get("/api/check-availability", async (req, res) => {
 // Book a date (insert all-day event if free)
 app.post("/api/book", async (req, res) => {
   try {
-    const { date, name, email, calendarId } = req.body;
+    const { date, name, email, calendarId, endDate } = req.body;
     if (!date || !name || !email)
       return res.status(400).json({ error: "Missing fields" });
+
+    // Validate booking duration if endDate is provided
+    if (endDate) {
+      const startDate = new Date(date);
+      const bookingEndDate = new Date(endDate);
+      const daysDifference = Math.ceil(
+        (bookingEndDate - startDate) / (1000 * 60 * 60 * 24)
+      );
+
+      if (daysDifference > BOOKING_BOUNDS.MAX_BOOKING_DURATION) {
+        return res.status(400).json({
+          error: `Booking duration cannot exceed ${BOOKING_BOUNDS.MAX_BOOKING_DURATION} days`,
+          maxDuration: BOOKING_BOUNDS.MAX_BOOKING_DURATION,
+        });
+      }
+    }
+
+    // Validate future booking limit
+    const today = new Date();
+    const bookingDate = new Date(date);
+    const daysInFuture = Math.ceil(
+      (bookingDate - today) / (1000 * 60 * 60 * 24)
+    );
+
+    if (daysInFuture > BOOKING_BOUNDS.MAX_FUTURE_DAYS) {
+      return res.status(400).json({
+        error: `Cannot book more than ${BOOKING_BOUNDS.MAX_FUTURE_DAYS} days in advance`,
+        maxFutureDays: BOOKING_BOUNDS.MAX_FUTURE_DAYS,
+      });
+    }
+
     const cal = await getCalendarClient();
     // Check availability first
     const events = await cal.events.list({

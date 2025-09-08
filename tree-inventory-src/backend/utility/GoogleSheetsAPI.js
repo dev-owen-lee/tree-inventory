@@ -14,12 +14,10 @@ const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
 async function loadSavedCredentialsIfExist() {
   try {
     const tokenJson = process.env.GOOGLE_TOKEN;
-    console.log('tokenJson', tokenJson);
     if (!tokenJson) {
       return null;
     }
     const credentials = JSON.parse(tokenJson);
-    console.log('credentials', credentials);
     return google.auth.fromJSON(credentials);
   } catch (err) {
     return null;
@@ -33,7 +31,6 @@ async function loadSavedCredentialsIfExist() {
 async function authorize() {
   // Try to load existing token first
   let client = await loadSavedCredentialsIfExist();
-  console.log(client);
   if (client) {
     return client;
   }
@@ -53,7 +50,6 @@ async function authorize() {
     serviceAccount.private_key,
     SCOPES
   );
-  console.log('auth', auth);
   // Authorize the client
   await auth.authorize();
 

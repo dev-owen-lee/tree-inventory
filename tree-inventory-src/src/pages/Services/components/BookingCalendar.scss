@@ -14,6 +14,20 @@
   }
 }
 
+// Color variables for elements not using CSS custom properties
+$white: white;
+$black: black;
+$gray-light: #ccc;
+$gray-very-light: #f9f9f9;
+$red-booked: #ff6b6b;
+$success-bg: #d4edda;
+$success-border: #c3e6cb;
+$success-text: #155724;
+$info-bg: #fff3cd;
+$info-border: #ffeaa7;
+$info-text: #856404;
+$today-bg: #e3f2fd;
+
 .calendar-header {
   display: flex;
   justify-content: space-between;
@@ -30,7 +44,7 @@
   button {
     padding: 5px 10px;
     background: var(--color-green-200);
-    border: 1px solid var(--color-green-300);
+    border: 1px solid $gray-light;
     border-radius: 4px;
     color: var(--color-dark);
     cursor: pointer;
@@ -39,7 +53,7 @@
 
     &:hover {
       background: var(--color-green-300);
-      color: white;
+      color: $white;
     }
   }
 }
@@ -58,13 +72,14 @@
   background-color: var(--color-green-100);
   color: var(--color-dark);
   border-radius: 4px 4px 0 0;
+  width: 3.5em;
 }
 
 .calendar-day {
   padding: 10px;
-  border: 1px solid #ddd;
-  background-color: white;
-  color: black;
+  border: 1px solid var(--color-green-100);
+  background-color: $white;
+  color: $black;
   cursor: pointer;
   font-weight: normal;
   transition: all 0.2s ease;
@@ -84,31 +99,38 @@
   }
 
   &.booked {
-    background-color: #ff6b6b;
-    color: white;
+    background-color: $red-booked;
+    color: $white;
     cursor: not-allowed;
   }
 
   &.start-date,
   &.end-date {
     background-color: var(--color-green-300);
-    color: white;
+    color: $white;
     font-weight: bold;
   }
 
   &.in-range {
-    background-color: var(--color-green-200);
-    color: white;
+    background-color: var(--color-green-100);
+    color: $white;
   }
 
   &.today {
-    background-color: #e3f2fd;
+    background-color: $success-border;
     font-weight: bold;
   }
 
   &.other-month {
-    color: #ccc;
-    background-color: #f9f9f9;
+    color: $gray-light;
+    background-color: $gray-very-light;
+  }
+
+  &.beyond-limit {
+    color: $gray-light;
+    background-color: $gray-very-light;
+    cursor: not-allowed;
+    opacity: 0.4;
   }
 }
 
@@ -120,15 +142,15 @@
   text-align: center;
 
   &.success {
-    background-color: #d4edda;
-    border: 1px solid #c3e6cb;
-    color: #155724;
+    background-color: $success-bg;
+    border: 1px solid $success-border;
+    color: $success-text;
   }
 
   &.info {
-    background-color: #fff3cd;
-    border: 1px solid #ffeaa7;
-    color: #856404;
+    background-color: $info-bg;
+    border: 1px solid $info-border;
+    color: $info-text;
   }
 }
 
@@ -161,11 +183,11 @@
         }
 
         &.selected-range {
-          background-color: var(--color-green-200);
+          background-color: var(--color-green-100);
         }
 
         &.today {
-          background-color: #e3f2fd;
+          background-color: $success-border;
         }
       }
 

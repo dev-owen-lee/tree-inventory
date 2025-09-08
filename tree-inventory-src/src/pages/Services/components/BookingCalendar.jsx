@@ -15,9 +15,13 @@ import "./BookingCalendar.scss";
 import { sendBookingConfirmationEmail } from "../../../components/api/api";
 import Button from "../../../components/Button/Button";
 
-const API_URL = "/api"; 
+const API_URL = "/api";
 
-export default function BookingCalendar({ calendarId, propertyType }) {
+export default function BookingCalendar({
+  calendarId,
+  propertyType,
+  bookingBounds = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 },
+}) {
   const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
   const [currentDate, setCurrentDate] = useState(new Date());
   const [startDate, setStartDate] = useState(null);
@@ -41,7 +45,8 @@ export default function BookingCalendar({ calendarId, propertyType }) {
         `${API_URL}/check-availability?startDate=${format(
           startOfCurrentMonth,
           "yyyy-MM-dd"
-        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
+        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${
+          targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
         }`
       );
       const data = await res.json();
@@ -55,6 +60,16 @@ export default function BookingCalendar({ calendarId, propertyType }) {
 
   async function handleDateClick(date) {
     const dateStr = format(date, "yyyy-MM-dd");
+    const today = new Date();
+    const daysInFuture = Math.ceil((date - today) / (1000 * 60 * 60 * 24));
+
+    // Check if date is within allowed future range
+    if (daysInFuture > bookingBounds.MAX_FUTURE_DAYS) {
+      setStatus(
+        `Cannot book more than ${bookingBounds.MAX_FUTURE_DAYS} days in advance`
+      );
+      return;
+    }
 
     // Don't allow clicking on booked dates
     if (bookedDates.includes(dateStr)) {
@@ -74,6 +89,17 @@ export default function BookingCalendar({ calendarId, propertyType }) {
       // Check if the selected date is after the start date
       if (date <= startDate) {
         setStatus("Departure date must be after arrival date");
+        return;
+      }
+
+      // Check booking duration limit
+      const daysDifference = Math.ceil(
+        (date - startDate) / (1000 * 60 * 60 * 24)
+      );
+      if (daysDifference > bookingBounds.MAX_BOOKING_DURATION) {
+        setStatus(
+          `Maximum booking duration is ${bookingBounds.MAX_BOOKING_DURATION} days`
+        );
         return;
       }
 
@@ -158,6 +184,7 @@ export default function BookingCalendar({ calendarId, propertyType }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             date: dateStr,
+            endDate: endDateStr,
             name: bookingData.name,
             email: bookingData.email,
             calendarId: targetCalendarId,
@@ -259,6 +286,12 @@ export default function BookingCalendar({ calendarId, propertyType }) {
           const isInRangeDate = isInRange(day);
           const isTodayDate = isToday(day);
 
+          // Check if date is beyond the future booking limit
+          const today = new Date();
+          const daysInFuture = Math.ceil((day - today) / (1000 * 60 * 60 * 24));
+          const isBeyondFutureLimit =
+            daysInFuture > bookingBounds.MAX_FUTURE_DAYS;
+
           // Build CSS classes based on date state
           const dayClasses = [
             "calendar-day",
@@ -268,6 +301,7 @@ export default function BookingCalendar({ calendarId, propertyType }) {
             isInRangeDate && "in-range",
             isTodayDate && "today",
             !isCurrentMonth && "other-month",
+            isBeyondFutureLimit && "beyond-limit",
           ]
             .filter(Boolean)
             .join(" ");
@@ -276,7 +310,12 @@ export default function BookingCalendar({ calendarId, propertyType }) {
             <button
               key={day.toString()}
               onClick={() => handleDateClick(day)}
-              disabled={!isCurrentMonth || isBookedDate || checking}
+              disabled={
+                !isCurrentMonth ||
+                isBookedDate ||
+                isBeyondFutureLimit ||
+                checking
+              }
               className={dayClasses}
             >
               {format(day, "d")}
@@ -288,8 +327,9 @@ export default function BookingCalendar({ calendarId, propertyType }) {
       {/* Status Display */}
       {status && (
         <div
-          className={`status-display ${status.includes("successfully") ? "success" : "info"
-            }`}
+          className={`status-display ${
+            status.includes("successfully") ? "success" : "info"
+          }`}
         >
           {status}
         </div>

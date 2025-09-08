@@ -73,6 +73,22 @@ export const updateInventory = async (itemsPurchased, reduceInventory) => {
   }
 };
 
+export const getAdminBookingBounds = async () => {
+  try {
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/admin-booking-bounds`
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("api.js: Error retrieving admin booking bounds:", error);
+    return null;
+  }
+};
+
 export const getOrderDetails = async (orderID) => {
   try {
     const response = await fetch(

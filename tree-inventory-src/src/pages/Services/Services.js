@@ -6,9 +6,11 @@ import Carousel from "../../components/Carousel";
 import { Link } from "react-scroll";
 import BookingCalendar from "./components/BookingCalendar";
 import Button from "../../components/Button/Button";
+import { getAdminBookingBounds } from "../../components/api/api";
+import { useState, useEffect } from "react";
 
 // Reusable RentalContainer component
-const RentalContainer = ({ rental, isMobile }) => {
+const RentalContainer = ({ rental, isMobile, bookingBounds }) => {
   const {
     id,
     title,
@@ -33,7 +35,7 @@ const RentalContainer = ({ rental, isMobile }) => {
         </div>
         <div className="rental-calendar">
           {hasCalendar ? (
-            <BookingCalendar {...calendarProps} />
+            <BookingCalendar {...calendarProps} bookingBounds={bookingBounds} />
           ) : (
             <div className="contact-section">
               <h3>Contact Us</h3>
@@ -51,6 +53,29 @@ function Services() {
     window.open(url, "_blank", "noopener, noreferrer");
   };
   const isMobile = useSelector((state) => state.appSlice.isMobile);
+  const [bookingBounds, setBookingBounds] = useState({
+    MAX_FUTURE_DAYS: 60,
+    MAX_BOOKING_DURATION: 5,
+  });
+
+  // Fetch booking bounds on component mount
+  useEffect(() => {
+    const fetchBookingBounds = async () => {
+      try {
+        const adminBookingBounds = await getAdminBookingBounds();
+        if (adminBookingBounds && adminBookingBounds.length >= 2) {
+          setBookingBounds({
+            MAX_FUTURE_DAYS: parseInt(adminBookingBounds[0].num_days),
+            MAX_BOOKING_DURATION: parseInt(adminBookingBounds[1].num_days),
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching booking bounds:", error);
+      }
+    };
+
+    fetchBookingBounds();
+  }, []);
 
   // Rental data map
   const rentals = [
@@ -61,7 +86,10 @@ function Services() {
         "Creative, charming, and cozy, this dome is constructed from aircrete and finished with clay plaster and a natural earthen floor. Equipped with all essentials for cooking, staying cozy, and sleeping deeply, it's situated close to trails for hiking and skiing that meander towards rivers and cliffs. A wood stove provides warmth, while an external composting toilet is located 15 yards outside.",
       images: domeImages,
       hasCalendar: true,
-      calendarProps: { propertyType: "Dome", calendarId: process.env.REACT_APP_DOME_CALENDAR_ID },
+      calendarProps: {
+        propertyType: "Dome",
+        calendarId: process.env.REACT_APP_DOME_CALENDAR_ID,
+      },
       buttonProps: {
         onClick: () =>
           handleLinkClick(
@@ -77,7 +105,10 @@ function Services() {
         "Nestled in the trees on a large deck with the sounds of birds and squirrels all around, this unique structure spans 15 ft across with 14 triangular sides. It holds a double bed, dining table, rocking chair, 3 burner stove, sink with water, full kitchenette and all the cooking utensils you need. A wood stove radiates heat throughout the space, creating a snug and inviting atmosphere.",
       images: yurtImages,
       hasCalendar: true,
-      calendarProps: { propertyType: "Yurt", calendarId: process.env.REACT_APP_YURT_CALENDAR_ID },
+      calendarProps: {
+        propertyType: "Yurt",
+        calendarId: process.env.REACT_APP_YURT_CALENDAR_ID,
+      },
       buttonProps: {
         onClick: () =>
           handleLinkClick(
@@ -178,7 +209,12 @@ function Services() {
       </div>
 
       {rentals.map((rental) => (
-        <RentalContainer key={rental.id} rental={rental} isMobile={isMobile} />
+        <RentalContainer
+          key={rental.id}
+          rental={rental}
+          isMobile={isMobile}
+          bookingBounds={bookingBounds}
+        />
       ))}
     </div>
   );
