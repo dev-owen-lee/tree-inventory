@@ -44,8 +44,7 @@ export default function BookingCalendar({
         `${API_URL}/check-availability?startDate=${format(
           startOfCurrentMonth,
           "yyyy-MM-dd"
-        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${
-          targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
+        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
         }`
       );
       const data = await res.json();
@@ -53,7 +52,7 @@ export default function BookingCalendar({
         setBookedDates(data.bookedDates);
       }
     } catch (error) {
-      console.log("Error loading booked dates:", error);
+      console.log("Error loading booked dates:\n", error);
     }
   }
 
@@ -196,6 +195,7 @@ export default function BookingCalendar({
         }
       }
 
+
       setStatus("Booked successfully! Check your email for confirmation.");
 
       // Send confirmation email
@@ -326,9 +326,8 @@ export default function BookingCalendar({
       {/* Status Display */}
       {status && (
         <div
-          className={`status-display ${
-            status.includes("successfully") ? "success" : "info"
-          }`}
+          className={`status-display ${status.includes("successfully") ? "success" : "info"
+            }`}
         >
           {status}
         </div>
