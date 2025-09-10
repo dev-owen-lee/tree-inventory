@@ -20,7 +20,6 @@ const Shopping = ({ storeData }) => {
   const numItemsInCart = useSelector(
     (state) => state.storeSlice.numItemsInCart
   );
-  console.log(storeData);
   const isMobile = useSelector((state) => state.appSlice.isMobile);
 
   // Check if user is in shopping section (index route)
