@@ -74,10 +74,13 @@ async function authorize() {
       serviceAccount = JSON.parse(serviceAccountJson);
     }
     console.log("Service account loaded successfully");
-  } catch (error) {
-    console.error("Failed to parse service account:", error.message);
-    throw error;
-  }
+    } catch (error) {
+      console.error("Failed to parse service account:", error.message);
+      throw error;
+    }
+
+    // Debug: Log the service account email being used
+    console.log("Service account email:", serviceAccount.client_email);
 
   // Create JWT auth client for service account
   const auth = new google.auth.JWT(
@@ -162,12 +165,18 @@ async function readStore(auth, pageName) {
 // Multipurpose function used for fetching pickup locations, etransfers and coupons
 async function readDataFromSheet(auth, pageName) {
   const sheets = google.sheets({ version: "v4", auth });
-  const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: "1IZ6oZOa7XAHnQV0ZNSGX9aujS6ugAwc_rUjcGESuYmM",
-    range: pageName,
-  });
-  let dataAsObjects = await dataToObjects(res.data.values);
-  return dataAsObjects;
+  try {
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: "1IZ6oZOa7XAHnQV0ZNSGX9aujS6ugAwc_rUjcGESuYmM",
+      range: pageName,
+    });
+    let dataAsObjects = await dataToObjects(res.data.values);
+    return dataAsObjects;
+  } catch (error) {
+    console.error(`Error reading sheet ${pageName}:`, error.message);
+    console.error("Full error:", error);
+    throw error;
+  }
 }
 
 async function getOrderDetails(auth, orderID) {
