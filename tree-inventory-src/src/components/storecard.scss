@@ -50,7 +50,7 @@
     }
 
     &:hover {
-      transform: translateY(-4px);
+      transform: translateY(-1px);
     }
 
     .overlay {
@@ -119,6 +119,32 @@
       @media screen and (max-width: 480px) {
         font-size: 13px;
         margin-top: 10px;
+      }
+    }
+
+    .size-selector {
+      margin: 8px 0;
+
+      .size-dropdown {
+        width: 100%;
+        padding: 4px 8px;
+        border: 1px solid $blue;
+        max-width: 25em;
+        border-radius: 4px;
+        background-color: var(--color-light);
+        font-size: 12px;
+        color: var(--color-dark);
+        cursor: pointer;
+
+        &:focus {
+          outline: none;
+          border-color: var(--color-green-300);
+        }
+
+        @media screen and (max-width: 768px) {
+          font-size: 11px;
+          padding: 3px 6px;
+        }
       }
     }
 

@@ -8,6 +8,7 @@ import Button from "./Button/Button";
 
 const Modal = ({ product, onClose }) => {
   const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState(0); // Index of selected size
   const modalRef = useRef(null);
   const [showOverlay, setShowOverlay] = useState(false);
   const dispatch = useDispatch();
@@ -26,17 +27,39 @@ const Modal = ({ product, onClose }) => {
     }
   }, [product.description]);
 
+  // Get current size details
+  const currentSize = product.availableSizes
+    ? product.availableSizes[selectedSize]
+    : null;
+  const isCurrentSizeInStock = currentSize
+    ? currentSize.inStock
+    : product.inStock;
+  const currentPrice = currentSize ? currentSize.price : product.price;
+  const currentSizeValue = currentSize ? currentSize.size : product.size;
+  const currentForm = currentSize ? currentSize.form : product.form;
+  const currentRootstock = currentSize
+    ? currentSize.rootstock
+    : product.rootstock;
+  const currentPollination = currentSize
+    ? currentSize.pollination
+    : product.pollination;
+
+  const handleSizeChange = (event) => {
+    setSelectedSize(parseInt(event.target.value));
+  };
+
   const handleAddToCart = (event) => {
     event.stopPropagation();
     const productDataForCart = {
       title: product.title,
-      price: product.price,
+      price: currentPrice,
       imagePath: product.imagePath,
       numInCart: quantity,
-      size: product.size,
-      form: product.form,
+      size: currentSizeValue,
+      form: currentForm,
       key: Math.random() * 11,
     };
+
     dispatch(addToCart(productDataForCart));
     setShowOverlay(true);
     setTimeout(() => setShowOverlay(false), 2500);
@@ -112,9 +135,29 @@ const Modal = ({ product, onClose }) => {
         </button>
         <div className="modal-left">
           <h2>{product.title}</h2>
-          <p className="price">{product.price}$</p>
-          <p className={product.inStock ? "available" : "unavailable"}>
-            {product.inStock ? "In Stock" : "Currently Unavailable"}
+
+          {/* Size selector - only show if multiple sizes available */}
+          {product.availableSizes && product.availableSizes.length > 1 && (
+            <div className="modal-size-selector">
+              <label htmlFor="size-select">Size:</label>
+              <select
+                id="size-select"
+                value={selectedSize}
+                onChange={handleSizeChange}
+                className="size-dropdown"
+              >
+                {product.availableSizes.map((size, index) => (
+                  <option key={index} value={index}>
+                    {size.size} - ${size.price}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <p className="price">${currentPrice}</p>
+          <p className={isCurrentSizeInStock ? "available" : "unavailable"}>
+            {isCurrentSizeInStock ? "In Stock" : "Currently Unavailable"}
           </p>
           <div className="mobile-product-img">
             {isMobile && (
@@ -163,7 +206,7 @@ const Modal = ({ product, onClose }) => {
                 </button>
               </div>
               <Button
-                disabled={!product.inStock}
+                disabled={!isCurrentSizeInStock}
                 onClick={handleAddToCart}
                 className="add-to-cart-btn"
                 variant="secondary"
@@ -183,7 +226,7 @@ const Modal = ({ product, onClose }) => {
             />
           )}
           <div className="product-detail-container">
-            {product.size && (
+            {currentSizeValue && (
               <Tooltip text="The sizes listed in cm are heights. Those in mm are the width of the trunk.">
                 <div className="product-detail">
                   <img
@@ -192,12 +235,12 @@ const Modal = ({ product, onClose }) => {
                     src={tooltipIcon}
                   />
                   <span className="bold">Size: </span>
-                  <span>{product.size}</span>
+                  <span>{currentSizeValue}</span>
                 </div>
               </Tooltip>
             )}
 
-            {product.form && (
+            {currentForm && (
               <Tooltip text="Many of the items are being sold bare root. meaning that there is no soil or pot with the plant and that it must be planted immediately or stored appropriately.">
                 <div className="product-detail">
                   <img
@@ -206,11 +249,11 @@ const Modal = ({ product, onClose }) => {
                     src={tooltipIcon}
                   />
                   <span className="bold">Form: </span>
-                  <span>{product.form}</span>
+                  <span>{currentForm}</span>
                 </div>
               </Tooltip>
             )}
-            {product.rootstock && (
+            {currentRootstock && (
               <Tooltip text="Rootstock refers to the lower part of a grafted plant, determining the tree's growth rate, size, and resilience. It affects the fruit yield, disease resistance, and adaptability to soil and climate conditions.">
                 <div className="product-detail">
                   <img
@@ -219,11 +262,11 @@ const Modal = ({ product, onClose }) => {
                     src={tooltipIcon}
                   />
                   <span className="bold">Rootstock: </span>
-                  <span>{product.rootstock}</span>
+                  <span>{currentRootstock}</span>
                 </div>
               </Tooltip>
             )}
-            {product.pollination && (
+            {currentPollination && (
               <Tooltip text="Proper pollination is essential for some plants to produce fruit. Make sure you understand the pollination requirements of your purchase.">
                 <div className="product-detail">
                   <img
@@ -232,7 +275,7 @@ const Modal = ({ product, onClose }) => {
                     src={tooltipIcon}
                   />
                   <span className="bold">Pollination: </span>
-                  <span>{product.pollination}</span>
+                  <span>{currentPollination}</span>
                 </div>
               </Tooltip>
             )}

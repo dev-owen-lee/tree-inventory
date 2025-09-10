@@ -15,8 +15,10 @@ const ThankYou = () => {
     return (
       <div className="content-container">
         <div className="etransfer thank-you-container">
-          <h1 className="display-font">We are saving some trees for you!</h1>
-          <h3 className="bold">Order Confirmation Number: {orderID}</h3>
+          <header>
+            <h1 className="display-font">We are saving some trees for you!</h1>
+            <h3 className="bold">Order Confirmation Number: {orderID}</h3>
+          </header>
           <img
             className="__thankyou-img"
             src={snowSledImg}
@@ -40,8 +42,8 @@ const ThankYou = () => {
               purchase, you can email us at{" "}
               <span className="bold">maplegrovepermaculture@gmail.com</span>
             </p>
-          </div>
           <Button onClick={() => navigate("/store")}>Return to Shop</Button>
+          </div>
         </div>
       </div>
     );

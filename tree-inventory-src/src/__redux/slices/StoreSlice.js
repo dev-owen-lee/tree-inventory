@@ -69,7 +69,9 @@ export const storeSlice = createSlice({
     addToCart: (state, action) => {
       // make sure that there is inventory of the item before adding it to the cart
       const existingItem = state.cartContents.find(
-        (item) => item.title === action.payload.title
+        (item) =>
+          item.title === action.payload.title &&
+          item.size === action.payload.size
       );
       if (existingItem) {
         // increment
@@ -88,9 +90,24 @@ export const storeSlice = createSlice({
         (sum, product) => sum + product.numInCart,
         0
       );
-      state.cartContents = state.cartContents.filter(
-        (product) => product.title !== action.payload
-      );
+
+      // Handle both old format (string) and new format (object with title and size)
+      if (typeof action.payload === "string") {
+        // Legacy support - remove all items with this title
+        state.cartContents = state.cartContents.filter(
+          (product) => product.title !== action.payload
+        );
+      } else {
+        // New format - remove specific title and size combination
+        state.cartContents = state.cartContents.filter(
+          (product) =>
+            !(
+              product.title === action.payload.title &&
+              product.size === action.payload.size
+            )
+        );
+      }
+
       const newLength = state.cartContents.reduce(
         (sum, product) => sum + product.numInCart,
         0
@@ -104,9 +121,9 @@ export const storeSlice = createSlice({
       state.numItemsInCart = 0;
     },
     updateCartItemQuantity: (state, action) => {
-      const { title, newQuantity } = action.payload;
+      const { title, size, newQuantity } = action.payload;
       const product = state.cartContents.find(
-        (product) => product.title === title
+        (product) => product.title === title && product.size === size
       );
       if (product) {
         let oldQuantity = product.numInCart;

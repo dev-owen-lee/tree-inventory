@@ -68,6 +68,8 @@ export const updateInventory = async (itemsPurchased, reduceInventory) => {
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
+
+    const result = await response.json();
   } catch (error) {
     console.error("api.js: Error updating inventory:", error);
   }

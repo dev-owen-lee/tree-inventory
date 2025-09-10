@@ -11,6 +11,7 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   const [bottomPadding, setBottomPadding] = useState("15px");
   const [showOverlay, setShowOverlay] = useState(false);
   const [buttonScale, setButtonScale] = useState(1);
+  const [selectedSize, setSelectedSize] = useState(0); // Index of selected size
   const isMobile = useSelector((state) => state.appSlice.isMobile);
   const [imageLoaded, setImageLoaded] = useState(false);
   const imageRef = useRef(null);
@@ -66,21 +67,41 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
     setRotation(0);
   };
 
+  // Get current size details
+  const currentSize = productInfo.availableSizes
+    ? productInfo.availableSizes[selectedSize]
+    : null;
+  const isCurrentSizeInStock = currentSize
+    ? currentSize.inStock
+    : productInfo.inStock;
+
+  const handleSizeChange = (event) => {
+    event.stopPropagation();
+    const newSelectedSize = parseInt(event.target.value);
+    setSelectedSize(newSelectedSize);
+  };
+
   const handleAddToCart = (event) => {
     event.stopPropagation();
 
     setButtonScale(0.95);
     setTimeout(() => setButtonScale(1), 150);
 
+    // Get the current size directly from the selected index
+    const selectedSizeData = productInfo.availableSizes
+      ? productInfo.availableSizes[selectedSize]
+      : null;
+
     const productDataForCart = {
       title: productInfo.title,
-      price: productInfo.price,
+      price: selectedSizeData ? selectedSizeData.price : productInfo.price,
       imagePath: productInfo.imagePath,
       numInCart: 1,
-      size: productInfo.size,
-      form: productInfo.form,
+      size: selectedSizeData ? selectedSizeData.size : productInfo.size,
+      form: selectedSizeData ? selectedSizeData.form : productInfo.form,
       key: Math.random() * 11,
     };
+
     dispatch(addToCart(productDataForCart));
 
     setShowOverlay(true);
@@ -133,12 +154,32 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
         )}
       </div>
       <h3 ref={titleRef}>{productInfo.title}</h3>
-      <p className={productInfo.inStock ? "available" : "unavailable"}>
-        {productInfo.inStock ? "In Stock" : "Unavailable"}
+
+      {/* Size selector - only show if multiple sizes available */}
+      {productInfo.availableSizes && productInfo.availableSizes.length > 1 && (
+        <div className="size-selector" onClick={(e) => e.stopPropagation()}>
+          <select
+            value={selectedSize}
+            onChange={handleSizeChange}
+            className="size-dropdown"
+          >
+            {productInfo.availableSizes.map((size, index) => (
+              <option key={index} value={index}>
+                {size.size} - ${size.price}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <p className={isCurrentSizeInStock ? "available" : "unavailable"}>
+        {isCurrentSizeInStock ? "In Stock" : "Unavailable"}
       </p>
       <div className="card-bot" style={{ marginTop: bottomPadding }}>
-        <p className="price">{productInfo.price}$</p>
-        <Button onClick={handleAddToCart} disabled={!productInfo.inStock}>
+        <p className="price">
+          ${currentSize ? currentSize.price : productInfo.price}
+        </p>
+        <Button onClick={handleAddToCart} disabled={!isCurrentSizeInStock}>
           Add to Cart
         </Button>
       </div>

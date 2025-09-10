@@ -91,7 +91,11 @@ const Cart = ({}) => {
 
     // Step 2: Check each item in the cart against inventory
     for (const item of cartItems) {
-      const inventory = getInventoryForVariety(item.title, storeData);
+      const inventory = getInventoryForVariety(
+        item.title,
+        storeData,
+        item.size
+      );
       if (item.numInCart > inventory) {
         isStockAvailable = false;
         const itemWithInventory = { ...item, actualInventory: inventory };
@@ -160,7 +164,7 @@ const Cart = ({}) => {
   // ~~~~~~~~~~~~~~~~~ HELPER FUNCTIONS
 
   const handleItemRemove = (product) => {
-    dispatch(removeFromCart(product.title));
+    dispatch(removeFromCart({ title: product.title, size: product.size }));
   };
 
   const showModal = (itemsWithInventory) => {
@@ -172,10 +176,10 @@ const Cart = ({}) => {
     navigate("/store/checkout", { state: { appliedCoupons } });
   };
 
-  const handleQuantityChange = (title, value) => {
+  const handleQuantityChange = (title, size, value) => {
     const newQuantity = parseInt(value, 10);
     if (!isNaN(newQuantity) && newQuantity > 0) {
-      dispatch(updateCartItemQuantity({ title, newQuantity }));
+      dispatch(updateCartItemQuantity({ title, size, newQuantity }));
     }
   };
 
@@ -237,7 +241,11 @@ const Cart = ({}) => {
                       type="number"
                       value={item.numInCart}
                       onChange={(e) =>
-                        handleQuantityChange(item.title, e.target.value)
+                        handleQuantityChange(
+                          item.title,
+                          item.size,
+                          e.target.value
+                        )
                       }
                       min="0"
                     />

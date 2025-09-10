@@ -75,21 +75,36 @@ const Shopping = ({ storeData }) => {
       return 0;
     });
   }
-  // Helper function to create product objects
-  const createProductObject = useCallback((item) => {
-    const imagePath = `./store-images/${item.Variety.toLowerCase()
+  // Helper function to group items by variety and create product objects
+  const groupItemsByVariety = useCallback((items) => {
+    const grouped = {};
+
+    items.forEach((item) => {
+      const variety = item.Variety;
+      if (!grouped[variety]) {
+        grouped[variety] = [];
+      }
+      grouped[variety].push(item);
+    });
+
+    return grouped;
+  }, []);
+
+  // Helper function to create product objects with multiple sizes
+  const createProductObject = useCallback((variety, items) => {
+    const imagePath = `./store-images/${variety
+      .toLowerCase()
       .replace(/\s+/g, "-")
       .replace(/[^a-z0-9-]/g, "")}.png`;
 
+    // Sort items by price to show cheapest first (create copy to avoid mutation)
+    const sortedItems = [...items].sort(
+      (a, b) => parseFloat(a.Price) - parseFloat(b.Price)
+    );
+
     return new Product(
-      item.Variety,
-      item.Price,
-      item.Inventory > 0,
-      item.Description,
-      item.Size,
-      item.Rootstock,
-      item.Pollination,
-      item.Form,
+      variety,
+      sortedItems, // Pass array of items instead of single item
       imagePath
     );
   }, []);
@@ -122,23 +137,10 @@ const Shopping = ({ storeData }) => {
       productList = productList.filter((item) => item.Inventory > 0);
     }
 
-    // Map to Product objects
-    const products = productList.map((item) => {
-      let imagePath = `./store-images/${item.Variety.toLowerCase()
-        .replace(/\s+/g, "-")
-        .replace(/[^a-z0-9-]/g, "")}.png`;
-
-      return new Product(
-        item.Variety,
-        item.Price,
-        item.Inventory > 0,
-        item.Description,
-        item.Size,
-        item.Rootstock,
-        item.Pollination,
-        item.Form,
-        imagePath
-      );
+    // Group items by variety and create Product objects
+    const groupedItems = groupItemsByVariety(productList);
+    const products = Object.entries(groupedItems).map(([variety, items]) => {
+      return createProductObject(variety, items);
     });
 
     return sortProducts(products, sortType);
@@ -192,29 +194,21 @@ const Shopping = ({ storeData }) => {
 
         if (!filteredValue.length) return null;
 
+        // Group filtered items by variety
+        const groupedItems = groupItemsByVariety(filteredValue);
+        const products = Object.entries(groupedItems).map(
+          ([variety, items]) => {
+            return createProductObject(variety, items);
+          }
+        );
+
         return (
           <div key={key} className="fruit-basket">
             <div>
               <h2 className="basket-title">{key}</h2>
             </div>
             <div className="cards-container">
-              {filteredValue.map((item, index) => {
-                let imagePath = `./store-images/${item.Variety.toLowerCase()
-                  .replace(/\s+/g, "-")
-                  .replace(/[^a-z0-9-]/g, "")}.png`;
-
-                const product = new Product(
-                  item.Variety,
-                  item.Price,
-                  item.Inventory > 0,
-                  item.Description,
-                  item.Size,
-                  item.Rootstock,
-                  item.Pollination,
-                  item.Form,
-                  imagePath
-                );
-
+              {products.map((product, index) => {
                 return (
                   <StoreCard
                     key={`${key}-${index}`}
@@ -228,7 +222,14 @@ const Shopping = ({ storeData }) => {
         );
       })
       .filter(Boolean); // Remove null entries
-  }, [fruitTrees, showOnlyAvailable, searchTerm, handleCardClick]);
+  }, [
+    fruitTrees,
+    showOnlyAvailable,
+    searchTerm,
+    handleCardClick,
+    groupItemsByVariety,
+    createProductObject,
+  ]);
 
   const removeUnavailable = (productList) => {
     return productList.filter((item) => item.Inventory > 0);
@@ -363,23 +364,42 @@ export default memo(Shopping);
 class Product {
   constructor(
     title,
-    price,
-    inStock,
-    description,
-    size = null,
-    rootstock = null,
-    pollination = null,
-    form = null,
+    items, // Array of items with different sizes
     imagePath = null
   ) {
     this.title = title;
-    this.price = price;
-    this.inStock = inStock;
-    this.description = description;
-    this.size = size;
-    this.rootstock = rootstock;
-    this.pollination = pollination;
-    this.form = form;
     this.imagePath = imagePath;
+    this.items = items; // Array of all size variants
+
+    // Set properties based on the first (cheapest) item for display
+    const firstItem = items[0];
+    this.price = firstItem.Price;
+    this.inStock = firstItem.Inventory > 0;
+    this.description = firstItem.Description;
+    this.size = firstItem.Size;
+    this.rootstock = firstItem.Rootstock;
+    this.pollination = firstItem.Pollination;
+    this.form = firstItem.Form;
+
+    // Check if any variant is in stock
+    this.hasAnyInStock = items.some((item) => item.Inventory > 0);
+
+    // Get all unique sizes for dropdown
+    this.availableSizes = items.map((item) => ({
+      size: item.Size,
+      price: item.Price,
+      inventory: item.Inventory,
+      inStock: item.Inventory > 0,
+      rootstock: item.Rootstock,
+      pollination: item.Pollination,
+      form: item.Form,
+      description: item.Description,
+    }));
+
+  }
+
+  // Method to get item details for a specific size
+  getItemForSize(size) {
+    return this.items.find((item) => item.Size === size) || this.items[0];
   }
 }

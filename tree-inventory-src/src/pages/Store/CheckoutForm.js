@@ -117,6 +117,7 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
       navigate(
         `/thank-you?payWithCreditCard=${payWithCreditCard}&orderID=${updatedFormData.orderID}&grandTotal=${grandTotal}`
       );
+      window.scrollTo(0, 0);
 
       setSubmitting(false);
     } catch (error) {
@@ -126,7 +127,9 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
 
   const transformCartObject = (itemsInCart) => {
     return itemsInCart.reduce((accumulator, item) => {
-      accumulator[item.title] = item.numInCart;
+      // Create a unique key that combines title and size
+      const key = item.size ? `${item.title}|${item.size}` : item.title;
+      accumulator[key] = item.numInCart;
       return accumulator;
     }, {});
   };

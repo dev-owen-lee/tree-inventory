@@ -8,21 +8,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: space-around;
+  min-height: 120vh;
   text-align: center;
   gap: 1em;
   @media screen and (max-width: 550px) {
     margin-inline: 5%;
   }
+  header {
+    h3 {
+      padding: 0;
+    }
+  }
   h4 {
     font-family: var(--display-font);
-    font-weight: 300;
+    // font-weight: 300;
     font-size: 2rem;
   }
   h3 {
-    background-color: var(--color-green-100);
     color: var(--color-dark);
     border-radius: $borderRadius;
     padding: 1em;
+    font-size: 0.9rem;
   }
   .dollar-total {
     color: var(--color-purple-200);
@@ -32,6 +39,10 @@
     border-radius: $borderRadius;
     object-fit: cover;
     max-width: 600px;
+  }
+  button {
+    align-self: center;
+    margin-top:1em;
   }
   .text-container {
     display: flex;

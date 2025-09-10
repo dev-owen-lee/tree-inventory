@@ -1,8 +1,14 @@
 @import "../assets/colors.scss";
 @import "../assets/page-layout.scss";
 .footer {
-  background-color: var(--color-light); // Example background color
+  // background-color: var(--color-light); // Example background color
+  background: linear-gradient(
+    to top,
+    var(--color-green-200),
+    var(--color-light)
+  );
   padding: 20px 10vw;
+  margin-top: 1em;
   width: 100%;
   position: relative;
   display: flex;
@@ -21,7 +27,7 @@
     flex-direction: row;
     flex-direction: column;
     gap: 1em;
-    color: var(--color-green-300);
+    color: var(--color-dark);
     font-weight: bold;
   }
   .right {

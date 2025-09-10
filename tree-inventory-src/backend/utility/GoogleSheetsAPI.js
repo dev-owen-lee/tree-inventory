@@ -74,13 +74,13 @@ async function authorize() {
       serviceAccount = JSON.parse(serviceAccountJson);
     }
     console.log("Service account loaded successfully");
-    } catch (error) {
-      console.error("Failed to parse service account:", error.message);
-      throw error;
-    }
+  } catch (error) {
+    console.error("Failed to parse service account:", error.message);
+    throw error;
+  }
 
-    // Debug: Log the service account email being used
-    console.log("Service account email:", serviceAccount.client_email);
+  // Debug: Log the service account email being used
+  console.log("Service account email:", serviceAccount.client_email);
 
   // Create JWT auth client for service account
   const auth = new google.auth.JWT(
@@ -346,13 +346,18 @@ async function appendData(auth, pageName, values) {
 }
 
 // Function to make alterations to the inventory of items in the store tab
-// @param itemsPurchased = {title: 3, title2: 4} reduceInventory = true
+// @param itemsPurchased = {title: 3, "title|size": 4} reduceInventory = true
 async function updateInventory(auth, itemsPurchased, reduceInventory) {
   const sheets = google.sheets({ version: "v4", auth });
   const spreadsheetId = "1IZ6oZOa7XAHnQV0ZNSGX9aujS6ugAwc_rUjcGESuYmM";
   const storePageName = "Store";
 
   try {
+    console.log("Backend received inventory update request:", {
+      itemsPurchased,
+      reduceInventory,
+    });
+
     // Step 1: Read the current inventory
     const range = `${storePageName}!A:Z`; // Adjust the range as necessary
     const response = await sheets.spreadsheets.values.get({
@@ -361,16 +366,55 @@ async function updateInventory(auth, itemsPurchased, reduceInventory) {
     });
     let inventoryData = response.data.values;
 
+    // Find column indices dynamically
+    const headers = inventoryData[0];
+    const varietyIndex = headers.findIndex(
+      (h) => h && h.toLowerCase().includes("variety")
+    );
+    const sizeIndex = headers.findIndex(
+      (h) => h && h.toLowerCase().includes("size")
+    );
+    const inventoryIndex = headers.findIndex(
+      (h) => h && h.toLowerCase().includes("inventory")
+    );
+
+    let updatesMade = 0;
+
     // Step 2: Update inventory
-    inventoryData.forEach((row) => {
-      const variety = row[0];
-      const inventoryIndex = 2;
-      if (itemsPurchased[variety]) {
-        const quantityChange = itemsPurchased[variety];
-        const currentInventory = parseInt(row[inventoryIndex], 10);
-        row[inventoryIndex] = reduceInventory
+    inventoryData.forEach((row, rowIndex) => {
+      // Skip header row
+      if (rowIndex === 0) return;
+
+      const variety = row[varietyIndex];
+      const size = row[sizeIndex];
+      const currentInventoryIndex = inventoryIndex;
+
+      // Skip empty rows or category headers
+      if (!variety || variety === variety.toUpperCase()) return;
+
+      // Check for exact match with title|size format first
+      const titleSizeKey = `${variety}|${size}`;
+
+      if (itemsPurchased[titleSizeKey]) {
+        const quantityChange = itemsPurchased[titleSizeKey];
+        const currentInventory = parseInt(row[currentInventoryIndex], 10) || 0;
+        const newInventory = reduceInventory
           ? currentInventory - quantityChange
           : currentInventory + quantityChange;
+
+        row[currentInventoryIndex] = newInventory;
+        updatesMade++;
+      }
+      // Fallback to title-only match for backward compatibility
+      else if (itemsPurchased[variety]) {
+        const quantityChange = itemsPurchased[variety];
+        const currentInventory = parseInt(row[currentInventoryIndex], 10) || 0;
+        const newInventory = reduceInventory
+          ? currentInventory - quantityChange
+          : currentInventory + quantityChange;
+
+        row[currentInventoryIndex] = newInventory;
+        updatesMade++;
       }
     });
 
@@ -383,6 +427,8 @@ async function updateInventory(auth, itemsPurchased, reduceInventory) {
         values: inventoryData,
       },
     });
+
+    console.log("Inventory update completed successfully");
   } catch (error) {
     console.error("Error updating inventory:", error);
   }

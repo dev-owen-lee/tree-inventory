@@ -1,4 +1,4 @@
-export function getInventoryForVariety(variety, storeData) {
+export function getInventoryForVariety(variety, storeData, size = null) {
   // Loop through each category in storeData
   for (const categoryKey in storeData) {
     const category = storeData[categoryKey];
@@ -9,7 +9,10 @@ export function getInventoryForVariety(variety, storeData) {
       for (const subcategoryKey in category) {
         const items = category[subcategoryKey];
         // Find the item in the current subcategory's items array
-        const item = items.find((item) => item.Variety === variety);
+        const item = items.find(
+          (item) =>
+            item.Variety === variety && (size === null || item.Size === size)
+        );
         if (item) {
           // If the item is found, return its Inventory
           return parseInt(item.Inventory, 10);
@@ -18,7 +21,10 @@ export function getInventoryForVariety(variety, storeData) {
     } else {
       // Handle categories without subcategories
       const items = category;
-      const item = items.find((item) => item.Variety === variety);
+      const item = items.find(
+        (item) =>
+          item.Variety === variety && (size === null || item.Size === size)
+      );
       if (item) {
         // If the item is found, return its Inventory
         return parseInt(item.Inventory, 10);
