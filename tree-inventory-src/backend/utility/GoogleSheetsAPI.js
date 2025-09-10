@@ -28,47 +28,50 @@ async function loadSavedCredentialsIfExist() {
  * Load or request authorization to call APIs.
  * Uses service account authentication for Google Sheets API.
  */
-const googleServiceAccount = {
-  type: "service_account",
-  project_id: "maplegrove-407411",
-  private_key_id: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY_ID,
-  private_key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
-  client_email: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL,
-  client_id: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_ID,
-  auth_uri: "https://accounts.google.com/o/oauth2/auth",
-  token_uri: "https://oauth2.googleapis.com/token",
-  auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-  client_x509_cert_url:
-    "https://www.googleapis.com/robot/v1/metadata/x509/maple-grove-test%40maplegrove-407411.iam.gserviceaccount.com",
-  universe_domain: "googleapis.com",
-};
+// const googleServiceAccount = {
+//   type: "service_account",
+//   project_id: "maplegrove-407411",
+//   private_key_id: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY_ID,
+//   private_key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
+//   client_email: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL,
+//   client_id: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_ID,
+//   auth_uri: "https://accounts.google.com/o/oauth2/auth",
+//   token_uri: "https://oauth2.googleapis.com/token",
+//   auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
+//   client_x509_cert_url:
+//     "https://www.googleapis.com/robot/v1/metadata/x509/maple-grove-test%40maplegrove-407411.iam.gserviceaccount.com",
+//   universe_domain: "googleapis.com",
+// };
 async function authorize() {
   // Try to load existing token first
   let client = await loadSavedCredentialsIfExist();
   if (client) {
     return client;
   }
-
+so 
   // Get service account credentials from environment variable
-  // const serviceAccountJson = googleServiceAccount;
-  const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT;
+  // Try base64 encoded version first, then fall back to direct JSON
+  let serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_B64 || process.env.GOOGLE_SERVICE_ACCOUNT;
   if (!serviceAccountJson) {
-    throw new Error("GOOGLE_SERVICE_ACCOUNT environment variable is not set");
+    throw new Error("GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set");
   }
 
-  // Debug logging
-  console.log("GOOGLE_SERVICE_ACCOUNT length:", serviceAccountJson.length);
-  console.log(
-    "GOOGLE_SERVICE_ACCOUNT first 100 chars:",
-    serviceAccountJson.substring(0, 100)
-  );
-  console.log(
-    "GOOGLE_SERVICE_ACCOUNT last 100 chars:",
-    serviceAccountJson.substring(serviceAccountJson.length - 100)
-  );
-
-  // const serviceAccount = JSON.parse(serviceAccountJson);
-  const serviceAccount = googleServiceAccount;
+  let serviceAccount;
+  try {
+    // Check if it's base64 encoded
+    if (process.env.GOOGLE_SERVICE_ACCOUNT_B64) {
+      console.log("Using base64 encoded service account");
+      const jsonString = Buffer.from(serviceAccountJson, 'base64').toString('utf8');
+      serviceAccount = JSON.parse(jsonString);
+    } else {
+      console.log("Using direct JSON service account");
+      serviceAccount = JSON.parse(serviceAccountJson);
+    }
+    console.log("Service account loaded successfully");
+  } catch (error) {
+    console.error("Failed to parse service account:", error.message);
+    throw error;
+  }
 
   // Create JWT auth client for service account
   const auth = new google.auth.JWT(
