@@ -260,45 +260,45 @@ app.get("/api/booking-bounds", (req, res) => {
 let calendarClient = null;
 let calendar = null;
 
-const googleServiceAccount = {
-  type: "service_account",
-  project_id: "maplegrove-407411",
-  private_key_id: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY_ID,
-  private_key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
-  client_email: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL,
-  client_id: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_ID,
-  auth_uri: "https://accounts.google.com/o/oauth2/auth",
-  token_uri: "https://oauth2.googleapis.com/token",
-  auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-  client_x509_cert_url:
-    "https://www.googleapis.com/robot/v1/metadata/x509/maple-grove-test%40maplegrove-407411.iam.gserviceaccount.com",
-  universe_domain: "googleapis.com",
-};
-console.log("\n+++++++++++++++\nGOOGLE SERVICE ACCOUNT:", googleServiceAccount);
+// const googleServiceAccount = {
+//   type: "service_account",
+//   project_id: "maplegrove-407411",
+//   private_key_id: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY_ID,
+//   private_key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
+//   client_email: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL,
+//   client_id: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_ID,
+//   auth_uri: "https://accounts.google.com/o/oauth2/auth",
+//   token_uri: "https://oauth2.googleapis.com/token",
+//   auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
+//   client_x509_cert_url:
+//     "https://www.googleapis.com/robot/v1/metadata/x509/maple-grove-test%40maplegrove-407411.iam.gserviceaccount.com",
+//   universe_domain: "googleapis.com",
+// };
+// console.log("\n+++++++++++++++\nGOOGLE SERVICE ACCOUNT:", googleServiceAccount);
 
-const googleCredentials = {
-  web: {
-    client_id: process.env.GOOGLE_CREDENTIAL_CLIENT_ID,
-    project_id: process.env.GOOGLE_CREDENTIAL_PROJECT_ID,
-    auth_uri: "https://accounts.google.com/o/oauth2/auth",
-    token_uri: "https://oauth2.googleapis.com/token",
-    auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-    client_secret: process.env.GOOGLE_CREDENTIAL_SERVICE_CLIENT_SECRET,
-    redirect_uris: ["http://localhost:3001/oauth2callback"],
-  },
-};
+// const googleCredentials = {
+//   web: {
+//     client_id: process.env.GOOGLE_CREDENTIAL_CLIENT_ID,
+//     project_id: process.env.GOOGLE_CREDENTIAL_PROJECT_ID,
+//     auth_uri: "https://accounts.google.com/o/oauth2/auth",
+//     token_uri: "https://oauth2.googleapis.com/token",
+//     auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
+//     client_secret: process.env.GOOGLE_CREDENTIAL_SERVICE_CLIENT_SECRET,
+//     redirect_uris: ["http://localhost:3001/oauth2callback"],
+//   },
+// };
 
-const googleToken = {
-  type: "authorized_user",
-  client_id: process.env.GOOGLE_TOKEN_CLIENT_ID,
-  client_secret: process.env.GOOGLE_TOKEN_CLIENT_SECRET,
-  refresh_token:
-    "1//05-0YrqV5VolnCgYIARAAGAUSNwF-L9Ira4qVaF4gFpY7Jr4CUxdmw9jbSMMfb2kBu_3gRKtQ_TpY3SNYncywkzoimTsJJhOmKds",
-};
+// const googleToken = {
+//   type: "authorized_user",
+//   client_id: process.env.GOOGLE_TOKEN_CLIENT_ID,
+//   client_secret: process.env.GOOGLE_TOKEN_CLIENT_SECRET,
+//   refresh_token:
+//     "1//05-0YrqV5VolnCgYIARAAGAUSNwF-L9Ira4qVaF4gFpY7Jr4CUxdmw9jbSMMfb2kBu_3gRKtQ_TpY3SNYncywkzoimTsJJhOmKds",
+// };
 
 async function getCalendarClient() {
   if (!calendarClient) {
-    const serviceAccountJson = googleServiceAccount;
+    const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT;
     if (!serviceAccountJson) {
       throw new Error(
         "GOOGLE_SERVICE_ACCOUNT environment variable is not set. Please set it with your service account JSON."
@@ -408,8 +408,7 @@ app.get("/api/check-availability", async (req, res) => {
             error:
               "Calendar not found. Please check the calendar ID and ensure the service account has access.",
             calendarId: targetCalendarId,
-            serviceAccountEmail:
-              "maple-grove-test@maplegrove-407411.iam.gserviceaccount.com",
+            serviceAccountEmail: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
           });
         }
         throw calendarError;
