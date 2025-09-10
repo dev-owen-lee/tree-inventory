@@ -65,7 +65,7 @@ app.get("/google-sheets/pickup-locations", async (req, res) => {
   try {
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Pickup-Locations");
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching pickup locations: " +
@@ -100,13 +100,13 @@ app.get("/google-sheets/pending-etransfers", async (req, res) => {
   try {
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Pending-E-Transfers");
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching pending etransfers: " +
         error
     );
-    res.status(500).send("Error retrieving pickup locations");
+    res.status(500).send("Error retrieving pending etransfers");
   }
 });
 
@@ -114,13 +114,13 @@ app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
   try {
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Admin");
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     console.error(
-      "server.js: The API returned an error when fetching pending etransfers: " +
+      "server.js: The API returned an error when fetching admin booking bounds: " +
         error
     );
-    res.status(500).send("Error retrieving pickup locations");
+    res.status(500).send("Error retrieving admin booking bounds");
   }
 });
 
@@ -128,13 +128,13 @@ app.get("/google-sheets/valid-coupons", async (req, res) => {
   try {
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Coupons");
-    res.json(data);
+    res.json(data || []);
   } catch (error) {
     console.error(
-      "server.js: The API returned an error when fetching pending etransfers: " +
+      "server.js: The API returned an error when fetching valid coupons: " +
         error
     );
-    res.status(500).send("Error retrieving valid coupons ");
+    res.status(500).send("Error retrieving valid coupons");
   }
 });
 
@@ -306,6 +306,7 @@ async function getCalendarClient() {
     }
 
     const serviceAccount = JSON.parse(serviceAccountJson);
+    console.log("\n\n!!SERVICE ACCOUNT!!\n\n: ", serviceAccount);
     const auth = new google.auth.JWT(
       serviceAccount.client_email,
       null,

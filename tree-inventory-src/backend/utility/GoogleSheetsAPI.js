@@ -72,6 +72,11 @@ async function authorize() {
 }
 
 async function dataToObjects(data) {
+  // Handle empty data case
+  if (!data || data.length === 0) {
+    return [];
+  }
+
   // Assuming the first row of your data contains the headers
   const headers = data[0];
   const products = data.slice(1).map((row) => {
