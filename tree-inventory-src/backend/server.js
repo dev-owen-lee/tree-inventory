@@ -251,7 +251,7 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
 });
 
 // Get booking bounds configuration
-app.get("/api/booking-bounds", (req, res) => {
+app.get("/booking-bounds", (req, res) => {
   res.json(BOOKING_BOUNDS);
 });
 
@@ -347,7 +347,7 @@ async function getCalendarClient() {
 const CALENDAR_ID = process.env.GOOGLE_CALENDAR_ID || "primary"; // Replace with your calendar ID
 
 // Test calendar connection and list available calendars
-app.get("/api/test-calendar", async (req, res) => {
+app.get("/test-calendar", async (req, res) => {
   try {
     const cal = await getCalendarClient();
 
@@ -375,7 +375,7 @@ app.get("/api/test-calendar", async (req, res) => {
 });
 
 // Check if a date is available (no all-day event exists)
-app.get("/api/check-availability", async (req, res) => {
+app.get("/check-availability", async (req, res) => {
   try {
     const { date, startDate, endDate, calendarId } = req.query;
 
@@ -476,7 +476,7 @@ app.get("/api/check-availability", async (req, res) => {
   }
 });
 // Book a date (insert all-day event if free)
-app.post("/api/book", async (req, res) => {
+app.post("/book", async (req, res) => {
   try {
     const { date, name, email, calendarId, endDate } = req.body;
     if (!date || !name || !email)

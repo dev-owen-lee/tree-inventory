@@ -14,7 +14,7 @@ import { sendBookingConfirmationEmail } from "../../../components/api/api";
 import "./BookingCalendar.scss";
 import BookingModal from "./BookingModal";
 
-const API_URL = "/api";
+const API_URL = process.env.REACT_APP_BACKEND_URL || "/api";
 
 export default function BookingCalendar({
   calendarId,
@@ -44,7 +44,8 @@ export default function BookingCalendar({
         `${API_URL}/check-availability?startDate=${format(
           startOfCurrentMonth,
           "yyyy-MM-dd"
-        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
+        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${
+          targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
         }`
       );
       const data = await res.json();
@@ -195,7 +196,6 @@ export default function BookingCalendar({
         }
       }
 
-
       setStatus("Booked successfully! Check your email for confirmation.");
 
       // Send confirmation email
@@ -326,8 +326,9 @@ export default function BookingCalendar({
       {/* Status Display */}
       {status && (
         <div
-          className={`status-display ${status.includes("successfully") ? "success" : "info"
-            }`}
+          className={`status-display ${
+            status.includes("successfully") ? "success" : "info"
+          }`}
         >
           {status}
         </div>
