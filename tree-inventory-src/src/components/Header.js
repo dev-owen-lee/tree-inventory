@@ -36,13 +36,20 @@ const Header = forwardRef((props, ref) => {
   const handleLinkChange = (newLink) => {
     dispatch(changeTab(newLink));
     setIsSidebarOpen(!isSidebarOpen);
+    window.scrollTo(0, 0);
   };
 
   return (
     <header ref={ref} className="header ">
       <div className="header-content">
-        <Link to="/" onClick={() => dispatch(changeTab(undefined))}>
-          <MGLogo logoPosition={logoPosition} />
+        <Link
+          to="/"
+          onClick={() => {
+            dispatch(changeTab(undefined));
+            window.scrollTo(0, 0);
+          }}
+        >
+          <MGLogo logoPosition="stacked" />
         </Link>
         <div
           className={`links-container fade-in ${isSidebarOpen ? "active" : ""}`}

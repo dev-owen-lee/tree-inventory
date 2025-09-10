@@ -180,7 +180,7 @@ app.post("/google-sheets/add-report", async (req, res) => {
     const reportData = Object.values(req.body);
     const auth = await authorize();
     await appendData(auth, "Order-Reports", reportData);
-    res.json(data);
+    res.json(reportData);
   } catch (error) {
     console.error(
       "server.js: The API returned an error when adding a report: " + error
