@@ -48,12 +48,16 @@ async function authorize() {
   if (client) {
     return client;
   }
-so 
+
   // Get service account credentials from environment variable
   // Try base64 encoded version first, then fall back to direct JSON
-  let serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_B64 || process.env.GOOGLE_SERVICE_ACCOUNT;
+  let serviceAccountJson =
+    process.env.GOOGLE_SERVICE_ACCOUNT_B64 ||
+    process.env.GOOGLE_SERVICE_ACCOUNT;
   if (!serviceAccountJson) {
-    throw new Error("GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set");
+    throw new Error(
+      "GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set"
+    );
   }
 
   let serviceAccount;
@@ -61,7 +65,9 @@ so
     // Check if it's base64 encoded
     if (process.env.GOOGLE_SERVICE_ACCOUNT_B64) {
       console.log("Using base64 encoded service account");
-      const jsonString = Buffer.from(serviceAccountJson, 'base64').toString('utf8');
+      const jsonString = Buffer.from(serviceAccountJson, "base64").toString(
+        "utf8"
+      );
       serviceAccount = JSON.parse(jsonString);
     } else {
       console.log("Using direct JSON service account");
