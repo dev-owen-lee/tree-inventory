@@ -66,13 +66,12 @@ $today-bg: #e3f2fd;
 }
 
 .day-header {
-  padding: 10px;
   text-align: center;
+  padding:0.5em;
   font-weight: bold;
   background-color: var(--color-green-100);
   color: var(--color-dark);
   border-radius: 4px 4px 0 0;
-  width: 3.5em;
 }
 
 .calendar-day {

@@ -30,6 +30,7 @@ const BookingModal = ({
 
     try {
       await onConfirm({
+        rentalName: propertyType,
         name: name.trim(),
         email: email.trim(),
         rentalStart: startDate,
@@ -98,7 +99,9 @@ const BookingModal = ({
             <div className="notice-content">
               <h4>Payment Information</h4>
               <p>
-                We don’t require upfront payment. Instead, after your stay we kindly ask for a <strong>donation</strong> to help us maintain the space for everyone.
+                We don’t require upfront payment. Instead, after your stay we
+                kindly ask for a <strong>donation</strong> to help us maintain
+                the space for everyone.
               </p>
               <p className="important">
                 <strong>Important:</strong> Your booking is confirmed once you

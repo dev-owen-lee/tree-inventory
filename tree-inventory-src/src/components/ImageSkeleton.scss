@@ -1,0 +1,65 @@
+@import "../assets/colors.scss";
+
+.image-skeleton {
+  position: relative;
+  background: #e0e0e0;
+  border-radius: $borderRadius;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: float 3s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.skeleton-shimmer {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    45deg,
+    var(--color-green-100) 0%,
+    var(--color-green-200) 100%
+  );
+  opacity: 0.8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  img {
+    width: 3em !important;
+    height: 3em !important;
+    object-fit: contain !important;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+// Specific skeleton styles for About page
+.about-skeleton {
+  &.title-skeleton {
+    background: linear-gradient(
+      135deg,
+      var(--color-green-100) 0%,
+      var(--color-green-200) 100%
+    );
+    color: var(--color-green-200);
+    font-size: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: $borderRadius;
+  }
+
+  &.image-skeleton {
+    border-radius: $borderRadius;
+    overflow: hidden;
+  }
+}

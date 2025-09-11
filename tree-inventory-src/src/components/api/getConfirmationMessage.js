@@ -62,5 +62,5 @@ Warm regards,
 Aaron & Family
 `;
 export const getConfirmationMessage = (rentalName) => {
-  return rentalName === "dome" ? domeMessage : yurtMessage;
+  return rentalName === "Dome" ? domeMessage : yurtMessage;
 };

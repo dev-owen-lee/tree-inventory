@@ -4,6 +4,7 @@ import about_1 from "../../assets/images/about1.png";
 import about_2 from "../../assets/images/about2.png";
 import mgHero from "../../assets/images/grove-dome.png";
 import { useSelector } from "react-redux";
+import LazyImage from "../../components/LazyImage";
 function About() {
   const [apiKey, setApiKey] = useState("");
   useEffect(() => {
@@ -24,10 +25,18 @@ function About() {
           Story
         </div>
         <div className="grid-item big-img">
-          <img src={about_2} alt="about" />
+          <LazyImage 
+            src={about_2} 
+            alt="about" 
+            skeletonClassName="image-skeleton"
+          />
         </div>
         <div className="grid-item small-img">
-          <img src={about_1} alt="about" />
+          <LazyImage 
+            src={about_1} 
+            alt="about" 
+            skeletonClassName="image-skeleton"
+          />
         </div>
       </div>
       <section className="about-content-container">
@@ -73,7 +82,13 @@ function About() {
         <div className="come-visit-section">
           <div>
             <h2>Come Visit!</h2>
-            {isMobile && <img src={mgHero} alt="welcoming photo of property" />}
+            {isMobile && (
+              <LazyImage 
+                src={mgHero} 
+                alt="welcoming photo of property" 
+                skeletonClassName="image-skeleton"
+              />
+            )}
             <p>
               We are located on the land of the Mi'kmaq near the famous tidal
               bore wave that joins the sacred Shubenacadie river with the record
@@ -84,7 +99,13 @@ function About() {
               Caves.
             </p>
           </div>
-          {!isMobile && <img src={mgHero} alt="welcoming photo of property" />}
+          {!isMobile && (
+            <LazyImage 
+              src={mgHero} 
+              alt="welcoming photo of property" 
+              skeletonClassName="image-skeleton"
+            />
+          )}
         </div>
       </section>
       <section className="google-maps-section">

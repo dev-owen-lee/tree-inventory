@@ -411,6 +411,8 @@ app.get("/check-availability", async (req, res) => {
             }
 
             // For multi-day events, generate all dates in the range
+            // Note: Google Calendar end dates are exclusive, so we don't include the end date
+            // This means if someone books Saturday to Sunday, only Saturday is blocked
             let currentDate = new Date(startDate);
             while (currentDate < endDate) {
               dates.push(currentDate.toISOString().split("T")[0]);
@@ -475,7 +477,7 @@ app.get("/check-availability", async (req, res) => {
     });
   }
 });
-// Book a date (insert all-day event if free)
+// Book a date range (insert all-day event if free)
 app.post("/book", async (req, res) => {
   try {
     const { date, name, email, calendarId, endDate } = req.body;
@@ -513,28 +515,87 @@ app.post("/book", async (req, res) => {
     }
 
     const cal = await getCalendarClient();
-    // Check availability first
-    const events = await cal.events.list({
-      calendarId: calendarId || CALENDAR_ID,
-      timeMin: new Date(date).toISOString(),
-      timeMax: new Date(
-        new Date(date).getTime() + 24 * 60 * 60 * 1000
-      ).toISOString(),
-      singleEvents: true,
-      orderBy: "startTime",
-    });
-    const taken = events.data.items.some((e) => e.start.date === date);
-    if (taken) return res.json({ success: false, message: "Already taken" });
-    // Insert all-day event
-    await cal.events.insert({
-      calendarId: calendarId || CALENDAR_ID,
-      requestBody: {
-        summary: `Booking: ${name}`,
-        description: `Booked by ${name} (${email})`,
-        start: { date },
-        end: { date: date },
-      },
-    });
+
+    // For multi-day bookings, check availability for the entire range
+    if (endDate) {
+      const startDate = new Date(date);
+      const bookingEndDate = new Date(endDate);
+
+      // Check if any dates in the range are already booked
+      const events = await cal.events.list({
+        calendarId: calendarId || CALENDAR_ID,
+        timeMin: startDate.toISOString(),
+        timeMax: new Date(
+          bookingEndDate.getTime() + 24 * 60 * 60 * 1000
+        ).toISOString(),
+        singleEvents: true,
+        orderBy: "startTime",
+      });
+
+      // Check if any dates in our range are already booked
+      const bookedDates = events.data.items
+        .filter((e) => e.start.date)
+        .flatMap((e) => {
+          const eventStart = new Date(e.start.date);
+          const eventEnd = new Date(e.end.date || e.start.date);
+          const dates = [];
+
+          let currentDate = new Date(eventStart);
+          while (currentDate < eventEnd) {
+            dates.push(currentDate.toISOString().split("T")[0]);
+            currentDate.setDate(currentDate.getDate() + 1);
+          }
+          return dates;
+        });
+
+      // Check if any of our booking dates are already taken
+      let currentCheckDate = new Date(startDate);
+      while (currentCheckDate < bookingEndDate) {
+        const dateStr = currentCheckDate.toISOString().split("T")[0];
+        if (bookedDates.includes(dateStr)) {
+          return res.json({
+            success: false,
+            message: `Date ${dateStr} is already booked`,
+          });
+        }
+        currentCheckDate.setDate(currentCheckDate.getDate() + 1);
+      }
+
+      // Create single multi-day event (excludes checkout day)
+      await cal.events.insert({
+        calendarId: calendarId || CALENDAR_ID,
+        requestBody: {
+          summary: `Booking: ${name}`,
+          description: `Booked by ${name} (${email})`,
+          start: { date },
+          end: { date: endDate }, // Google Calendar end dates are exclusive
+        },
+      });
+    } else {
+      // Single day booking
+      const events = await cal.events.list({
+        calendarId: calendarId || CALENDAR_ID,
+        timeMin: new Date(date).toISOString(),
+        timeMax: new Date(
+          new Date(date).getTime() + 24 * 60 * 60 * 1000
+        ).toISOString(),
+        singleEvents: true,
+        orderBy: "startTime",
+      });
+      const taken = events.data.items.some((e) => e.start.date === date);
+      if (taken) return res.json({ success: false, message: "Already taken" });
+
+      await cal.events.insert({
+        calendarId: calendarId || CALENDAR_ID,
+        requestBody: {
+          summary: `Booking: ${name}`,
+          description: `Booked by ${name} (${email})`,
+          start: { date },
+          end: { date: date },
+        },
+      });
+    }
+
     res.json({ success: true, message: "Booked" });
   } catch (err) {
     console.error("Booking error:", err.message);

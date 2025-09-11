@@ -174,9 +174,8 @@ function Store() {
                 >
                   <p>
                     The purchase of all items in this store are for pickup in
-                    April. Pickup locations in Nova Scotia include Halifax, East
-                    Hants, Truro, South Shore, Annapolis Valley, Moncton and
-                    Sackville NB.
+                    November 2025. Preordering for spring pick up starts
+                    December.
                   </p>
                 </div>
               </div>

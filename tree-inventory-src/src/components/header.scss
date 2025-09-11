@@ -7,9 +7,9 @@
   width: 100vw;
   z-index: 100000;
   .header-content {
+    height: 6em;
     display: flex;
     flex-direction: row;
-    height: 6em;
     justify-content: space-between;
     padding: 2.5em;
     align-items: center;
@@ -68,13 +68,13 @@
     img {
       width: 48px;
       height: 48px;
-      filter: brightness(0) saturate(100%) invert(13%) sepia(15%) 
+      filter: brightness(0) saturate(100%) invert(13%) sepia(15%)
         saturate(1122%) hue-rotate(180deg) brightness(97%) contrast(90%);
       transition: filter 0.2s ease-in-out;
       cursor: pointer;
       &:hover {
         filter: brightness(0) saturate(100%) invert(55%) sepia(65%)
-        saturate(1200%) hue-rotate(60deg) brightness(95%) contrast(85%);
+          saturate(1200%) hue-rotate(60deg) brightness(95%) contrast(85%);
       }
     }
 
@@ -87,49 +87,99 @@
       font-size: 1rem;
       text-align: center;
       text-decoration: none;
+      font-weight: 300;
       transition: transform 0.2s ease-in-out, color 0.2s ease-in-out;
       &:hover {
         color: var(--color-green-200);
       }
     }
     .active {
-      color: var(--color-green-200);
+      color: var(--color-green-300);
+      font-weight: 400;
     }
-    // sidebar
+    // mobile dropdown
     @media (max-width: 1100px) {
-      background-color: var(--color-dark);
-      opacity: 0.99;
+      background-color: rgba(244, 235, 221, 0.95);
+      backdrop-filter: blur(10px);
       position: fixed;
       top: 0;
+      left: 0;
       right: 0;
-      height: 100vh;
+      width: 100%;
+      height: auto;
       flex-direction: column;
-      align-items: flex-start;
-      justify-content: flex-start;
-      padding: 4em;
-      padding-top: 10em;
-      transform: translateX(100%);
-      transition: 0.5s ease;
+      align-items: center;
+      justify-content: center;
+      padding: 2em 1em;
+      padding-top: 8em;
+      transform: translateY(-100%);
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 200;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+
       .header-link {
-        color: var(--color-green-100);
-        letter-spacing: 2px;
+        color: var(--color-dark);
+        letter-spacing: 1px;
+        font-size: 1.2rem;
+        padding: 0.8em 0;
+        width: 100%;
+        text-align: center;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+
+        &:last-of-type {
+          border-bottom: none;
+        }
+
+        &:hover {
+          color: var(--color-green-200);
+          background-color: rgba(0, 0, 0, 0.05);
+        }
+
         &.active {
-          color: var(--color-light) !important;
+          color: var(--color-green-200) !important;
+          background-color: rgba(0, 0, 0, 0.05);
         }
       }
+
       .close-icon {
         position: absolute;
-        top: 0.5em;
-        right: 0.5em;
-        font-size: 35px;
+        top: 1.5em;
+        right: 1.5em;
+        font-size: 28px;
         cursor: pointer;
-        color: var(--color-green-100);
+        color: var(--color-dark);
+        background: rgba(255, 255, 255, 0.8);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background: var(--color-green-200);
+          color: white;
+        }
+      }
+
+      a:last-child {
+        margin-top: 1em;
+        padding: 0.5em;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+
+        &:hover {
+          background-color: rgba(0, 0, 0, 0.05);
+        }
       }
     }
+
     &.active {
       z-index: 200;
-      transform: translateX(0);
+      transform: translateY(0);
     }
   }
 
@@ -138,6 +188,29 @@
     align-self: center;
     font-size: 35px;
     color: var(--color-dark);
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: var(--color-green-200);
+      transform: scale(1.1);
+    }
+  }
+}
+
+// Mobile backdrop overlay
+.mobile-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.3);
+  z-index: 150;
+  backdrop-filter: blur(2px);
+  display: none;
+
+  @media (max-width: 1100px) {
+    display: block;
   }
 }
 
@@ -146,6 +219,9 @@
     display: none;
   }
   .close-icon {
+    display: none;
+  }
+  .mobile-backdrop {
     display: none;
   }
 }

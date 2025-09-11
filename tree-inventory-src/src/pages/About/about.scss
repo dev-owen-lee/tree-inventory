@@ -1,5 +1,6 @@
 @import "../../assets/colors.scss";
 @import "../../assets/page-layout.scss";
+@import "../../components/ImageSkeleton.scss";
 
 .about-grid {
   display: grid;
@@ -39,13 +40,15 @@
     grid-row: 2;
     width: 100%;
     height: 100%;
-    background-image: url("../../assets/images/about1.png");
-    background-size: cover;
     overflow: hidden;
-    background-position: center;
     padding: 0;
     margin: 0;
     border-radius: $borderRadius;
+
+    .lazy-image-container {
+      width: 100%;
+      height: 100%;
+    }
   }
 
   .big-img {
@@ -54,6 +57,12 @@
     border-radius: $borderRadius;
     // border: 10px double var(--color-purple-200);
     overflow: hidden;
+
+    .lazy-image-container {
+      width: 100%;
+      height: 100%;
+    }
+
     img {
       object-fit: cover;
       width: 100%;
@@ -116,17 +125,21 @@
     }
   }
 
-  img {
+  .lazy-image-container {
     max-width: 60%;
     flex: 1;
-    object-fit: cover;
     align-self: center;
+  }
+
+  img {
+    max-width: 100%;
+    object-fit: cover;
   }
   @media (max-width: 950px) {
     h2 {
       margin: 0;
     }
-    img {
+    .lazy-image-container {
       max-width: 100%;
       padding-bottom: 2em;
     }
@@ -164,6 +177,35 @@
       min-height: 30vw;
       width: 80vw;
       margin: 0;
+    }
+
+    .lazy-image-container {
+      min-height: 30vw;
+      width: 80vw;
+      margin: 0;
+    }
+  }
+}
+
+// Lazy loading specific styles
+.lazy-image-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+
+  .image-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-light);
+    color: var(--color-dark);
+    border-radius: $borderRadius;
+    padding: 2em;
+    text-align: center;
+
+    p {
+      margin: 0;
+      font-style: italic;
     }
   }
 }

@@ -97,7 +97,7 @@ export default function BookingCalendar({
       );
       if (daysDifference > bookingBounds.MAX_BOOKING_DURATION) {
         setStatus(
-          `Maximum booking duration is ${bookingBounds.MAX_BOOKING_DURATION} days`
+          `Maximum booking duration is ${bookingBounds.MAX_BOOKING_DURATION} nights`
         );
         return;
       }
@@ -125,11 +125,12 @@ export default function BookingCalendar({
   }
 
   // Helper function to get all dates in a range
+  // Excludes the checkout day (end date) to allow same-day turnarounds
   const getDatesInRange = (start, end) => {
     const dates = [];
     let currentDate = new Date(start);
 
-    while (currentDate <= end) {
+    while (currentDate < end) {
       dates.push(new Date(currentDate));
       currentDate.setDate(currentDate.getDate() + 1);
     }
@@ -173,27 +174,22 @@ export default function BookingCalendar({
       const startDateStr = format(startDate, "yyyy-MM-dd");
       const endDateStr = format(endDate, "yyyy-MM-dd");
 
-      // Book each date in the range
-      const dateRange = getDatesInRange(startDate, endDate);
+      // Book the entire date range in one call
+      const res = await fetch(`${API_URL}/book`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date: startDateStr,
+          endDate: endDateStr,
+          name: bookingData.name,
+          email: bookingData.email,
+          calendarId: targetCalendarId,
+        }),
+      });
+      const data = await res.json();
 
-      for (const date of dateRange) {
-        const dateStr = format(date, "yyyy-MM-dd");
-        const res = await fetch(`${API_URL}/book`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            date: dateStr,
-            endDate: endDateStr,
-            name: bookingData.name,
-            email: bookingData.email,
-            calendarId: targetCalendarId,
-          }),
-        });
-        const data = await res.json();
-
-        if (!data.success) {
-          throw new Error(data.message || "Booking failed");
-        }
+      if (!data.success) {
+        throw new Error(data.message || "Booking failed");
       }
 
       setStatus("Booked successfully! Check your email for confirmation.");

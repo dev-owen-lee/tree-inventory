@@ -4,7 +4,7 @@
 .services-hero {
   display: flex;
   align-items: center;
-  height:90vh;
+  min-height:90vh;
   justify-content: space-around;
   .services-hero-left {
     padding: 0.5em;

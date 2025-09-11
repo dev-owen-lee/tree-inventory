@@ -40,59 +40,68 @@ const Header = forwardRef((props, ref) => {
   };
 
   return (
-    <header ref={ref} className="header ">
-      <div className="header-content">
-        <Link
-          to="/"
-          onClick={() => {
-            dispatch(changeTab(undefined));
-            window.scrollTo(0, 0);
-          }}
-        >
-          <MGLogo logoPosition="stacked" />
-        </Link>
-        <div
-          className={`links-container fade-in ${isSidebarOpen ? "active" : ""}`}
-        >
-          <div className="close-icon" onClick={toggleSidebar}>
-            <FontAwesomeIcon icon={faTimes} />
-          </div>
+    <>
+      <header ref={ref} className="header ">
+        <div className="header-content">
           <Link
-            to="/store"
-            className={`header-link ${currentTab === "Store" ? `active` : ``}`}
+            to="/"
+            onClick={() => {
+              dispatch(changeTab(undefined));
+              window.scrollTo(0, 0);
+            }}
           >
-            <h2 onClick={() => handleLinkChange("Store")}>Store</h2>
+            <MGLogo logoPosition="stacked" />
           </Link>
-          <Link
-            to="/services"
-            className={`header-link ${
-              currentTab === "Services" ? `active` : ``
-            }`}
+          <div
+            className={`links-container fade-in ${isSidebarOpen ? "active" : ""}`}
           >
-            <h2 onClick={() => handleLinkChange("Services")}>Rentals</h2>
-          </Link>
+            <div className="close-icon" onClick={toggleSidebar}>
+              <FontAwesomeIcon icon={faTimes} />
+            </div>
+            <Link
+              to="/store"
+              className={`header-link ${currentTab === "Store" ? `active` : ``}`}
+            >
+              <h2 onClick={() => handleLinkChange("Store")}>Store</h2>
+            </Link>
+            <Link
+              to="/services"
+              className={`header-link ${
+                currentTab === "Services" ? `active` : ``
+              }`}
+            >
+              <h2 onClick={() => handleLinkChange("Services")}>Rentals</h2>
+            </Link>
 
-          <Link
-            to="/about"
-            className={`header-link ${
-              currentTab === "About Us" ? `active` : ``
-            }`}
-          >
-            <h2 onClick={() => handleLinkChange("About Us")}>About Us</h2>
-          </Link>
-          <a
-            href="https://www.facebook.com/people/Maple-Grove-Permaculture/100037322333641/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img src={facebookIcon} alt="facebook icon" />
-          </a>
+            <Link
+              to="/about"
+              className={`header-link ${
+                currentTab === "About Us" ? `active` : ``
+              }`}
+            >
+              <h2 onClick={() => handleLinkChange("About Us")}>About Us</h2>
+            </Link>
+            <a
+              href="https://www.facebook.com/people/Maple-Grove-Permaculture/100037322333641/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img src={facebookIcon} alt="facebook icon" />
+            </a>
+          </div>
+          <div className="hamburger-icon" onClick={toggleSidebar}>
+            <FontAwesomeIcon icon={faBars} />
+          </div>
         </div>
-        <div className="hamburger-icon" onClick={toggleSidebar}>
-          <FontAwesomeIcon icon={faBars} />
-        </div>
-      </div>
-    </header>
+      </header>
+      {/* Mobile backdrop overlay */}
+      {isSidebarOpen && (
+        <div 
+          className="mobile-backdrop" 
+          onClick={toggleSidebar}
+        />
+      )}
+    </>
   );
 });
 
