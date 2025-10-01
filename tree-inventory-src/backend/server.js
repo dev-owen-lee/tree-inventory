@@ -20,6 +20,7 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 const { google } = require("googleapis");
 const path = require("path");
 const fs = require("fs");
+const ICAL = require("ical.js");
 
 // BOOKING BOUNDS CONFIGURATION
 // These variables control booking limits and can be made configurable later
@@ -253,6 +254,248 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
 // Get booking bounds configuration
 app.get("/booking-bounds", (req, res) => {
   res.json(BOOKING_BOUNDS);
+});
+
+// ICAL CALENDAR INTEGRATION
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+// Function to fetch events from iCal URL
+async function getEventsFromICal(icalUrl, startDate, endDate) {
+  try {
+    console.log(`Fetching iCal data from: ${icalUrl}`);
+    const response = await fetch(icalUrl);
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const icalData = await response.text();
+    console.log(`iCal data length: ${icalData.length} characters`);
+
+    const jcalData = ICAL.parse(icalData);
+    const comp = new ICAL.Component(jcalData);
+    const vevents = comp.getAllSubcomponents("vevent");
+
+    console.log(`Found ${vevents.length} events in iCal data`);
+
+    const events = [];
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    vevents.forEach((vevent, index) => {
+      try {
+        const event = new ICAL.Event(vevent);
+        const eventStart = event.startDate.toJSDate();
+        const eventEnd = event.endDate.toJSDate();
+        const summary = event.summary || "No title";
+
+        console.log(
+          `Event ${index + 1}: ${summary} (${
+            eventStart.toISOString().split("T")[0]
+          } to ${eventEnd.toISOString().split("T")[0]})`
+        );
+
+        // Check if event overlaps with our date range
+        if (eventStart < end && eventEnd > start) {
+          // Add all dates in the event range
+          let currentDate = new Date(eventStart);
+          while (currentDate < eventEnd) {
+            const dateStr = currentDate.toISOString().split("T")[0];
+            events.push(dateStr);
+            currentDate.setDate(currentDate.getDate() + 1);
+          }
+        }
+      } catch (eventError) {
+        console.error(
+          `Error processing event ${index + 1}:`,
+          eventError.message
+        );
+      }
+    });
+    // Remove duplicates and sort
+    const uniqueEvents = [...new Set(events)].sort();
+    console.log(
+      `Returning ${uniqueEvents.length} unique booked dates from iCal`
+    );
+
+    return uniqueEvents;
+  } catch (error) {
+    console.error("Error fetching iCal data:", error);
+    return [];
+  }
+}
+
+// Test endpoint for iCal integration
+app.get("/get-ical-dates", async (req, res) => {
+  try {
+    const { icalUrl, startDate, endDate } = req.query;
+
+    if (!icalUrl) {
+      return res.status(400).json({
+        error: "icalUrl parameter is required",
+        example:
+          "/get-ical-dates?icalUrl=https://calendar.google.com/calendar/ical/your-calendar-id/public/basic.ics&startDate=2024-01-01&endDate=2024-01-31",
+      });
+    }
+
+    // Default to current month if dates not provided
+    const defaultStartDate =
+      startDate || new Date().toISOString().split("T")[0];
+    const defaultEndDate =
+      endDate ||
+      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split("T")[0];
+
+    console.log(`Testing iCal URL: ${icalUrl}`);
+    console.log(`Date range: ${defaultStartDate} to ${defaultEndDate}`);
+
+    const events = await getEventsFromICal(
+      icalUrl,
+      defaultStartDate,
+      defaultEndDate
+    );
+
+    res.json({
+      success: true,
+      icalUrl: icalUrl,
+      dateRange: {
+        startDate: defaultStartDate,
+        endDate: defaultEndDate,
+      },
+      bookedDates: events,
+      totalEvents: events.length,
+      message: "iCal data fetched successfully",
+    });
+  } catch (err) {
+    console.error("iCal test error:", err.message);
+    res.status(500).json({
+      error: err.message,
+      details: "Check server logs for more information",
+    });
+  }
+});
+
+// Endpoint to test multiple iCal URLs at once
+app.post("/test-multiple-ical", async (req, res) => {
+  try {
+    const { icalUrls, startDate, endDate } = req.body;
+
+    if (!icalUrls || !Array.isArray(icalUrls) || icalUrls.length === 0) {
+      return res.status(400).json({
+        error: "icalUrls array is required",
+        example: {
+          icalUrls: ["https://calendar1.ics", "https://calendar2.ics"],
+          startDate: "2024-01-01",
+          endDate: "2024-01-31",
+        },
+      });
+    }
+
+    const defaultStartDate =
+      startDate || new Date().toISOString().split("T")[0];
+    const defaultEndDate =
+      endDate ||
+      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split("T")[0];
+
+    console.log(`Testing ${icalUrls.length} iCal URLs`);
+
+    const results = [];
+    let allBookedDates = [];
+
+    for (let i = 0; i < icalUrls.length; i++) {
+      const icalUrl = icalUrls[i];
+      console.log(
+        `\nProcessing calendar ${i + 1}/${icalUrls.length}: ${icalUrl}`
+      );
+
+      const events = await getEventsFromICal(
+        icalUrl,
+        defaultStartDate,
+        defaultEndDate
+      );
+
+      results.push({
+        url: icalUrl,
+        bookedDates: events,
+        eventCount: events.length,
+      });
+
+      allBookedDates = [...allBookedDates, ...events];
+    }
+
+    // Remove duplicates
+    const uniqueBookedDates = [...new Set(allBookedDates)].sort();
+
+    res.json({
+      success: true,
+      dateRange: {
+        startDate: defaultStartDate,
+        endDate: defaultEndDate,
+      },
+      calendars: results,
+      combinedBookedDates: uniqueBookedDates,
+      totalUniqueEvents: uniqueBookedDates.length,
+      message: "Multiple iCal URLs processed successfully",
+    });
+  } catch (err) {
+    console.error("Multiple iCal test error:", err.message);
+    res.status(500).json({
+      error: err.message,
+      details: "Check server logs for more information",
+    });
+  }
+});
+
+// Production endpoint for iCal integration (used by frontend)
+app.get("/get-ical-dates", async (req, res) => {
+  try {
+    const { icalUrl, startDate, endDate } = req.query;
+
+    if (!icalUrl) {
+      return res.status(400).json({
+        error: "icalUrl parameter is required",
+      });
+    }
+
+    // Default to current month if dates not provided
+    const defaultStartDate =
+      startDate || new Date().toISOString().split("T")[0];
+    const defaultEndDate =
+      endDate ||
+      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split("T")[0];
+
+    console.log(`Fetching iCal dates from: ${icalUrl}`);
+    console.log(`Date range: ${defaultStartDate} to ${defaultEndDate}`);
+
+    const events = await getEventsFromICal(
+      icalUrl,
+      defaultStartDate,
+      defaultEndDate
+    );
+
+    res.json({
+      success: true,
+      icalUrl: icalUrl,
+      dateRange: {
+        startDate: defaultStartDate,
+        endDate: defaultEndDate,
+      },
+      bookedDates: events,
+      totalEvents: events.length,
+      message: "iCal data fetched successfully",
+    });
+  } catch (err) {
+    console.error("iCal fetch error:", err.message);
+    res.status(500).json({
+      error: err.message,
+      details: "Check server logs for more information",
+    });
+  }
 });
 
 //MARK: GC
