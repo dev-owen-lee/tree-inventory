@@ -14,7 +14,7 @@ const app = express();
 const cors = require("cors");
 app.use(express.json());
 const port = process.env.PORT || 8080;
-const env = require("dotenv").config({ path: "../.env" });
+const env = require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
 const { google } = require("googleapis");

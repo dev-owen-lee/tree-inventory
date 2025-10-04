@@ -4,7 +4,7 @@
 .services-hero {
   display: flex;
   align-items: center;
-  min-height:90vh;
+  min-height: 90vh;
   justify-content: space-around;
   .services-hero-left {
     padding: 0.5em;
@@ -106,6 +106,16 @@
     h1 {
       font-family: var(--display-font);
       font-weight: 300;
+    }
+    strong {
+      color: var(--color-purple-200);
+      font-size: 0.8rem;
+      color: var(--color-dark-light);
+      font-family: var(--display-font);
+      span {
+        font-weight: 500;
+        font-size: 1.2rem;
+      }
     }
   }
 

@@ -6,7 +6,7 @@ import Carousel from "../../components/Carousel";
 import { Link } from "react-scroll";
 import BookingCalendar from "./components/BookingCalendar";
 import Button from "../../components/Button/Button";
-import { getAdminBookingBounds } from "../../components/api/api";
+import { getAdminSettings } from "../../components/api/api";
 import { useState, useEffect } from "react";
 
 // Reusable RentalContainer component
@@ -14,6 +14,7 @@ const RentalContainer = ({ rental, isMobile, bookingBounds }) => {
   const {
     id,
     title,
+    price,
     description,
     images,
     hasCalendar,
@@ -28,6 +29,12 @@ const RentalContainer = ({ rental, isMobile, bookingBounds }) => {
       <div className="rental-details">
         <div className="rental-description">
           <h1>{title}</h1>
+          {price && (
+            <strong>
+              Price:
+              <br /> <span>{price}</span>
+            </strong>
+          )}
           <p>{description}</p>
           {buttonProps && (
             <Button onClick={buttonProps.onClick}>{buttonProps.text}</Button>
@@ -62,11 +69,11 @@ function Services() {
   useEffect(() => {
     const fetchBookingBounds = async () => {
       try {
-        const adminBookingBounds = await getAdminBookingBounds();
+        const adminBookingBounds = await getAdminSettings();
         if (adminBookingBounds && adminBookingBounds.length >= 2) {
           setBookingBounds({
-            MAX_FUTURE_DAYS: parseInt(adminBookingBounds[0].num_days),
-            MAX_BOOKING_DURATION: parseInt(adminBookingBounds[1].num_days),
+            MAX_FUTURE_DAYS: parseInt(adminBookingBounds[0].value) || 60,
+            MAX_BOOKING_DURATION: parseInt(adminBookingBounds[1].value) || 5,
           });
         }
       } catch (error) {
@@ -82,6 +89,7 @@ function Services() {
     {
       id: "dome",
       title: "Earth and Aircrete Dome Home",
+      price: "$40 Minimum + Pay-What-Feels-Right",
       description:
         "Creative, charming, and cozy, this dome is constructed from aircrete and finished with clay plaster and a natural earthen floor. Equipped with all essentials for cooking, staying cozy, and sleeping deeply, it's situated close to trails for hiking and skiing that meander towards rivers and cliffs. A wood stove provides warmth, while an external composting toilet is located 15 yards outside.",
       images: domeImages,
@@ -101,6 +109,7 @@ function Services() {
     {
       id: "yurt",
       title: "Forest Yurt",
+      price: "Pay-What-Feels-Right",
       description:
         "Nestled in the trees on a large deck with the sounds of birds and squirrels all around, this unique structure spans 15 ft across with 14 triangular sides. It holds a double bed, dining table, rocking chair, 3 burner stove, sink with water, full kitchenette and all the cooking utensils you need. A wood stove radiates heat throughout the space, creating a snug and inviting atmosphere.",
       images: yurtImages,

@@ -75,7 +75,7 @@ export const updateInventory = async (itemsPurchased, reduceInventory) => {
   }
 };
 
-export const getAdminBookingBounds = async () => {
+export const getAdminSettings = async () => {
   try {
     const response = await fetch(
       `${process.env.REACT_APP_BACKEND_URL}/google-sheets/admin-booking-bounds`
@@ -84,9 +84,10 @@ export const getAdminBookingBounds = async () => {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     const data = await response.json();
+    console.log(data);
     return data;
   } catch (error) {
-    console.error("api.js: Error retrieving admin booking bounds:", error);
+    console.error("api.js: Error retrieving admin settings:", error);
     return null;
   }
 };

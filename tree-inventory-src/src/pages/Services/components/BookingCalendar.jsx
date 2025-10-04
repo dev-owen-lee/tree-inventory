@@ -21,6 +21,7 @@ export default function BookingCalendar({
   propertyType,
   bookingBounds = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 },
 }) {
+  // const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
   const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
   const [currentDate, setCurrentDate] = useState(new Date());
   const [startDate, setStartDate] = useState(null);
@@ -39,19 +40,68 @@ export default function BookingCalendar({
     try {
       const startOfCurrentMonth = startOfMonth(currentDate);
       const endOfCurrentMonth = endOfMonth(currentDate);
+      const startDateStr = format(startOfCurrentMonth, "yyyy-MM-dd");
+      const endDateStr = format(endOfCurrentMonth, "yyyy-MM-dd");
 
-      const res = await fetch(
-        `${API_URL}/check-availability?startDate=${format(
-          startOfCurrentMonth,
-          "yyyy-MM-dd"
-        )}&endDate=${format(endOfCurrentMonth, "yyyy-MM-dd")}${
-          targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
+      // Fetch from both Google Calendar and iCal sources
+      const promises = [];
+
+      // Google Calendar
+      const googleCalendarPromise = fetch(
+        `${API_URL}/check-availability?startDate=${startDateStr}&endDate=${endDateStr}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
         }`
-      );
-      const data = await res.json();
-      if (data.bookedDates) {
-        setBookedDates(data.bookedDates);
+      )
+        .then((res) => res.json())
+        .catch((error) => {
+          console.log("Error fetching Google Calendar dates:", error);
+          return { bookedDates: [] };
+        });
+
+      promises.push(googleCalendarPromise);
+
+      // iCal sources - configure based on property type
+      const icalUrls = [];
+
+      if (propertyType === "Yurt") {
+        icalUrls.push(
+          "https://calendar.google.com/calendar/ical/e9m22pj2r04p6q067ptr7pbh1pomtrse%40import.calendar.google.com/public/basic.ics"
+        );
+      } else if (propertyType === "Dome") {
+        icalUrls.push(
+          "https://www.airbnb.ca/calendar/ical/1041725069586524761.ics?s=fe70e9636431233fba486b4fd80c04dd"
+        );
       }
+
+      // Add iCal requests for each URL
+      icalUrls.forEach((icalUrl) => {
+        const icalPromise = fetch(
+          `${API_URL}/get-ical-dates?icalUrl=${encodeURIComponent(
+            icalUrl
+          )}&startDate=${startDateStr}&endDate=${endDateStr}`
+        )
+          .then((res) => res.json())
+          .catch((error) => {
+            console.log(`Error fetching iCal dates from ${icalUrl}:`, error);
+            return { bookedDates: [] };
+          });
+        promises.push(icalPromise);
+      });
+
+      // Wait for all requests to complete
+      const results = await Promise.all(promises);
+
+      // Combine all booked dates from all sources
+      let allBookedDates = [];
+      results.forEach((result) => {
+        if (result.bookedDates && Array.isArray(result.bookedDates)) {
+          allBookedDates = [...allBookedDates, ...result.bookedDates];
+        }
+      });
+
+      // Remove duplicates and sort
+      const uniqueBookedDates = [...new Set(allBookedDates)].sort();
+
+      setBookedDates(uniqueBookedDates);
     } catch (error) {
       console.log("Error loading booked dates:\n", error);
     }
@@ -322,9 +372,8 @@ export default function BookingCalendar({
       {/* Status Display */}
       {status && (
         <div
-          className={`status-display ${
-            status.includes("successfully") ? "success" : "info"
-          }`}
+          className={`status-display ${status.includes("successfully") ? "success" : "info"
+            }`}
         >
           {status}
         </div>
