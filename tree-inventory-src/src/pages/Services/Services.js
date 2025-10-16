@@ -21,7 +21,10 @@ const RentalContainer = ({ rental, isMobile, bookingBounds }) => {
     calendarProps,
     buttonProps,
   } = rental;
-
+  if (rental.title === "Forest Yurt") {
+    return null;
+  }
+  bookingBounds.MAX_FUTURE_DAYS = 100;
   return (
     <div id={id} className={"rental-container"}>
       <Carousel images={images} fixedSize={false} />
