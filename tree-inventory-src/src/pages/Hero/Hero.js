@@ -97,7 +97,7 @@ function Hero() {
       <img className="__hero" src={droveDrone} alt="hero"></img>
       <div className="hero-top">
         <div className="hero-content-container">
-          <MGLogo logoPosition="middle" />
+          <MGLogo logoPosition="stacked" />
           <div className="hero-text-container">
             <p className="intro-paragraph">
               Welcome! Our tree and perennial sales for fall pick-up are now in
