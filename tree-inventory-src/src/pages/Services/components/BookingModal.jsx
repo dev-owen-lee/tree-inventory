@@ -26,24 +26,13 @@ const StripePaymentForm = ({
 
   // Handle form submission for credit card payments
   useEffect(() => {
-    console.log("Stripe useEffect triggered:", {
-      onSubmit,
-      stripe: !!stripe,
-      elements: !!elements,
-      isSubmitting,
-    });
-
     if (onSubmit && stripe && elements && isSubmitting) {
-      console.log("Processing Stripe payment...");
       const handlePayment = async () => {
         try {
-          console.log("Calling stripe.confirmPayment...");
           const result = await stripe.confirmPayment({
             elements,
             redirect: "if_required",
           });
-
-          console.log("Stripe payment result:", result);
 
           if (result.error) {
             console.error("Stripe payment error:", result.error);
@@ -174,7 +163,6 @@ const BookingModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form submitted!", { payWithCreditCard, isSubmitting });
 
     if (!name.trim() || !email.trim()) {
       setError("Please fill in all fields");
@@ -187,7 +175,6 @@ const BookingModal = ({
     try {
       // If no cleaning fee required, proceed directly
       if (cleaningFee === 0) {
-        console.log(`Processing ${propertyType} booking (no payment required)`);
         await onConfirm({
           rentalName: propertyType,
           name: name.trim(),
@@ -201,7 +188,6 @@ const BookingModal = ({
       }
       // For properties with cleaning fee and e-transfer, proceed directly
       else if (!payWithCreditCard) {
-        console.log("Processing e-transfer payment");
         await onConfirm({
           rentalName: propertyType,
           name: name.trim(),
@@ -213,7 +199,6 @@ const BookingModal = ({
         });
         handleSuccess();
       } else {
-        console.log("Credit card payment - waiting for Stripe to process");
         // For credit card payments, the Stripe component will handle the payment
         // and call handleStripePaymentSuccess when complete
       }

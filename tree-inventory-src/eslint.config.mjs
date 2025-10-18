@@ -11,5 +11,11 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   pluginReact.configs.flat.recommended,
-  
+  {
+    rules: {
+      "no-unused-vars": "warn",
+      "react-hooks/exhaustive-deps": "warn",
+      "no-use-before-define": "warn",
+    },
+  },
 ]);

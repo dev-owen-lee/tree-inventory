@@ -9,7 +9,7 @@ import isToday from "date-fns/isToday";
 import startOfMonth from "date-fns/startOfMonth";
 import startOfWeek from "date-fns/startOfWeek";
 import subMonths from "date-fns/subMonths";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { sendBookingConfirmationEmail } from "../../../components/api/api";
 import "./BookingCalendar.scss";
 import BookingModal from "./BookingModal";
@@ -29,17 +29,18 @@ export default function BookingCalendar({
   const [endDate, setEndDate] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [status, setStatus] = useState("Select your arrival date");
-  const [checking, setChecking] = useState(false);
   const [blockedCheckInDays, setBlockedCheckInDays] = useState([]);
   const [blockedCheckOutDays, setBlockedCheckOutDays] = useState([]);
   const [mode, setMode] = useState("checkIn"); // 'checkIn' | 'checkOut'
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  // Load booked dates for the current month
-  useEffect(() => {
-    loadBookedDates();
-  }, [currentDate, targetCalendarId]);
+  const loadBookedDates = useCallback(async () => {
+    setIsLoading(true);
+    setHasError(false);
+    setErrorMessage("");
 
-  async function loadBookedDates() {
     try {
       const startOfCurrentMonth = startOfMonth(currentDate);
       const endOfCurrentMonth = endOfMonth(currentDate);
@@ -55,9 +56,14 @@ export default function BookingCalendar({
           targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
         }`
       )
-        .then((res) => res.json())
+        .then((res) => {
+          if (!res.ok) {
+            throw new Error(`Google Calendar API error: ${res.status}`);
+          }
+          return res.json();
+        })
         .catch((error) => {
-          console.log("Error fetching Google Calendar dates:", error);
+          console.warn("Google Calendar fetch failed:", error.message);
           return { bookingPeriods: [] };
         });
 
@@ -83,9 +89,14 @@ export default function BookingCalendar({
             icalUrl
           )}&startDate=${startDateStr}&endDate=${endDateStr}`
         )
-          .then((res) => res.json())
+          .then((res) => {
+            if (!res.ok) {
+              throw new Error(`iCal API error: ${res.status}`);
+            }
+            return res.json();
+          })
           .catch((error) => {
-            console.log(`Error fetching iCal dates from ${icalUrl}:`, error);
+            console.warn("iCal fetch failed:", error.message);
             return { bookingPeriods: [] };
           });
         promises.push(icalPromise);
@@ -94,17 +105,23 @@ export default function BookingCalendar({
       // Wait for all requests to complete
       const results = await Promise.all(promises);
 
-      console.log(results);
-      // Combine all booked dates from all sources
-      let allBookedDates = [];
+      // Check if all requests failed
+      const allFailed = results.every(
+        (result) => !result.bookingPeriods || result.bookingPeriods.length === 0
+      );
+      if (allFailed && results.length > 0) {
+        throw new Error("Unable to load availability data from any source");
+      }
 
+      // Combine all booked dates from all sources
       let allBookedPeriods = [];
 
       results.forEach((result) => {
-        allBookedPeriods.push(...result.bookingPeriods);
+        if (result.bookingPeriods) {
+          allBookedPeriods.push(...result.bookingPeriods);
+        }
       });
 
-      console.log(allBookedPeriods);
       // Build a list of all dates between (and including) startDate and endDate for every booking period
       const blockedCheckInDays = [];
       const blockedCheckOutDays = [];
@@ -130,15 +147,27 @@ export default function BookingCalendar({
           current.setDate(current.getDate() - 1);
         }
       });
-      console.log(blockedCheckInDays);
-      console.log(blockedCheckOutDays);
 
       setBlockedCheckInDays(blockedCheckInDays);
       setBlockedCheckOutDays(blockedCheckOutDays);
+      setHasError(false);
+      setErrorMessage("");
     } catch (error) {
-      console.log("Error loading booked dates:\n", error);
+      console.error("Error loading booked dates:", error);
+      setHasError(true);
+      setErrorMessage(error.message || "Failed to load availability data");
+      // Set empty arrays to show all dates as available (safer than blocking everything)
+      setBlockedCheckInDays([]);
+      setBlockedCheckOutDays([]);
+    } finally {
+      setIsLoading(false);
     }
-  }
+  }, [currentDate, targetCalendarId, propertyType]);
+
+  // Load booked dates for the current month
+  useEffect(() => {
+    loadBookedDates();
+  }, [loadBookedDates]);
 
   async function handleDateClick(date) {
     const dateStr = format(date, "yyyy-MM-dd");
@@ -341,20 +370,20 @@ export default function BookingCalendar({
     return hasOccupied;
   };
 
-  const isSelected = (date) => {
-    if (!startDate) return false;
+  // const isSelected = (date) => {
+  //   if (!startDate) return false;
 
-    // Check if date is the start date
-    if (isSameDay(date, startDate)) return true;
+  //   // Check if date is the start date
+  //   if (isSameDay(date, startDate)) return true;
 
-    // Check if date is the end date
-    if (endDate && isSameDay(date, endDate)) return true;
+  //   // Check if date is the end date
+  //   if (endDate && isSameDay(date, endDate)) return true;
 
-    // Check if date is in the range
-    if (endDate && date > startDate && date < endDate) return true;
+  //   // Check if date is in the range
+  //   if (endDate && date > startDate && date < endDate) return true;
 
-    return false;
-  };
+  //   return false;
+  // };
 
   const isInRange = (date) => {
     if (!startDate || !endDate) return false;
@@ -370,12 +399,12 @@ export default function BookingCalendar({
 
       {/* Calendar Header */}
       <div className="calendar-header">
-        <Button onClick={prevMonth} className="">
-          &lt; Previous
+        <Button onClick={prevMonth}>
+          &lt; <span>Previous</span>
         </Button>
         <h4>{format(currentDate, "MMMM yyyy")}</h4>
-        <Button onClick={nextMonth} className="">
-          Next &gt;
+        <Button onClick={nextMonth}>
+          <span>Next</span> &gt;
         </Button>
       </div>
 
@@ -387,53 +416,74 @@ export default function BookingCalendar({
           </div>
         ))}
 
-        {/* Calendar days */}
-        {days.map((day) => {
-          const isCurrentMonth = isSameMonth(day, currentDate);
-          const dateStr = format(day, "yyyy-MM-dd");
-          const isBlockedDate = isBlockedForMode(day);
-          const isStartDate = startDate && isSameDay(day, startDate);
-          const isEndDate = endDate && isSameDay(day, endDate);
-          const isInRangeDate = isInRange(day);
-          const isTodayDate = isToday(day);
+        {/* Loading State */}
+        {isLoading && (
+          <div className="calendar-loading-overlay">
+            <div className="loading-spinner"></div>
+            <p>Loading availability...</p>
+          </div>
+        )}
 
-          // Check if date is beyond the future booking limit
-          const today = new Date();
-          const daysInFuture = Math.ceil((day - today) / (1000 * 60 * 60 * 24));
-          const isBeyondFutureLimit =
-            daysInFuture > bookingBounds.MAX_FUTURE_DAYS;
-
-          // Build CSS classes based on date state
-          const dayClasses = [
-            "calendar-day",
-            // show blocked days as booked-style for the current phase
-            isBlockedDate && "booked",
-            isStartDate && "start-date",
-            isEndDate && "end-date",
-            isInRangeDate && "in-range",
-            isTodayDate && "today",
-            !isCurrentMonth && "other-month",
-            isBeyondFutureLimit && "beyond-limit",
-          ]
-            .filter(Boolean)
-            .join(" ");
-
-          return (
-            <button
-              key={day.toString()}
-              onClick={() => handleDateClick(day)}
-              disabled={
-                !isCurrentMonth ||
-                isBlockedDate ||
-                isBeyondFutureLimit ||
-                checking
-              }
-              className={dayClasses}
-            >
-              {format(day, "d")}
+        {/* Error State */}
+        {hasError && !isLoading && (
+          <div className="calendar-error-overlay">
+            <div className="error-icon">⚠️</div>
+            <p className="error-message">{errorMessage}</p>
+            <button className="retry-button" onClick={() => loadBookedDates()}>
+              Retry
             </button>
-          );
-        })}
+          </div>
+        )}
+
+        {/* Calendar days - only show when not loading and no error */}
+        {!isLoading &&
+          !hasError &&
+          days.map((day) => {
+            const isCurrentMonth = isSameMonth(day, currentDate);
+            // const dateStr = format(day, "yyyy-MM-dd");
+            const isBlockedDate = isBlockedForMode(day);
+            const isStartDate = startDate && isSameDay(day, startDate);
+            const isEndDate = endDate && isSameDay(day, endDate);
+            const isInRangeDate = isInRange(day);
+            const isTodayDate = isToday(day);
+
+            // Check if date is beyond the future booking limit
+            const today = new Date();
+            const daysInFuture = Math.ceil(
+              (day - today) / (1000 * 60 * 60 * 24)
+            );
+            const isBeyondFutureLimit =
+              daysInFuture > bookingBounds.MAX_FUTURE_DAYS;
+
+            // Build CSS classes based on date state
+            const dayClasses = [
+              "calendar-day",
+              // show blocked days as booked-style for the current phase
+              isBlockedDate && "booked",
+              isStartDate && "start-date",
+              isEndDate && "end-date",
+              isInRangeDate && "in-range",
+              isTodayDate && "today",
+              !isCurrentMonth && "other-month",
+              isBeyondFutureLimit && "beyond-limit",
+            ]
+              .filter(Boolean)
+              .join(" ");
+
+            return (
+              <button
+                key={day.toString()}
+                onClick={() => handleDateClick(day)}
+                disabled={
+                  !isCurrentMonth || isBlockedDate || isBeyondFutureLimit
+                  // || checking
+                }
+                className={dayClasses}
+              >
+                {format(day, "d")}
+              </button>
+            );
+          })}
       </div>
 
       {/* Status Display */}
@@ -449,7 +499,7 @@ export default function BookingCalendar({
 
       <div className="legend">
         {/* Action Buttons */}
-        {(startDate || endDate) && (
+        {(startDate || endDate) && !isLoading && !hasError && (
           <div className="action-buttons">
             <Button
               className="clear-button"

@@ -14,15 +14,26 @@ function Store() {
   const guaranteeRef = useRef(null);
   const salesRef = useRef(null);
   const pickupRef = useRef(null);
-  const [activeSections, setActiveSections] = useState(["sales"]);
+  const [activeSections, setActiveSections] = useState([]);
   const [heroImageLoading, setHeroImageLoading] = useState(true);
 
-  //Make sure that sales is open
+  // FROM GOOGLE SHEETS
+  //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+  const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
+  const storeData = useSelector((state) => state.storeSlice.googleSheetData);
+  const status = useSelector((state) => state.storeSlice.status);
+
+  const hasAdvertisedCoupons = validCoupons.some(
+    (coupon) => coupon.isAdvertised === "TRUE"
+  );
+
+  //Open sales section if there are advertised coupons
   useEffect(() => {
-    if (salesRef.current && activeSections.includes("sales")) {
-      setActiveSections([...activeSections]);
+    if (hasAdvertisedCoupons && !activeSections.includes("sales")) {
+      setActiveSections((prev) => [...prev, "sales"]);
     }
-  }, []);
+  }, [hasAdvertisedCoupons, activeSections]);
 
   useEffect(() => {
     const img = new Image();
@@ -35,13 +46,6 @@ function Store() {
       setHeroImageLoading(false);
     }
   }, []);
-
-  // FROM GOOGLE SHEETS
-  //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-  const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
-  const storeData = useSelector((state) => state.storeSlice.googleSheetData);
-  const status = useSelector((state) => state.storeSlice.status);
 
   //END OF FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -75,11 +79,11 @@ function Store() {
         </div>
         <div className="hero-content-container">
           <div className="store-text-container">
-            <h3 className="store-subtitle">
+            <p className="store-subtitle">
               We are thrilled to assist you in planting trees and perennials
               that will nourish you and your loved ones, contributing to the
               food resiliency of our community!
-            </h3>
+            </p>
             {isMobile && (
               <div className="inline-store-hero-img">
                 <img
@@ -90,32 +94,34 @@ function Store() {
               </div>
             )}
             <div className="accordion">
-              <div className="accordion-item">
-                <span
-                  className="accordion-header"
-                  onClick={() => toggleSection("sales")}
-                >
-                  <span>Current Sales</span>
-                  <span className="accordion-icon">
-                    {activeSections.includes("sales") ? "−" : "+"}
+              {hasAdvertisedCoupons && (
+                <div className="accordion-item">
+                  <span
+                    className="accordion-header"
+                    onClick={() => toggleSection("sales")}
+                  >
+                    <span>Current Sales</span>
+                    <span className="accordion-icon">
+                      {activeSections.includes("sales") ? "−" : "+"}
+                    </span>
                   </span>
-                </span>
-                <div
-                  ref={salesRef}
-                  className={`accordion-content ${
-                    activeSections.includes("sales") ? "open" : ""
-                  }`}
-                  style={{
-                    maxHeight:
-                      activeSections.includes("sales") && salesRef.current
-                        ? `${salesRef.current.scrollHeight}px`
-                        : "0",
-                  }}
-                >
-                  <p>Input these coupon codes at checkout!</p>
-                  <ul>{renderAdvertisedCoupons()}</ul>
+                  <div
+                    ref={salesRef}
+                    className={`accordion-content ${
+                      activeSections.includes("sales") ? "open" : ""
+                    }`}
+                    style={{
+                      maxHeight:
+                        activeSections.includes("sales") && salesRef.current
+                          ? `${salesRef.current.scrollHeight}px`
+                          : "0",
+                    }}
+                  >
+                    <p>Input these coupon codes at checkout!</p>
+                    <ul>{renderAdvertisedCoupons()}</ul>
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Our Guarantee Section */}
               <div className="accordion-item">

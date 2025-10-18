@@ -28,7 +28,7 @@ const Shopping = ({ storeData }) => {
 
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  const fruitTrees = {
+  const fruitTrees = useMemo(() => ({
     "Apple Trees": storeData["fruit trees"]["apple"].flatMap((item) => item),
     "Pear Trees": storeData["fruit trees"]["pear"].flatMap((item) => item),
     "Peach and Nectarine Trees": storeData["fruit trees"]["peach"].flatMap(
@@ -44,7 +44,7 @@ const Shopping = ({ storeData }) => {
       (item) => item
     ),
     "Plum Trees": storeData["fruit trees"]["plum"].flatMap((item) => item),
-  };
+  }), [storeData]);
   const nutOthers = storeData["nut & other trees"].flatMap((item) => item);
   const perennialBerryBushes = storeData["perennials berries & bushes"].flatMap(
     (item) => item
@@ -154,6 +154,8 @@ const Shopping = ({ storeData }) => {
     perennialBerryBushes,
     supplies,
     rootstock,
+    createProductObject,
+    groupItemsByVariety,
   ]);
 
   // Memoize callback functions
@@ -231,9 +233,9 @@ const Shopping = ({ storeData }) => {
     createProductObject,
   ]);
 
-  const removeUnavailable = (productList) => {
-    return productList.filter((item) => item.Inventory > 0);
-  };
+  // const removeUnavailable = (productList) => {
+  //   return productList.filter((item) => item.Inventory > 0);
+  // };
   const handleAvailableChange = () => {
     setShowOnlyAvailable(!showOnlyAvailable);
   };
@@ -321,17 +323,17 @@ const Shopping = ({ storeData }) => {
               </button>
             </div>
           </div>
-          <div>
+          <div className="filter-container">
             <div
               className="available-container"
               onClick={handleAvailableChange}
             >
-              <label htmlFor="availableItems">Only Show In Stock Items</label>
               <div
                 className={`toggle-switch ${showOnlyAvailable ? "active" : ""}`}
               >
                 <div className="toggle-slider"></div>
               </div>
+              <label htmlFor="availableItems">In Stock Items Only</label>
             </div>
             <div className="sort-container">
               <select
@@ -395,7 +397,6 @@ class Product {
       form: item.Form,
       description: item.Description,
     }));
-
   }
 
   // Method to get item details for a specific size
