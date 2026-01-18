@@ -540,7 +540,7 @@ let calendar = null;
 // };
 
 async function getCalendarClient() {
-  if (!calendarClient) {
+  if (!calendarClient) {  
     // Try base64 encoded version first, then fall back to direct JSON
     let serviceAccountJson =
       process.env.GOOGLE_SERVICE_ACCOUNT_B64 ||
@@ -620,12 +620,13 @@ app.get("/test-calendar", async (req, res) => {
 // Check if a date is available (no all-day event exists)
 app.get("/check-availability", async (req, res) => {
   try {
-    const { date, startDate, endDate, calendarId } = req.query;
+    const { date, startDate, endDate, calendarId, availabilityType } =
+      req.query;
 
     // Log the calendar ID being used
     const targetCalendarId = calendarId || CALENDAR_ID;
 
-    // If startDate and endDate are provided, return all booked dates in range
+    // If startDate and endDate are provided, return availability based on type
     if (startDate && endDate) {
       try {
         const cal = await getCalendarClient();
@@ -665,8 +666,89 @@ app.get("/check-availability", async (req, res) => {
             return dates;
           });
 
-        res.json({ bookedDates });
-        return;
+        // Parse events to identify check-in, check-out, and occupied days
+        const checkInDays = [];
+        const checkOutDays = [];
+        const occupiedDays = [...bookedDates]; // All booked dates are occupied
+
+        if (events.data.items && events.data.items.length > 0) {
+          // Google Calendar events available
+          events.data.items
+            .filter((e) => e.start.date)
+            .forEach((e) => {
+              const startDate = e.start.date;
+              const endDate = e.end.date || e.start.date;
+
+              // Check-in day is always the start date
+              checkInDays.push(startDate);
+
+              // Check-out day is the end date (exclusive in Google Calendar)
+              checkOutDays.push(endDate);
+
+              console.log(
+                `Event: ${startDate} to ${endDate} (check-in: ${startDate}, check-out: ${endDate})`
+              );
+            });
+        } else {
+          // No Google Calendar events, infer from booked dates
+          // For iCal data, we need to analyze the pattern
+          // This is a simplified approach - assume each booked date is a check-in day
+          // and the next day is check-out day
+          bookedDates.forEach((date) => {
+            checkInDays.push(date);
+            // For single-day events, check-out is next day
+            const nextDay = new Date(date);
+            nextDay.setDate(nextDay.getDate() + 1);
+            checkOutDays.push(nextDay.toISOString().split("T")[0]);
+          });
+        }
+
+        console.log("Check-in days:", checkInDays);
+        console.log("Check-out days:", checkOutDays);
+        console.log("Occupied days:", occupiedDays);
+
+        // Calculate blocked dates for each state
+        // State 1 (Check-in): Block all occupied days EXCEPT check-out days
+        const checkInBlocked = occupiedDays.filter(
+          (date) => !checkOutDays.includes(date)
+        );
+
+        // State 2 (Check-out): Block all occupied days EXCEPT check-in days
+        const checkOutBlocked = occupiedDays.filter(
+          (date) => !checkInDays.includes(date)
+        );
+
+        // Debug logging
+        console.log("=== AVAILABILITY DEBUG ===");
+        console.log("Booked dates:", bookedDates);
+        console.log("Check-in days:", checkInDays);
+        console.log("Check-in blocked:", checkInBlocked);
+        console.log("Check-out blocked:", checkOutBlocked);
+
+        // Handle different availability types
+        if (availabilityType === "checkin") {
+          return res.json({
+            bookedDates,
+            checkInBlocked: checkInBlocked, // Dates blocked for check-in
+            message: "Check-in availability data",
+          });
+        }
+
+        if (availabilityType === "checkout") {
+          return res.json({
+            bookedDates,
+            checkOutBlocked: checkOutBlocked, // Dates blocked for check-out
+            message: "Check-out availability data",
+          });
+        }
+
+        // Default: return both check-in and check-out availability
+        return res.json({
+          bookedDates,
+          checkInBlocked: checkInBlocked, // Dates blocked for check-in
+          checkOutBlocked: checkOutBlocked, // Dates blocked for check-out
+          message: "Full availability data",
+        });
       } catch (calendarError) {
         console.error("Calendar API specific error:", calendarError);
         if (calendarError.code === 404) {

@@ -9,8 +9,8 @@
   border-radius: 20px;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
-  min-height: 90vh;
   padding: 2em;
+  padding-top:4em;
   background-color: var(--color-green-100);
   position: relative;
 
@@ -67,7 +67,7 @@
       }
       .__store-hero {
         flex: 1;
-        min-width: 30vw;
+        min-width: 30em;
       }
       .sale-banner {
         padding: 0em 1em 0em 1em;

@@ -14,6 +14,58 @@
   }
 }
 
+// Phase indicator styles
+.phase-indicator {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  gap: 20px;
+
+  .phase-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    background-color: #f5f5f5;
+    color: #666;
+    transition: all 0.3s ease;
+
+    &.active {
+      background-color: var(--color-green-200);
+      color: var(--color-dark);
+      font-weight: 600;
+    }
+
+    &.completed {
+      background-color: var(--color-green-100);
+      color: var(--color-dark);
+    }
+
+    .phase-number {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #ddd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    &.active .phase-number,
+    &.completed .phase-number {
+      background-color: var(--color-green-300);
+      color: white;
+    }
+
+    .phase-label {
+      font-size: 14px;
+    }
+  }
+}
+
 // Color variables for elements not using CSS custom properties
 $white: white;
 $black: black;
@@ -103,15 +155,21 @@ $today-bg: #e3f2fd;
     cursor: not-allowed;
   }
 
-  &.start-date,
-  &.end-date {
-    background-color: var(--color-green-300);
+  &.checkin-date {
+    background-color: var(--color-purple-200);
     color: $white;
     font-weight: bold;
   }
 
+  &.checkout-date {
+    background-color: var(--color-purple-200);
+    color: $white;
+    font-weight: bold;
+  }
+
+
   &.in-range {
-    background-color: var(--color-green-100);
+    background-color: var(--color-purple-100);
     color: $white;
   }
 
@@ -177,6 +235,15 @@ $today-bg: #e3f2fd;
           background-color: #ff6b6b;
         }
 
+        &.checkin-date {
+          background-color: #4a90e2;
+        }
+
+        &.checkout-date {
+          background-color: #e24a4a;
+        }
+
+        // Keep old class for backward compatibility
         &.arrival-departure {
           background-color: var(--color-green-300);
         }
@@ -216,6 +283,17 @@ $today-bg: #e3f2fd;
     &:hover:not(:disabled) {
       transform: translateY(-1px);
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  .back-button {
+    background-color: #6c757d;
+    border: 1px solid #5a6268;
+    color: white;
+
+    &:hover:not(:disabled) {
+      background-color: #5a6268;
+      border-color: #495057;
     }
   }
 

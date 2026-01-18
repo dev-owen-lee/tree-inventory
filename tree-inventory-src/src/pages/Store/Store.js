@@ -155,7 +155,7 @@ function Store() {
                   className="accordion-header"
                   onClick={() => toggleSection("pickup")}
                 >
-                  <span>Fall Pickup</span>
+                  <span>Spring 2026 Pickup</span>
                   <span className="accordion-icon">
                     {activeSections.includes("pickup") ? "−" : "+"}
                   </span>
@@ -174,8 +174,7 @@ function Store() {
                 >
                   <p>
                     The purchase of all items in this store are for pickup in
-                    November 2025. Preordering for spring pick up starts
-                    December.
+                    April 2026. Preordering for spring pick up is now live!
                   </p>
                 </div>
               </div>

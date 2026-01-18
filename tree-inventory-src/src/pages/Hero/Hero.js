@@ -100,9 +100,9 @@ function Hero() {
           <MGLogo logoPosition="middle" />
           <div className="hero-text-container">
             <p className="intro-paragraph">
-              Welcome! Our tree and perennial sales for fall pick-up are now in
-              full swing. With limited inventory, we encourage you to visit our
-              store soon to prepare for the spring 2026 season. <br />
+              Welcome! Our tree and perennial sales for spring pick-up are now
+              in full swing. With limited inventory, we encourage you to visit
+              our store soon to prepare for the spring 2026 season. <br />
               <br /> Our Earth & Aircrete Dome Home is now available for booking
               along with several other unique retreat spaces.
             </p>
