@@ -22,20 +22,37 @@ export default function BookingCalendar({
   propertyType,
   bookingBounds = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 },
 }) {
-  // const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
   const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
   const [currentDate, setCurrentDate] = useState(new Date());
   const [startDate, setStartDate] = useState(null);
   const [endDate, setEndDate] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [status, setStatus] = useState("Select your arrival date");
-  const [blockedCheckInDays, setBlockedCheckInDays] = useState([]);
-  const [blockedCheckOutDays, setBlockedCheckOutDays] = useState([]);
-  const [mode, setMode] = useState("checkIn"); // 'checkIn' | 'checkOut'
+  const [status, setStatus] = useState("Select your check-in date");
   const [isLoading, setIsLoading] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
+  // Two-phase booking state
+  const [selectionPhase, setSelectionPhase] = useState("checkin"); // 'checkin' | 'checkout'
+  const [checkInDate, setCheckInDate] = useState(null);
+  const [checkOutDate, setCheckOutDate] = useState(null);
+  const [checkInAvailability, setCheckInAvailability] = useState([]);
+  const [checkOutAvailability, setCheckOutAvailability] = useState([]);
+
+  // Helper function to get all dates in a range
+  const getDatesInRange = useCallback((start, end) => {
+    const dates = [];
+    let currentDate = new Date(start);
+
+    while (currentDate < end) {
+      dates.push(new Date(currentDate));
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    return dates;
+  }, []);
+
+  // Load booked dates for the current month
   const loadBookedDates = useCallback(async () => {
     setIsLoading(true);
     setHasError(false);
@@ -50,11 +67,9 @@ export default function BookingCalendar({
       // Fetch from both Google Calendar and iCal sources
       const promises = [];
 
-      // Google Calendar - fetch both check-in and check-out availability
+      // Google Calendar - fetch booking periods
       const googleCalendarPromise = fetch(
-        `${API_URL}/check-availability?startDate=${startDateStr}&endDate=${endDateStr}${
-          targetCalendarId ? `&calendarId=${targetCalendarId}` : ""
-        }`
+        `${API_URL}/check-availability?startDate=${startDateStr}&endDate=${endDateStr}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""}`
       )
         .then((res) => {
           if (!res.ok) {
@@ -107,13 +122,14 @@ export default function BookingCalendar({
 
       // Check if all requests failed
       const allFailed = results.every(
-        (result) => !result.bookingPeriods || result.bookingPeriods.length === 0
+        (result) => !result.bookingPeriods 
       );
       if (allFailed && results.length > 0) {
+        console.log(allFailed, results)
         throw new Error("Unable to load availability data from any source");
       }
 
-      // Combine all booked dates from all sources
+      // Combine all booked periods from all sources
       let allBookedPeriods = [];
 
       results.forEach((result) => {
@@ -122,34 +138,40 @@ export default function BookingCalendar({
         }
       });
 
-      // Build a list of all dates between (and including) startDate and endDate for every booking period
+      // Build lists of blocked dates for check-in and check-out
       const blockedCheckInDays = [];
       const blockedCheckOutDays = [];
+
       allBookedPeriods.forEach((period) => {
         const start = new Date(period.startDate);
         const end = new Date(period.endDate);
         let current = new Date(start);
 
-        // Include middle + start days
+        // For check-in: block all dates from start to end (exclusive of end date)
         while (current < end) {
           blockedCheckInDays.push(current.toISOString().split("T")[0]);
           current.setDate(current.getDate() + 1);
         }
       });
+
       allBookedPeriods.forEach((period) => {
         const start = new Date(period.startDate);
         const end = new Date(period.endDate);
         let current = new Date(end);
 
-        // Include middle + end days
+        // For check-out: block all dates from start (exclusive) to end
         while (current > start) {
           blockedCheckOutDays.push(current.toISOString().split("T")[0]);
           current.setDate(current.getDate() - 1);
         }
       });
 
-      setBlockedCheckInDays(blockedCheckInDays);
-      setBlockedCheckOutDays(blockedCheckOutDays);
+      // Remove duplicates
+      const uniqueCheckInBlocked = [...new Set(blockedCheckInDays)].sort();
+      const uniqueCheckOutBlocked = [...new Set(blockedCheckOutDays)].sort();
+
+      setCheckInAvailability(uniqueCheckInBlocked);
+      setCheckOutAvailability(uniqueCheckOutBlocked);
       setHasError(false);
       setErrorMessage("");
     } catch (error) {
@@ -157,8 +179,8 @@ export default function BookingCalendar({
       setHasError(true);
       setErrorMessage(error.message || "Failed to load availability data");
       // Set empty arrays to show all dates as available (safer than blocking everything)
-      setBlockedCheckInDays([]);
-      setBlockedCheckOutDays([]);
+      setCheckInAvailability([]);
+      setCheckOutAvailability([]);
     } finally {
       setIsLoading(false);
     }
@@ -182,13 +204,7 @@ export default function BookingCalendar({
     const today = new Date();
     const daysInFuture = Math.ceil((date - today) / (1000 * 60 * 60 * 24));
 
-    console.log("=== CHECK-IN SELECTION DEBUG ===");
-    console.log("Selected date:", dateStr);
-    console.log("Check-in blocked dates:", checkInAvailability);
-    console.log("Is date blocked?", checkInAvailability.includes(dateStr));
-
     // Check if date is within allowed future range
-    // if (daysInFuture > bookingBounds.MAX_FUTURE_DAYS) {
     if (daysInFuture > bookingBounds.MAX_FUTURE_DAYS) {
       setStatus(
         `Cannot book more than ${bookingBounds.MAX_FUTURE_DAYS} days in advance`
@@ -196,46 +212,28 @@ export default function BookingCalendar({
       return;
     }
 
-    // Phase 1: selecting check-in
-    if (mode === "checkIn" || !startDate) {
-      if (blockedCheckInDays.includes(dateStr)) return;
-      setStartDate(date);
-      setEndDate(null);
-      setMode("checkOut");
-      setStatus("Select your departure date");
+    // Check if date is available for check-in
+    if (checkInAvailability.includes(dateStr)) {
+      setStatus("This date is not available for check-in");
       return;
     }
 
-    // Phase 2: selecting check-out
-    if (mode === "checkOut" && startDate && !endDate) {
-      // Check if the selected date is after the start date
-      if (date <= startDate) {
-        setStatus("Departure date must be after arrival date");
-        return;
-      }
+    setCheckInDate(date);
+    setStartDate(date); // Keep for backward compatibility
+    setCheckOutDate(null);
+    setEndDate(null);
+    setSelectionPhase("checkout");
+    setStatus("Select your check-out date");
+  };
 
-      // Don't allow clicking on blocked check-out dates
-      if (blockedCheckOutDays.includes(dateStr)) {
-        setStatus("That day is unavailable for check-out");
-        return;
-      }
+  const handleCheckOutSelection = (date) => {
+    const dateStr = format(date, "yyyy-MM-dd");
 
-      // Check booking duration limit
-      const daysDifference = Math.ceil(
-        (date - startDate) / (1000 * 60 * 60 * 24)
-      );
-      if (daysDifference > bookingBounds.MAX_BOOKING_DURATION) {
-        setStatus(
-          `Maximum booking duration is ${bookingBounds.MAX_BOOKING_DURATION} nights`
-        );
-        return;
-      }
-
-      // Check if any dates in the range are booked
-      const dateRange = getDatesInRange(startDate, date);
-      const hasBookedDates = dateRange.some((dateInRange) =>
-        blockedCheckInDays.includes(format(dateInRange, "yyyy-MM-dd"))
-      );
+    // Check if date is available for check-out
+    if (checkOutAvailability.includes(dateStr)) {
+      setStatus("This date is not available for check-out");
+      return;
+    }
 
     // Check if check-out is after check-in
     if (date <= checkInDate) {
@@ -254,30 +252,29 @@ export default function BookingCalendar({
       return;
     }
 
-    // If both dates are selected, reset and start over
-    if (mode === "checkOut") {
-      // Treat a new click as a new check-in selection
-      if (blockedCheckInDays.includes(dateStr)) return;
-      setStartDate(date);
-      setEndDate(null);
-      setMode("checkOut");
-      setStatus("Select your departure date");
+    // Check if any dates in the range are booked
+    const dateRange = getDatesInRange(checkInDate, date);
+    const hasBookedDates = dateRange.some((dateInRange) =>
+      checkInAvailability.includes(format(dateInRange, "yyyy-MM-dd"))
+    );
+
+    if (hasBookedDates) {
+      setStatus("Selected range contains unavailable dates");
       return;
     }
-  }
 
-  // Helper function to get all dates in a range
-  // Excludes the checkout day (end date) to allow same-day turnarounds
-  const getDatesInRange = (start, end) => {
-    const dates = [];
-    let currentDate = new Date(start);
+    setCheckOutDate(date);
+    setEndDate(date); // Keep for backward compatibility
+    setStatus("Click 'Book' to continue.");
+  };
 
-    while (currentDate < end) {
-      dates.push(new Date(currentDate));
-      currentDate.setDate(currentDate.getDate() + 1);
-    }
-
-    return dates;
+  const handleBackToCheckIn = () => {
+    setSelectionPhase("checkin");
+    setCheckInDate(null);
+    setCheckOutDate(null);
+    setStartDate(null);
+    setEndDate(null);
+    setStatus("Select your check-in date");
   };
 
   // Function to open the booking modal
@@ -352,8 +349,12 @@ export default function BookingCalendar({
 
       loadBookedDates(); // Refresh booked dates
       // Reset date selection
+      setCheckInDate(null);
+      setCheckOutDate(null);
       setStartDate(null);
       setEndDate(null);
+      setSelectionPhase("checkin");
+      setStatus("Select your check-in date");
       return Promise.resolve();
     } catch (error) {
       console.error("Booking error:", error);
@@ -371,39 +372,23 @@ export default function BookingCalendar({
   const calendarEnd = endOfWeek(monthEnd);
   const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
 
-  const isBlockedForMode = (date) => {
+  const isBooked = (date) => {
     const dateStr = format(date, "yyyy-MM-dd");
-    if (mode === "checkIn" || !startDate) {
-      return blockedCheckInDays.includes(dateStr);
+    if (selectionPhase === "checkin" || !checkInDate) {
+      return checkInAvailability.includes(dateStr);
+    } else {
+      // When selecting check-out, check both check-out blocked dates and dates before check-in
+      if (date <= checkInDate) return true;
+      if (checkOutAvailability.includes(dateStr)) return true;
+
+      // Also check if any dates in the range would be blocked
+      const dateRange = getDatesInRange(checkInDate, date);
+      const hasBookedDates = dateRange.some((dateInRange) =>
+        checkInAvailability.includes(format(dateInRange, "yyyy-MM-dd"))
+      );
+      return hasBookedDates;
     }
-    // mode === 'checkOut'
-    if (!startDate) return true;
-    if (date <= startDate) return true;
-    if (blockedCheckOutDays.includes(dateStr)) return true;
-    const nights = Math.ceil((date - startDate) / (1000 * 60 * 60 * 24));
-    if (nights > bookingBounds.MAX_BOOKING_DURATION) return true;
-    // ensure no occupied nights in between
-    const dateRange = getDatesInRange(startDate, date);
-    const hasOccupied = dateRange.some((dateInRange) =>
-      blockedCheckInDays.includes(format(dateInRange, "yyyy-MM-dd"))
-    );
-    return hasOccupied;
   };
-
-  // const isSelected = (date) => {
-  //   if (!startDate) return false;
-
-  //   // Check if date is the start date
-  //   if (isSameDay(date, startDate)) return true;
-
-  //   // Check if date is the end date
-  //   if (endDate && isSameDay(date, endDate)) return true;
-
-  //   // Check if date is in the range
-  //   if (endDate && date > startDate && date < endDate) return true;
-
-  //   return false;
-  // };
 
   const isInRange = (date) => {
     if (!checkInDate || !checkOutDate) return false;
@@ -420,33 +405,28 @@ export default function BookingCalendar({
 
   return (
     <div className="booking-calendar">
-      <header>
-        <h3>Book {propertyType}</h3>
-        <p>{bookingBounds.MAX_BOOKING_DURATION} nights max</p>
-      </header>
+      <h3>Book {propertyType}</h3>
 
       {/* Phase Indicator */}
       <div className="phase-indicator">
         <div
-          className={`phase-step ${
-            selectionPhase === "checkin"
-              ? "active"
-              : checkInDate
+          className={`phase-step ${selectionPhase === "checkin"
+            ? "active"
+            : checkInDate
               ? "completed"
               : ""
-          }`}
+            }`}
         >
           <span className="phase-number">1</span>
           <span className="phase-label">Select Check-in</span>
         </div>
         <div
-          className={`phase-step ${
-            selectionPhase === "checkout"
-              ? "active"
-              : checkOutDate
+          className={`phase-step ${selectionPhase === "checkout"
+            ? "active"
+            : checkOutDate
               ? "completed"
               : ""
-          }`}
+            }`}
         >
           <span className="phase-number">2</span>
           <span className="phase-label">Select Check-out</span>
@@ -455,13 +435,9 @@ export default function BookingCalendar({
 
       {/* Calendar Header */}
       <div className="calendar-header">
-        <Button onClick={prevMonth}>
-          &lt; <span>Previous</span>
-        </Button>
+        <button onClick={prevMonth}>&lt; Previous</button>
         <h4>{format(currentDate, "MMMM yyyy")}</h4>
-        <Button onClick={nextMonth}>
-          <span>Next</span> &gt;
-        </Button>
+        <button onClick={nextMonth}>Next &gt;</button>
       </div>
 
       <div className="calendar-grid">
@@ -496,28 +472,24 @@ export default function BookingCalendar({
           !hasError &&
           days.map((day) => {
             const isCurrentMonth = isSameMonth(day, currentDate);
-            // const dateStr = format(day, "yyyy-MM-dd");
-            const isBlockedDate = isBlockedForMode(day);
-            const isStartDate = startDate && isSameDay(day, startDate);
-            const isEndDate = endDate && isSameDay(day, endDate);
+            const isBookedDate = isBooked(day);
+            const isCheckInDateSelected = isCheckInDate(day);
+            const isCheckOutDateSelected = isCheckOutDate(day);
             const isInRangeDate = isInRange(day);
             const isTodayDate = isToday(day);
 
             // Check if date is beyond the future booking limit
             const today = new Date();
-            const daysInFuture = Math.ceil(
-              (day - today) / (1000 * 60 * 60 * 24)
-            );
+            const daysInFuture = Math.ceil((day - today) / (1000 * 60 * 60 * 24));
             const isBeyondFutureLimit =
               daysInFuture > bookingBounds.MAX_FUTURE_DAYS;
 
             // Build CSS classes based on date state
             const dayClasses = [
               "calendar-day",
-              // show blocked days as booked-style for the current phase
-              isBlockedDate && "booked",
-              isStartDate && "start-date",
-              isEndDate && "end-date",
+              isBookedDate && "booked",
+              isCheckInDateSelected && "checkin-date",
+              isCheckOutDateSelected && "checkout-date",
               isInRangeDate && "in-range",
               isTodayDate && "today",
               !isCurrentMonth && "other-month",
@@ -531,8 +503,9 @@ export default function BookingCalendar({
                 key={day.toString()}
                 onClick={() => handleDateClick(day)}
                 disabled={
-                  !isCurrentMonth || isBlockedDate || isBeyondFutureLimit
-                  // || checking
+                  !isCurrentMonth ||
+                  isBookedDate ||
+                  isBeyondFutureLimit
                 }
                 className={dayClasses}
               >
@@ -545,18 +518,46 @@ export default function BookingCalendar({
       {/* Status Display */}
       {status && (
         <div
-          className={`status-display ${
-            status.includes("successfully") ? "success" : "info"
-          }`}
+          className={`status-display ${status.includes("successfully") ? "success" : "info"
+            }`}
         >
           {status}
         </div>
       )}
 
       <div className="legend">
+        {/* <div className="legend-items">
+          <div className="legend-item">
+            <div className="legend-color booked"></div>
+            <span>Unavailable</span>
+          </div>
+          <div className="legend-item">
+            <div className="legend-color checkin-date"></div>
+            <span>Check-in</span>
+          </div>
+          <div className="legend-item">
+            <div className="legend-color checkout-date"></div>
+            <span>Check-out</span>
+          </div>
+          <div className="legend-item">
+            <div className="legend-color in-range"></div>
+            <span>Selected Range</span>
+          </div>
+          <div className="legend-item">
+            <div className="legend-color today"></div>
+            <span>Today</span>
+          </div>
+        </div> */}
+
         {/* Action Buttons */}
-        {(startDate || endDate) && !isLoading && !hasError && (
+        {(checkInDate || checkOutDate) && !isLoading && !hasError && (
           <div className="action-buttons">
+            {selectionPhase === "checkout" && (
+              <Button className="back-button" onClick={handleBackToCheckIn}>
+                ← Back to Check-in
+              </Button>
+            )}
+
             <Button
               className="clear-button"
               onClick={() => {
@@ -564,8 +565,8 @@ export default function BookingCalendar({
                 setCheckOutDate(null);
                 setStartDate(null);
                 setEndDate(null);
-                setMode("checkIn");
-                setStatus("Select your arrival date");
+                setSelectionPhase("checkin");
+                setStatus("Select your check-in date");
               }}
             >
               Clear Selection

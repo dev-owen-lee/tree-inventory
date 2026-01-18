@@ -64,23 +64,19 @@ async function authorize() {
   try {
     // Check if it's base64 encoded
     if (process.env.GOOGLE_SERVICE_ACCOUNT_B64) {
-      console.log("Using base64 encoded service account");
       const jsonString = Buffer.from(serviceAccountJson, "base64").toString(
         "utf8"
       );
       serviceAccount = JSON.parse(jsonString);
     } else {
-      console.log("Using direct JSON service account");
       serviceAccount = JSON.parse(serviceAccountJson);
     }
-    console.log("Service account loaded successfully");
   } catch (error) {
     console.error("Failed to parse service account:", error.message);
     throw error;
   }
 
   // Debug: Log the service account email being used
-  console.log("Service account email:", serviceAccount.client_email);
 
   // Create JWT auth client for service account
   const auth = new google.auth.JWT(
@@ -353,11 +349,6 @@ async function updateInventory(auth, itemsPurchased, reduceInventory) {
   const storePageName = "Store";
 
   try {
-    console.log("Backend received inventory update request:", {
-      itemsPurchased,
-      reduceInventory,
-    });
-
     // Step 1: Read the current inventory
     const range = `${storePageName}!A:Z`; // Adjust the range as necessary
     const response = await sheets.spreadsheets.values.get({
@@ -428,7 +419,6 @@ async function updateInventory(auth, itemsPurchased, reduceInventory) {
       },
     });
 
-    console.log("Inventory update completed successfully");
   } catch (error) {
     console.error("Error updating inventory:", error);
   }
