@@ -8,14 +8,17 @@
   height: fit-content;
   align-items: center;
   gap: 2em;
+  width: 100%;
   justify-content: center;
   align-items: flex-end;
-  padding: 2em;
-
+  padding: 1em 0;
+  .stacked-logo {
+    gap: 2em;
+  }
   h2 {
     font-family: "Londrina";
     font-weight: 300;
-    font-size: 3rem;
+    font-size: 2.5rem;
     margin: auto;
     -webkit-text-stroke: 1px var(--color-purple-300);
     color: var(--color-purple-200);
@@ -25,7 +28,7 @@
     }
   }
   .__logo {
-    width: 8em;
+    width: 5em;
     object-fit: contain;
   }
   .stacked-logo {
@@ -54,6 +57,7 @@
     align-items: center;
     border-radius: 20px;
     width: 100%;
+    max-width: 500px;
     backdrop-filter: blur(4px);
     background-color: rgba(rgb(244, 235, 221), 0.5);
     padding: 2em;
@@ -62,15 +66,16 @@
   @media screen and (max-width: 1100px) {
     .MGLogo {
       width: 100%;
-      gap: 0;
       flex-direction: column;
       align-items: center;
       h2 {
         font-size: 3rem;
+        line-height: 1.2;
         text-align: center;
       }
       .__logo {
         width: 4em;
+        display: none;
       }
     }
     .hero-content-container {
@@ -98,10 +103,9 @@
   gap: 2em;
   .intro-paragraph {
     font-weight: 500;
-    font-weight: bold;
+    font-size: 14px;
     text-align: left;
     color: var(--color-dark);
-    max-width: 60ch;
   }
 }
 .cta-buttons {
@@ -115,7 +119,7 @@
   @media screen and (max-width: 1100px) {
     flex-direction: column;
     padding: 0;
-    padding-top:2em;
+    padding-top: 2em;
   }
 }
 // .hero-buttons-container {

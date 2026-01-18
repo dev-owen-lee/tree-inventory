@@ -47,31 +47,31 @@ export function MGLogo({ logoPosition, handleClick }) {
 }
 
 function Hero() {
-  const [divHeight, setDivHeight] = useState("80vh"); // Default height
+  // const [divHeight, setDivHeight] = useState("80vh"); // Default height
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  useEffect(() => {
-    const handleResize = () => {
-      const screenWidth = window.innerWidth;
-      if (screenWidth <= 1000) {
-        setDivHeight("50vh");
-      } else {
-        const height = 50 + 30 * ((screenWidth - 1000) / 600);
-        setDivHeight(`${Math.min(height, 80)}vh`);
-      }
-    };
+  // useEffect(() => {
+  //   const handleResize = () => {
+  //     const screenWidth = window.innerWidth;
+  //     if (screenWidth <= 1000) {
+  //       setDivHeight("50vh");
+  //     } else {
+  //       const height = 50 + 30 * ((screenWidth - 1000) / 600);
+  //       setDivHeight(`${Math.min(height, 80)}vh`);
+  //     }
+  //   };
 
-    // Set the initial height
-    handleResize();
+  //   // Set the initial height
+  //   handleResize();
 
-    // Add event listener
-    window.addEventListener("resize", handleResize);
+  //   // Add event listener
+  //   window.addEventListener("resize", handleResize);
 
-    // Cleanup function
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
+  //   // Cleanup function
+  //   return () => {
+  //     window.removeEventListener("resize", handleResize);
+  //   };
+  // }, []);
 
   const handleLinkClick = (linkName) => {
     dispatch(changeTab(linkName));
@@ -97,7 +97,7 @@ function Hero() {
       <img className="__hero" src={droveDrone} alt="hero"></img>
       <div className="hero-top">
         <div className="hero-content-container">
-          <MGLogo logoPosition="middle" />
+          <MGLogo logoPosition="stacked" />
           <div className="hero-text-container">
             <p className="intro-paragraph">
               Welcome! Our tree and perennial sales for spring pick-up are now

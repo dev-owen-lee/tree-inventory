@@ -31,12 +31,10 @@ function App() {
     status: state.storeSlice.status,
   }));
 
-  const { data, status } = useMemo(
+  const { status } = useMemo(
     () => selectedData,
     [selectedData.data, selectedData.status]
   );
-
-  const isMobile = useSelector((state) => state.appSlice.isMobile);
 
   const dispatch = useDispatch();
 
@@ -118,6 +116,8 @@ function PageWrapper({ setLoading, children }) {
   useEffect(() => {
     if (location.pathname.startsWith("/store")) {
       setLoading(false);
+      // Reset scroll to top when navigating to store page
+      window.scrollTo(0, 0);
       return;
     }
 
@@ -162,8 +162,6 @@ function PageWrapper({ setLoading, children }) {
 }
 
 function ConditionalHeader() {
-  const location = useLocation();
-
   return <Header />;
 }
 export default App;

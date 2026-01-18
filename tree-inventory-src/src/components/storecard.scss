@@ -29,7 +29,7 @@
     justify-content: space-between;
     width: 100%;
     box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
-    padding: 15px;
+    padding: 1em;
     border-radius: $borderRadius;
     border: 2px solid $blue;
     background-color: var(--color-light);
@@ -40,12 +40,12 @@
 
     // Mobile-specific card styling
     @media screen and (max-width: 768px) {
-      padding: 12px;
+      padding: 1em;
       min-height: 200px;
     }
 
     @media screen and (max-width: 480px) {
-      padding: 10px;
+      padding: 1em;
       min-height: 180px;
     }
 
@@ -102,6 +102,30 @@
         height: 100%;
         object-fit: contain;
         border-radius: $borderRadius;
+      }
+
+      .loading-indicator {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(240, 240, 240, 0.8);
+        border-radius: $borderRadius;
+      }
+
+      .loading-spinner {
+        width: 24px;
+        height: 24px;
+        border: 2px solid #e0e0e0;
+        border-top: 2px solid $blue;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
       }
     }
 

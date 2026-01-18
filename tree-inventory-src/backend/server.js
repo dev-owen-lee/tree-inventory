@@ -259,7 +259,7 @@ app.get("/booking-bounds", (req, res) => {
 // ICAL CALENDAR INTEGRATION
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-// Function to fetch events from iCal URL
+// Function to fetch events from iCal URL and return booking periods
 async function getEventsFromICal(icalUrl, startDate, endDate) {
   try {
     console.log(`Fetching iCal data from: ${icalUrl}`);
@@ -278,7 +278,7 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
 
     console.log(`Found ${vevents.length} events in iCal data`);
 
-    const events = [];
+    const bookingPeriods = [];
     const start = new Date(startDate);
     const end = new Date(endDate);
 
@@ -287,23 +287,17 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
         const event = new ICAL.Event(vevent);
         const eventStart = event.startDate.toJSDate();
         const eventEnd = event.endDate.toJSDate();
-        const summary = event.summary || "No title";
-
-        console.log(
-          `Event ${index + 1}: ${summary} (${
-            eventStart.toISOString().split("T")[0]
-          } to ${eventEnd.toISOString().split("T")[0]})`
-        );
 
         // Check if event overlaps with our date range
         if (eventStart < end && eventEnd > start) {
-          // Add all dates in the event range
-          let currentDate = new Date(eventStart);
-          while (currentDate < eventEnd) {
-            const dateStr = currentDate.toISOString().split("T")[0];
-            events.push(dateStr);
-            currentDate.setDate(currentDate.getDate() + 1);
-          }
+          // Create booking period object
+          const bookingPeriod = {
+            startDate: eventStart.toISOString().split("T")[0],
+            endDate: eventEnd.toISOString().split("T")[0],
+            source: "ical",
+          };
+
+          bookingPeriods.push(bookingPeriod);
         }
       } catch (eventError) {
         console.error(
@@ -312,21 +306,58 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
         );
       }
     });
-    // Remove duplicates and sort
-    const uniqueEvents = [...new Set(events)].sort();
-    console.log(
-      `Returning ${uniqueEvents.length} unique booked dates from iCal`
-    );
 
-    return uniqueEvents;
+    console.log(`Returning ${bookingPeriods.length} booking periods from iCal`);
+
+    return bookingPeriods;
   } catch (error) {
     console.error("Error fetching iCal data:", error);
     return [];
   }
 }
 
+// Function to get Google Calendar events as booking periods
+async function getGoogleCalendarBookingPeriods(calendarId, startDate, endDate) {
+  try {
+    const cal = await getCalendarClient();
+
+    const events = await cal.events.list({
+      calendarId: calendarId,
+      timeMin: new Date(startDate).toISOString(),
+      timeMax: new Date(
+        new Date(endDate).getTime() + 24 * 60 * 60 * 1000
+      ).toISOString(),
+      singleEvents: true,
+      orderBy: "startTime",
+      maxResults: 1000,
+    });
+
+    const bookingPeriods = events.data.items
+      .filter((e) => e.start.date) // Only all-day events
+      .map((e) => {
+        const eventStart = new Date(e.start.date);
+        const eventEnd = new Date(e.end.date || e.start.date);
+
+        return {
+          startDate: eventStart.toISOString().split("T")[0],
+          endDate: eventEnd.toISOString().split("T")[0],
+          source: "google-calendar",
+        };
+      });
+
+    console.log(
+      `Returning ${bookingPeriods.length} booking periods from Google Calendar`
+    );
+
+    return bookingPeriods;
+  } catch (error) {
+    console.error("Error fetching Google Calendar booking periods:", error);
+    return [];
+  }
+}
+
 // Test endpoint for iCal integration
-app.get("/get-ical-dates", async (req, res) => {
+app.get("/test-ical-dates", async (req, res) => {
   try {
     const { icalUrl, startDate, endDate } = req.query;
 
@@ -334,7 +365,7 @@ app.get("/get-ical-dates", async (req, res) => {
       return res.status(400).json({
         error: "icalUrl parameter is required",
         example:
-          "/get-ical-dates?icalUrl=https://calendar.google.com/calendar/ical/your-calendar-id/public/basic.ics&startDate=2024-01-01&endDate=2024-01-31",
+          "/test-ical-dates?icalUrl=https://calendar.google.com/calendar/ical/your-calendar-id/public/basic.ics&startDate=2024-01-01&endDate=2024-01-31",
       });
     }
 
@@ -350,7 +381,7 @@ app.get("/get-ical-dates", async (req, res) => {
     console.log(`Testing iCal URL: ${icalUrl}`);
     console.log(`Date range: ${defaultStartDate} to ${defaultEndDate}`);
 
-    const events = await getEventsFromICal(
+    const bookingPeriods = await getEventsFromICal(
       icalUrl,
       defaultStartDate,
       defaultEndDate
@@ -363,8 +394,8 @@ app.get("/get-ical-dates", async (req, res) => {
         startDate: defaultStartDate,
         endDate: defaultEndDate,
       },
-      bookedDates: events,
-      totalEvents: events.length,
+      bookingPeriods: bookingPeriods,
+      totalEvents: bookingPeriods.length,
       message: "iCal data fetched successfully",
     });
   } catch (err) {
@@ -403,7 +434,7 @@ app.post("/test-multiple-ical", async (req, res) => {
     console.log(`Testing ${icalUrls.length} iCal URLs`);
 
     const results = [];
-    let allBookedDates = [];
+    let allBookingPeriods = [];
 
     for (let i = 0; i < icalUrls.length; i++) {
       const icalUrl = icalUrls[i];
@@ -411,7 +442,7 @@ app.post("/test-multiple-ical", async (req, res) => {
         `\nProcessing calendar ${i + 1}/${icalUrls.length}: ${icalUrl}`
       );
 
-      const events = await getEventsFromICal(
+      const bookingPeriods = await getEventsFromICal(
         icalUrl,
         defaultStartDate,
         defaultEndDate
@@ -419,15 +450,12 @@ app.post("/test-multiple-ical", async (req, res) => {
 
       results.push({
         url: icalUrl,
-        bookedDates: events,
-        eventCount: events.length,
+        bookingPeriods: bookingPeriods,
+        eventCount: bookingPeriods.length,
       });
 
-      allBookedDates = [...allBookedDates, ...events];
+      allBookingPeriods = [...allBookingPeriods, ...bookingPeriods];
     }
-
-    // Remove duplicates
-    const uniqueBookedDates = [...new Set(allBookedDates)].sort();
 
     res.json({
       success: true,
@@ -436,8 +464,8 @@ app.post("/test-multiple-ical", async (req, res) => {
         endDate: defaultEndDate,
       },
       calendars: results,
-      combinedBookedDates: uniqueBookedDates,
-      totalUniqueEvents: uniqueBookedDates.length,
+      combinedBookingPeriods: allBookingPeriods,
+      totalUniqueEvents: allBookingPeriods.length,
       message: "Multiple iCal URLs processed successfully",
     });
   } catch (err) {
@@ -472,7 +500,7 @@ app.get("/get-ical-dates", async (req, res) => {
     console.log(`Fetching iCal dates from: ${icalUrl}`);
     console.log(`Date range: ${defaultStartDate} to ${defaultEndDate}`);
 
-    const events = await getEventsFromICal(
+    const bookingPeriods = await getEventsFromICal(
       icalUrl,
       defaultStartDate,
       defaultEndDate
@@ -485,8 +513,8 @@ app.get("/get-ical-dates", async (req, res) => {
         startDate: defaultStartDate,
         endDate: defaultEndDate,
       },
-      bookedDates: events,
-      totalEvents: events.length,
+      bookingPeriods: bookingPeriods,
+      totalEvents: bookingPeriods.length,
       message: "iCal data fetched successfully",
     });
   } catch (err) {
@@ -542,6 +570,7 @@ let calendar = null;
 async function getCalendarClient() {
   if (!calendarClient) {  
     // Try base64 encoded version first, then fall back to direct JSON
+    console.log(process.env.GOOGLE_SERVICE_ACCOUNT_B64);
     let serviceAccountJson =
       process.env.GOOGLE_SERVICE_ACCOUNT_B64 ||
       process.env.GOOGLE_SERVICE_ACCOUNT;
@@ -626,129 +655,17 @@ app.get("/check-availability", async (req, res) => {
     // Log the calendar ID being used
     const targetCalendarId = calendarId || CALENDAR_ID;
 
-    // If startDate and endDate are provided, return availability based on type
+    // If startDate and endDate are provided, return all booking periods in range
     if (startDate && endDate) {
       try {
-        const cal = await getCalendarClient();
-
-        const events = await cal.events.list({
-          calendarId: targetCalendarId,
-          timeMin: new Date(startDate).toISOString(),
-          timeMax: new Date(
-            new Date(endDate).getTime() + 24 * 60 * 60 * 1000
-          ).toISOString(),
-          singleEvents: true,
-          orderBy: "startTime",
-          maxResults: 1000,
-        });
-        const bookedDates = events.data.items
-          .filter((e) => e.start.date) // Only all-day events
-          .flatMap((e) => {
-            // For multi-day events, expand to all dates in the range
-            const startDate = new Date(e.start.date);
-            const endDate = new Date(e.end.date || e.start.date);
-            const dates = [];
-
-            // If it's a single day event (start and end are the same)
-            if (e.start.date === e.end.date) {
-              return [e.start.date];
-            }
-
-            // For multi-day events, generate all dates in the range
-            // Note: Google Calendar end dates are exclusive, so we don't include the end date
-            // This means if someone books Saturday to Sunday, only Saturday is blocked
-            let currentDate = new Date(startDate);
-            while (currentDate < endDate) {
-              dates.push(currentDate.toISOString().split("T")[0]);
-              currentDate.setDate(currentDate.getDate() + 1);
-            }
-
-            return dates;
-          });
-
-        // Parse events to identify check-in, check-out, and occupied days
-        const checkInDays = [];
-        const checkOutDays = [];
-        const occupiedDays = [...bookedDates]; // All booked dates are occupied
-
-        if (events.data.items && events.data.items.length > 0) {
-          // Google Calendar events available
-          events.data.items
-            .filter((e) => e.start.date)
-            .forEach((e) => {
-              const startDate = e.start.date;
-              const endDate = e.end.date || e.start.date;
-
-              // Check-in day is always the start date
-              checkInDays.push(startDate);
-
-              // Check-out day is the end date (exclusive in Google Calendar)
-              checkOutDays.push(endDate);
-
-              console.log(
-                `Event: ${startDate} to ${endDate} (check-in: ${startDate}, check-out: ${endDate})`
-              );
-            });
-        } else {
-          // No Google Calendar events, infer from booked dates
-          // For iCal data, we need to analyze the pattern
-          // This is a simplified approach - assume each booked date is a check-in day
-          // and the next day is check-out day
-          bookedDates.forEach((date) => {
-            checkInDays.push(date);
-            // For single-day events, check-out is next day
-            const nextDay = new Date(date);
-            nextDay.setDate(nextDay.getDate() + 1);
-            checkOutDays.push(nextDay.toISOString().split("T")[0]);
-          });
-        }
-
-        console.log("Check-in days:", checkInDays);
-        console.log("Check-out days:", checkOutDays);
-        console.log("Occupied days:", occupiedDays);
-
-        // Calculate blocked dates for each state
-        // State 1 (Check-in): Block all occupied days EXCEPT check-out days
-        const checkInBlocked = occupiedDays.filter(
-          (date) => !checkOutDays.includes(date)
+        const bookingPeriods = await getGoogleCalendarBookingPeriods(
+          targetCalendarId,
+          startDate,
+          endDate
         );
 
-        // State 2 (Check-out): Block all occupied days EXCEPT check-in days
-        const checkOutBlocked = occupiedDays.filter(
-          (date) => !checkInDays.includes(date)
-        );
-
-        // Debug logging
-        console.log("=== AVAILABILITY DEBUG ===");
-        console.log("Booked dates:", bookedDates);
-        console.log("Check-in days:", checkInDays);
-        console.log("Check-in blocked:", checkInBlocked);
-        console.log("Check-out blocked:", checkOutBlocked);
-
-        // Handle different availability types
-        if (availabilityType === "checkin") {
-          return res.json({
-            bookedDates,
-            checkInBlocked: checkInBlocked, // Dates blocked for check-in
-            message: "Check-in availability data",
-          });
-        }
-
-        if (availabilityType === "checkout") {
-          return res.json({
-            bookedDates,
-            checkOutBlocked: checkOutBlocked, // Dates blocked for check-out
-            message: "Check-out availability data",
-          });
-        }
-
-        // Default: return both check-in and check-out availability
-        return res.json({
-          bookedDates,
-          checkInBlocked: checkInBlocked, // Dates blocked for check-in
-          checkOutBlocked: checkOutBlocked, // Dates blocked for check-out
-          message: "Full availability data",
-        });
+        res.json({ bookingPeriods });
+        return;
       } catch (calendarError) {
         console.error("Calendar API specific error:", calendarError);
         if (calendarError.code === 404) {

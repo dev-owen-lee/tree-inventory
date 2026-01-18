@@ -1,6 +1,6 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+// import { Link } from "react-router-dom";
 import "./thankyou.scss";
 import snowSledImg from "../../assets/images/thankyou.png";
 import Button from "../../components/Button/Button";

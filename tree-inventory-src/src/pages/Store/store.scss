@@ -5,7 +5,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-around;
+  justify-content: center;
+  gap: 1em;
   border-radius: 20px;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -50,6 +51,7 @@
     background-color: var(--color-green-100);
     flex-direction: row;
     padding-bottom: 6em;
+
     .inline-store-hero-img {
       display: flex;
       align-items: center;
@@ -83,7 +85,7 @@
       flex-direction: column;
       gap: 1em;
       .store-subtitle {
-        font-size: 1.2rem;
+        font-size: 1rem;
         font-weight: 400;
       }
 
@@ -174,7 +176,9 @@
     }
 
     // MOBILE store-hero-container
-    @media screen and (max-width: 950px) {
+  }
+  @media screen and (max-width: 950px) {
+    .store-title-container {
       flex-direction: column;
       width: 100%;
       align-items: center;

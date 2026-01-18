@@ -7,7 +7,10 @@ import {
   useElements,
 } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { createPaymentIntent, getAdminSettings } from "../../../components/api/api";
+import {
+  createPaymentIntent,
+  getAdminSettings,
+} from "../../../components/api/api";
 import "./BookingModal.scss";
 
 // Stripe payment component
@@ -23,24 +26,13 @@ const StripePaymentForm = ({
 
   // Handle form submission for credit card payments
   useEffect(() => {
-    console.log("Stripe useEffect triggered:", {
-      onSubmit,
-      stripe: !!stripe,
-      elements: !!elements,
-      isSubmitting,
-    });
-
     if (onSubmit && stripe && elements && isSubmitting) {
-      console.log("Processing Stripe payment...");
       const handlePayment = async () => {
         try {
-          console.log("Calling stripe.confirmPayment...");
           const result = await stripe.confirmPayment({
             elements,
             redirect: "if_required",
           });
-
-          console.log("Stripe payment result:", result);
 
           if (result.error) {
             console.error("Stripe payment error:", result.error);
@@ -109,7 +101,7 @@ const BookingModal = ({
 
   // Helper function to get admin setting value by key
   const getAdminSetting = (key) => {
-    const setting = adminSettings.find(s => s.key === key);
+    const setting = adminSettings.find((s) => s.key === key);
     return setting ? setting.value : null;
   };
 
@@ -117,9 +109,14 @@ const BookingModal = ({
   const cleaningFeeAmount = parseFloat(getAdminSetting("CLEANING FEE")) || 40;
   const chargeYurtFee = getAdminSetting("CHARGE_YURT_CLEANING_FEE") === "YES";
   const chargeDomeFee = getAdminSetting("CHARGE_DOME_CLEANING_FEE") === "YES";
-  const cleaningFee = (propertyType === "Dome" && chargeDomeFee) || (propertyType === "Yurt" && chargeYurtFee) ? cleaningFeeAmount : 0;
-  const creditCardFee = payWithCreditCard ? cleaningFee * 0.03 : 0;
-  const totalAmount = cleaningFee + creditCardFee;
+  const cleaningFee =
+    (propertyType === "Dome" && chargeDomeFee) ||
+    (propertyType === "Yurt" && chargeYurtFee)
+      ? cleaningFeeAmount
+      : 0;
+  const hst = cleaningFee * 0.14; // 14% HST on cleaning fee
+  const creditCardFee = payWithCreditCard ? (cleaningFee + hst) * 0.03 : 0;
+  const totalAmount = cleaningFee + hst + creditCardFee;
 
   // Load admin settings and Stripe configuration
   useEffect(() => {
@@ -166,7 +163,6 @@ const BookingModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("Form submitted!", { payWithCreditCard, isSubmitting });
 
     if (!name.trim() || !email.trim()) {
       setError("Please fill in all fields");
@@ -179,7 +175,6 @@ const BookingModal = ({
     try {
       // If no cleaning fee required, proceed directly
       if (cleaningFee === 0) {
-        console.log(`Processing ${propertyType} booking (no payment required)`);
         await onConfirm({
           rentalName: propertyType,
           name: name.trim(),
@@ -193,7 +188,6 @@ const BookingModal = ({
       }
       // For properties with cleaning fee and e-transfer, proceed directly
       else if (!payWithCreditCard) {
-        console.log("Processing e-transfer payment");
         await onConfirm({
           rentalName: propertyType,
           name: name.trim(),
@@ -201,11 +195,10 @@ const BookingModal = ({
           rentalStart: startDate,
           rentalEnd: endDate,
           paymentMethod: "etransfer",
-          totalAmount: cleaningFee,
+          totalAmount: cleaningFee + hst,
         });
         handleSuccess();
       } else {
-        console.log("Credit card payment - waiting for Stripe to process");
         // For credit card payments, the Stripe component will handle the payment
         // and call handleStripePaymentSuccess when complete
       }
@@ -284,10 +277,12 @@ const BookingModal = ({
             <h3>{propertyType}</h3>
             <div className="selected-dates">
               <p className="arrival-date">
-                <strong>Check In:</strong> {format(startDate, "EE, MMMM d")}
+                <strong>Check In:</strong>
+                <p>After 2pm, {format(startDate, "EEEE, MMMM d")}</p>
               </p>
               <p className="departure-date">
-                <strong>Check Out:</strong> {format(endDate, "EE, MMMM d")}
+                <strong>Check Out:</strong>
+                <p>Before 11am, {format(endDate, "EEEE, MMMM d")}</p>
               </p>
               <p className="nights-count">
                 <strong>Nights:</strong>{" "}
@@ -303,12 +298,12 @@ const BookingModal = ({
                 <>
                   <h4>Payment Information</h4>
                   <strong>
-                    {getAdminSetting("DOME_PAYMENT_INFORMATION_HEADER") || 
-                     "We're offering this space for up to two nights within the next two weeks on a gift-economy basis."}
+                    {getAdminSetting("DOME_PAYMENT_INFORMATION_HEADER") ||
+                      "We're offering this space for up to two nights within the next two weeks on a gift-economy basis."}
                   </strong>
                   <p>
-                    {getAdminSetting("DOME_PAYMENT_INFORMATION_BODY") || 
-                     "That means you'll pay a $40 booking/cleaning fee, and after your stay you can give back in whatever way feels fair, reasonable, or inspiring—whether that's a monetary gift, a non-monetary gift, or a work exchange during your visit."}
+                    {getAdminSetting("DOME_PAYMENT_INFORMATION_BODY") ||
+                      "That means you'll pay a $40 booking/cleaning fee, and after your stay you can give back in whatever way feels fair, reasonable, or inspiring—whether that's a monetary gift, a non-monetary gift, or a work exchange during your visit."}
                   </p>
                   <p className="important">
                     <strong>Important:</strong> Your booking is confirmed once
@@ -321,12 +316,12 @@ const BookingModal = ({
                 <>
                   <h4>Booking Information</h4>
                   <strong>
-                    {getAdminSetting("YURT_PAYMENT_INFORMATION_HEADER") || 
-                     "We're offering this space for up to two nights within the next two weeks on a gift-economy basis."}
+                    {getAdminSetting("YURT_PAYMENT_INFORMATION_HEADER") ||
+                      "We're offering this space for up to two nights within the next two weeks on a gift-economy basis."}
                   </strong>
                   <p>
-                    {getAdminSetting("YURT_PAYMENT_INFORMATION_BODY") || 
-                     "This yurt is available free of charge. After your stay you can give back in whatever way feels fair, reasonable, or inspiring—whether that's a monetary gift, a non-monetary gift, or a work exchange during your visit."}
+                    {getAdminSetting("YURT_PAYMENT_INFORMATION_BODY") ||
+                      "This yurt is available free of charge. After your stay you can give back in whatever way feels fair, reasonable, or inspiring—whether that's a monetary gift, a non-monetary gift, or a work exchange during your visit."}
                   </p>
                   <p className="important">
                     <strong>Important:</strong> Your booking is confirmed once
@@ -374,6 +369,10 @@ const BookingModal = ({
                       <span>Cleaning Fee:</span>
                       <span>${cleaningFee.toFixed(2)}</span>
                     </div>
+                    <div className="payment-line">
+                      <span>HST (14%):</span>
+                      <span>${hst.toFixed(2)}</span>
+                    </div>
                     {payWithCreditCard && (
                       <div className="payment-line">
                         <span>Credit Card Fee (3%):</span>
@@ -417,7 +416,7 @@ const BookingModal = ({
                       </p>
                       <p>
                         Send an E-Transfer of{" "}
-                        <strong>${cleaningFee.toFixed(2)}</strong> to:
+                        <strong>${(cleaningFee + hst).toFixed(2)}</strong> to:
                       </p>
                       <p className="etransfer-email">
                         maplegrovepermaculture@gmail.com

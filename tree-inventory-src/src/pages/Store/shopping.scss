@@ -18,7 +18,7 @@
     height: 100%;
     border-radius: $borderRadius 0 0 $borderRadius;
     background-color: var(--color-dark);
-    @media screen and (max-width: 1100px) {
+    @media screen and (max-width: 1000px) {
       padding: 0;
       margin-bottom: 1em;
       width: 100%;
@@ -54,6 +54,8 @@
       border-radius: $borderRadius;
       background-color: var(--color-dark);
       color: $accent;
+      flex: 1;
+      background-color: rgba(141, 222, 133, 0.2);
       @media screen and (min-width: 950px) {
         visibility: hidden;
         position: absolute;
@@ -75,13 +77,14 @@
 
         .category-list {
           display: flex;
-          padding-top: 4em;
           flex-direction: column;
           transition: max-height 0.3s ease-in-out;
           gap: 1em;
           z-index: -1;
+          padding-top: 6em;
           @media screen and (max-width: 950px) {
             max-height: 0;
+            padding-top: 0;
             overflow: hidden;
             font-size: 18px;
           }
@@ -175,6 +178,7 @@
   .store-content {
     display: flex;
     flex-direction: column;
+    width: 100%;
     align-items: center;
     border-radius: 0 $borderRadius $borderRadius 0;
     background-color: #ccc8c0;
@@ -206,9 +210,8 @@
         justify-content: center;
         align-items: center;
         position: relative;
-        @media screen and (max-width: 950px) {
-          width: 80vw;
-        }
+        max-width: 20em;
+
         .search-input {
           background-color: var(--color-light);
           width: 100%;
@@ -234,7 +237,10 @@
       }
       //MOBILE
       @media screen and (max-width: 950px) {
-        flex-direction: column;
+        flex-wrap: wrap;
+        .search-input {
+          width: 50%;
+        }
         .sort-by {
           display: none;
         }
@@ -243,12 +249,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        flex-wrap: wrap;
-        background-color: rgba(179, 209, 159, 0.2);
         border-radius: 8px;
         padding: 0 0.5em;
         color: var(--color-light);
-        flex-direction: column;
         gap: 0.5em;
         font-weight: 600;
         cursor: pointer;
@@ -263,10 +266,11 @@
         label {
           cursor: pointer;
           user-select: none;
-          font-size: 0.9rem;
+          font-size: 0.7rem;
         }
 
         .toggle-switch {
+          align-self: center;
           position: relative;
           width: 44px;
           height: 24px;
@@ -303,9 +307,10 @@
           align-items: flex-start;
         }
       }
-      div {
-        align-items: center;
+
+      .filter-container {
         display: flex;
+        align-items: center;
         gap: 1em;
       }
       .sort-container {
@@ -332,7 +337,7 @@
       align-items: flex-start;
       justify-content: center;
       border-top-left-radius: 20px;
-      gap: 2em;
+      gap: 1em;
       max-width: 1200px;
     }
     .fruit-basket {
@@ -360,7 +365,6 @@
 
   .category-list {
     @media screen and (max-width: 950px) {
-      padding-top: 0 !important;
       position: absolute;
       bottom: 100%;
       left: 0;
@@ -372,8 +376,7 @@
       z-index: 201;
 
       &.open {
-        padding: 1em 0.5em;
-        max-height: 300px;
+        padding: 1em;
         overflow-y: auto;
       }
     }

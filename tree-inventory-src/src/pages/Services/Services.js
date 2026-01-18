@@ -22,8 +22,9 @@ const RentalContainer = ({ rental, isMobile, bookingBounds }) => {
     buttonProps,
   } = rental;
 
+  bookingBounds.MAX_FUTURE_DAYS = 100;
   return (
-    <div id={id} className={"rental-container"}>
+    <div id={id} className="rental-container">
       <Carousel images={images} fixedSize={false} />
 
       <div className="rental-details">

@@ -10,7 +10,7 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   const [scale, setScale] = React.useState(1);
   const [bottomPadding, setBottomPadding] = useState("15px");
   const [showOverlay, setShowOverlay] = useState(false);
-  const [buttonScale, setButtonScale] = useState(1);
+  // const [buttonScale, setButtonScale] = useState(1);
   const [selectedSize, setSelectedSize] = useState(0); // Index of selected size
   const isMobile = useSelector((state) => state.appSlice.isMobile);
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -49,6 +49,11 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
     return () => observer.disconnect();
   }, [productInfo.imagePath]);
 
+  // Handle image load
+  const handleImageLoad = () => {
+    setImageLoaded(true);
+  };
+
   const handleMouseEnter = () => {
     // Generate a random degree between -20 and 20
     const randomDegree = random.boolean()
@@ -84,8 +89,8 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   const handleAddToCart = (event) => {
     event.stopPropagation();
 
-    setButtonScale(0.95);
-    setTimeout(() => setButtonScale(1), 150);
+    // setButtonScale(0.95);
+    // setTimeout(() => setButtonScale(1), 150);
 
     // Get the current size directly from the selected index
     const selectedSizeData = productInfo.availableSizes
@@ -129,7 +134,9 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
         {!isMobile && (
           <>
             {!imageLoaded && (
-              <img src="./store-images/rootstock.png" alt="Loading" />
+              <div className="loading-indicator">
+                <div className="loading-spinner"></div>
+              </div>
             )}
             <img
               ref={imageRef}
@@ -137,8 +144,8 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
                 ...imageStyle,
                 display: imageLoaded ? "block" : "none",
               }}
-              src="./store-images/rootstock.png" // Initial placeholder
-              onLoad={() => setImageLoaded(true)}
+              src="./store-images/rootstock.png"
+              onLoad={handleImageLoad}
               onError={handleImageError}
               alt={productInfo.title}
             />

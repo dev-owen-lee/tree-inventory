@@ -110,21 +110,29 @@
 
   .selected-dates {
     strong {
-      color: var(--color-dark-light);
+      color: var(--color-dark);
       font-size: 1rem;
+      font-weight: 800;
     }
     .arrival-date,
     .departure-date,
     .nights-count {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2em;
       margin: 0 0 8px 0;
       color: var(--color-dark);
-      font-weight: 600;
-      font-size: 1.1rem;
+      font-weight: 400;
+      font-size: 1rem;
     }
 
     .nights-count {
+      flex-direction: row;
       margin-top: 12px;
+      text-align: center;
+      width: 100%;
       padding: 8px 12px;
+      justify-content: center;
       background-color: rgba(255, 255, 255, 0.3);
       border-radius: 6px;
       font-size: 1rem;
@@ -305,7 +313,6 @@
       justify-content: space-between;
       align-items: center;
       padding: 8px 0;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
 
       &:last-child {
         border-bottom: none;
