@@ -102,7 +102,7 @@ function Services() {
       buttonProps: {
         onClick: () =>
           handleLinkClick(
-            "https://www.airbnb.ca/rooms/1041725069586524761?locale=en&_set_bev_on_new_domain=1706701673_OTUzYTdkNDcxZTA3&source_impression_id=p3_1706701674_wGkUSFcldcHG1x8B"
+            "https://www.airbnb.ca/rooms/1041725069586524761?locale=en&_set_bev_on_new_domain=1706701673_OTUzYTdkNDcxZTA3&source_impression_id=p3_1706701674_wGkUSFcldcHG1x8B",
           ),
         text: "Learn More",
       },
@@ -122,7 +122,7 @@ function Services() {
       buttonProps: {
         onClick: () =>
           handleLinkClick(
-            "https://glampinghub.com/canada/novascotia/hantscounty/yurt-rental-weekend-getaway-in-nova-scotia-canada/"
+            "https://glampinghub.com/canada/novascotia/hantscounty/yurt-rental-weekend-getaway-in-nova-scotia-canada/",
           ),
         text: "Learn More",
       },

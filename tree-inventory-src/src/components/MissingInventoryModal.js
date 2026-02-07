@@ -10,7 +10,7 @@ function MissingInventoryModal({ items, onClose }) {
       updateCartItemQuantity({
         title: item.title,
         newQuantity: item.actualInventory,
-      })
+      }),
     );
     setPurchasedItems((prev) => ({ ...prev, [item.title]: true }));
   };

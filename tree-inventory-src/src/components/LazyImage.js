@@ -1,14 +1,14 @@
-import React, { useState, useRef, useEffect } from 'react';
-import ImageSkeleton from './ImageSkeleton';
+import React, { useState, useRef, useEffect } from "react";
+import ImageSkeleton from "./ImageSkeleton";
 
-const LazyImage = ({ 
-  src, 
-  alt, 
-  className = '', 
-  skeletonClassName = '',
+const LazyImage = ({
+  src,
+  alt,
+  className = "",
+  skeletonClassName = "",
   onLoad = () => {},
   onError = () => {},
-  ...props 
+  ...props
 }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isInView, setIsInView] = useState(false);
@@ -25,8 +25,8 @@ const LazyImage = ({
       },
       {
         threshold: 0.1,
-        rootMargin: '50px'
-      }
+        rootMargin: "50px",
+      },
     );
 
     if (imgRef.current) {
@@ -51,7 +51,7 @@ const LazyImage = ({
       {!isLoaded && !hasError && (
         <ImageSkeleton className={`about-skeleton ${skeletonClassName}`} />
       )}
-      
+
       {isInView && !hasError && (
         <img
           src={src}
@@ -59,15 +59,15 @@ const LazyImage = ({
           onLoad={handleLoad}
           onError={handleError}
           style={{
-            display: isLoaded ? 'block' : 'none',
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover'
+            display: isLoaded ? "block" : "none",
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
           }}
           {...props}
         />
       )}
-      
+
       {hasError && (
         <div className="image-error">
           <p>Failed to load image</p>

@@ -70,7 +70,7 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
         ),
       },
     ],
-    [selectedRows, tableData]
+    [selectedRows, tableData],
   );
   useEffect(() => {
     onSelectedRowsChange(selectedRows);
@@ -88,7 +88,8 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
     return itemsObject;
   }
 
-  const removeOrder = async (orderID) => {
+  const removeOrder = async (orderId) => {
+    console.log("Removing order", orderId);
     // remove order from Pending Etransfers on Google Sheets
     try {
       const response = await fetch(
@@ -96,9 +97,10 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderID: orderID }),
-        }
+          body: JSON.stringify({ orderId: orderId }),
+        },
       );
+      console.log("Response", response);
       if (response.ok) {
         //removed order successfully
       }
@@ -108,12 +110,14 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
   };
 
   const removeRow = async () => {
+    console.log("Removing row", IDtoRemove);
     if (!IDtoRemove) {
       return;
     }
     const newData = tableData.filter((row) => {
       return row["Order ID"] !== IDtoRemove;
     });
+    console.log("New data", newData);
     setTableData(newData);
 
     //Remove row from Google Sheets
@@ -121,9 +125,11 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
 
     // get order data -> how many items are purchased -> inventory adjustment
     const orderDetails = await getOrderDetails(IDtoRemove);
-    //Adjust Inventory
+    //Adjust Inventory\
+    console.log("Order details", orderDetails);
     let itemsPurchased = parseItemsFromString(orderDetails["Items Purchased"]);
     await updateInventory(itemsPurchased, false); //false signifies increase inventory
+    console.log("Inventory updated");
   };
 
   const { getTableProps, getTableBodyProps, headerGroups, rows, prepareRow } =

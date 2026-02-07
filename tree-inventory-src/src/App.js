@@ -33,7 +33,7 @@ function App() {
 
   const { status } = useMemo(
     () => selectedData,
-    [selectedData.data, selectedData.status]
+    [selectedData.data, selectedData.status],
   );
 
   const dispatch = useDispatch();

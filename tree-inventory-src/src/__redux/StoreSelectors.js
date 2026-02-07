@@ -6,5 +6,5 @@ const selectRawStoreData = (state) => state.storeSlice.googleSheetData;
 // Memoized selector for a specific part of the store data
 export const selectFruitTrees = createSelector(
   [selectRawStoreData],
-  (googleSheetData) => googleSheetData["fruit trees"] || {}
+  (googleSheetData) => googleSheetData["fruit trees"] || {},
 );

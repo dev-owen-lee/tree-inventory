@@ -1,6 +1,12 @@
 {
-    "eslint.validate": [
-  "javascript",
-  "javascriptreact"
-]
+  "eslint.validate": ["javascript", "javascriptreact"],
+  "editor.formatOnSave": false,
+  "[javascript]": {
+    "editor.defaultFormatter": "vscode.typescript-language-features",
+    "editor.formatOnSave": false
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": null,
+    "editor.formatOnSave": false
+  }
 }

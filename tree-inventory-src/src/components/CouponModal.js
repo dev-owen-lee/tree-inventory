@@ -20,7 +20,7 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(stringifiedFormData),
-        }
+        },
       );
       if (response.ok) {
         //added coupon
@@ -36,7 +36,7 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
 
   const handleRemoveCondition = (groupIndex) => {
     const updatedWhenBuying = formData.whenBuying.filter(
-      (_, index) => index !== groupIndex
+      (_, index) => index !== groupIndex,
     );
     setFormData({ ...formData, whenBuying: updatedWhenBuying });
   };
@@ -69,7 +69,7 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
           for (const subCategory in categoryData) {
             if (categoryData.hasOwnProperty(subCategory)) {
               allTrees.push(
-                ...categoryData[subCategory].flatMap((item) => item)
+                ...categoryData[subCategory].flatMap((item) => item),
               );
             }
           }

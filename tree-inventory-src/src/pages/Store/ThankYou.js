@@ -1,14 +1,14 @@
 import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-// import { Link } from "react-router-dom";
 import "./thankyou.scss";
 import snowSledImg from "../../assets/images/thankyou.png";
 import Button from "../../components/Button/Button";
+import { formatCurrency } from "../../utility/UtilityFuncs";
 const ThankYou = () => {
   const location = useLocation();
   const queryParams = new URLSearchParams(location.search);
   const payWithCreditCard = queryParams.get("payWithCreditCard") === "true";
-  const orderID = queryParams.get("orderID");
+  const orderId = queryParams.get("orderId");
   const grandTotal = queryParams.get("grandTotal");
   const navigate = useNavigate();
   if (!payWithCreditCard) {
@@ -17,7 +17,7 @@ const ThankYou = () => {
         <div className="etransfer thank-you-container">
           <header>
             <h1 className="display-font">We are saving some trees for you!</h1>
-            <h3 className="bold">Order Confirmation Number: {orderID}</h3>
+            <h3 className="bold">Order Confirmation Number: {orderId}</h3>
           </header>
           <img
             className="__thankyou-img"
@@ -28,8 +28,8 @@ const ThankYou = () => {
             <h4>Only one more step to fruit bearing bliss!</h4>
             <h3>
               To complete the order, please send an etransfer of{" "}
-              <span className="dollar-total">${grandTotal}</span> to
-              maplegrovepermaculture@gmail.com.
+              <span className="dollar-total">{formatCurrency(grandTotal)}</span>{" "}
+              to maplegrovepermaculture@gmail.com.
             </h3>
             <p>
               As soon as we can confirm payment, you can expect a confirmation
@@ -42,17 +42,17 @@ const ThankYou = () => {
               purchase, you can email us at{" "}
               <span className="bold">maplegrovepermaculture@gmail.com</span>
             </p>
-          <Button onClick={() => navigate("/store")}>Return to Shop</Button>
+            <Button onClick={() => navigate("/store")}>Return to Shop</Button>
           </div>
         </div>
-      </div>
+      </div >
     );
   } else {
     return (
       <div className="content-container">
         <div className="etransfer thank-you-container">
           <h1>Thank you for your purchase!</h1>
-          <h3 className="bold">Order Confirmation Number: {orderID}</h3>
+          <h3 className="bold">Order Confirmation Number: {orderId}</h3>
           <img
             className="__thankyou-img"
             src={snowSledImg}
@@ -72,7 +72,7 @@ const ThankYou = () => {
             If you have any questions about the process or your purchase, you
             can reach Aaron over email at maplegrovepermaculture@gmail.com
           </p>
-          <Button onClick={() => navigate("store")}>Return to Shop</Button>
+          <Button onClick={() => navigate("/store")}>Return to Shop</Button>
         </div>
       </div>
     );

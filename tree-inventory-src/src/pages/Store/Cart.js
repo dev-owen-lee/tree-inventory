@@ -94,7 +94,7 @@ const Cart = ({}) => {
       const inventory = getInventoryForVariety(
         item.title,
         storeData,
-        item.size
+        item.size,
       );
       if (item.numInCart > inventory) {
         isStockAvailable = false;
@@ -135,11 +135,11 @@ const Cart = ({}) => {
       return;
     }
     const matchedCoupon = validCoupons.find(
-      (coupon) => coupon.code === couponInput.trim()
+      (coupon) => coupon.code === couponInput.trim(),
     );
     if (matchedCoupon) {
       let cartItemTitles = cartItems.flatMap((item) =>
-        Array(item.numInCart).fill(item.title)
+        Array(item.numInCart).fill(item.title),
       );
       // check if the coupon is valid
       if (isCouponValid(cartItemTitles, matchedCoupon.whenBuying)) {
@@ -202,7 +202,7 @@ const Cart = ({}) => {
 
   const removeCoupon = (couponCode) => {
     setAppliedCoupons(
-      appliedCoupons.filter((coupon) => coupon.code !== couponCode)
+      appliedCoupons.filter((coupon) => coupon.code !== couponCode),
     );
   };
 
@@ -244,7 +244,7 @@ const Cart = ({}) => {
                         handleQuantityChange(
                           item.title,
                           item.size,
-                          e.target.value
+                          e.target.value,
                         )
                       }
                       min="0"

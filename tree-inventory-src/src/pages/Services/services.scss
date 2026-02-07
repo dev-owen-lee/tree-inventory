@@ -22,12 +22,10 @@
     flex-direction: column;
     gap: 1em;
     max-width: 550px;
-
   }
 
   @media screen and (max-width: 1000px) {
     .services-hero-right {
-
       width: 90%;
     }
 
@@ -86,7 +84,8 @@
       }
     }
 
-    h2 {}
+    h2 {
+    }
   }
 
   @media screen and (max-width: 1000px) {

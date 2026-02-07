@@ -1,6 +1,14 @@
 import emailjs from "emailjs-com";
 import { getConfirmationMessage } from "./getConfirmationMessage";
 
+const formatCurrency = (value) => {
+  return new Intl.NumberFormat("en-CA", {
+    style: "currency",
+    currency: "CAD",
+  }).format(value);
+};
+
+
 export const postFormData = async (formData) => {
   try {
     const response = await fetch(
@@ -11,7 +19,7 @@ export const postFormData = async (formData) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(formData),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -35,7 +43,7 @@ export const postPendingEtransfer = async (formData) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(formData),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -62,7 +70,7 @@ export const updateInventory = async (itemsPurchased, reduceInventory) => {
           itemsPurchased: itemsPurchased,
           reduceInventory: reduceInventory,
         }),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -78,7 +86,7 @@ export const updateInventory = async (itemsPurchased, reduceInventory) => {
 export const getAdminSettings = async () => {
   try {
     const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/admin-booking-bounds`
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/admin-booking-bounds`,
     );
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -91,7 +99,7 @@ export const getAdminSettings = async () => {
   }
 };
 
-export const getOrderDetails = async (orderID) => {
+export const getOrderDetails = async (orderId) => {
   try {
     const response = await fetch(
       `${process.env.REACT_APP_BACKEND_URL}/google-sheets/get-order-details`,
@@ -101,9 +109,9 @@ export const getOrderDetails = async (orderID) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          orderID: orderID,
+          orderId: orderId,
         }),
-      }
+      },
     );
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
@@ -122,7 +130,7 @@ export const createPaymentIntent = async (totalInCents) => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ amount: totalInCents }),
-    }
+    },
   );
   if (!response.ok) {
     console.error("HTTP Error:", response.statusText);
@@ -136,27 +144,32 @@ export const createPaymentIntent = async (totalInCents) => {
   return paymentIntentData.clientSecret;
 };
 export const sendOrderConfirmationEmail = async (
-  name,
-  emailAddress,
-  total,
-  itemsPurchased,
-  pickupLocation,
-  orderID
+  { name,
+    emailAddress,
+    costs,
+    itemsPurchased,
+    pickupLocation,
+    orderId
+  }
 ) => {
   const emailParams = {
     to_name: name,
     to_email: emailAddress,
-    order_total: total,
+    order_subtotal: costs.subtotal,
+    order_tax: costs.tax,
+    order_credit_card_fee: costs.credit || "0",
+    order_total: costs.total,
+    order_coupon_savings: costs.couponSavings || "0",
     items_purchased: itemsPurchased,
     pickup_location: pickupLocation,
-    order_id: orderID,
+    order_id: orderId,
   };
   try {
     const emailResponse = await emailjs.send(
       process.env.REACT_APP_EMAILJS_SERVICE_ID,
       process.env.REACT_APP_EMAILJS_TEMPLATE_ID,
       emailParams,
-      process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+      process.env.REACT_APP_EMAILJS_PUBLIC_KEY,
     );
     return true;
   } catch (error) {
@@ -171,7 +184,7 @@ export const sendBookingConfirmationEmail = async (
   bookingTime,
   emailAddress,
   rentalStart,
-  rentalEnd
+  rentalEnd,
 ) => {
   const options = {
     year: "numeric",
@@ -207,7 +220,7 @@ export const sendBookingConfirmationEmail = async (
       process.env.REACT_APP_EMAILJS_SERVICE_ID,
       process.env.REACT_APP_EMAILJS_BOOKING_TEMPLATE_ID,
       emailParams,
-      process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+      process.env.REACT_APP_EMAILJS_PUBLIC_KEY,
     );
     return true;
   } catch (error) {

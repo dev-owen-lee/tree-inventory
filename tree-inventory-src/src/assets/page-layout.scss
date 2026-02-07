@@ -2,11 +2,13 @@
   font-family: "Railey";
   src: url("./fonts/Railey-PersonalUse.ttf") format("truetype");
 }
+
 @font-face {
   font-family: "Londrina";
   src: url("./fonts/LondrinaSolid-Regular.ttf") format("truetype");
   letter-spacing: 1px;
 }
+
 @font-face {
   font-family: "LondrinaThin";
   src: url("./fonts/LondrinaSolid-Thin.ttf") format("truetype");
@@ -15,8 +17,10 @@
 @font-face {
   font-family: "PlusJakartaSans";
   src: url("./fonts/PlusJakartaSans.ttf") format("truetype");
-  font-weight: 1 1000; /* Define the range of available weights */
-  font-stretch: 50% 200%; /* Define the range of available widths */
+  font-weight: 1 1000;
+  /* Define the range of available weights */
+  font-stretch: 50% 200%;
+  /* Define the range of available widths */
   font-display: swap;
 }
 
@@ -34,14 +38,15 @@
   margin-top: 7em;
   margin-bottom: 2em;
   box-shadow: 0 0 15px 0 rgba(63, 63, 63, 0.781);
+  width: 90%;
+  max-width: 1310px;
+  min-height: calc(100vh - 18em);
+  border-radius: 20px;
+
   @media screen and (max-width: 950px) {
     margin-bottom: 0;
     box-shadow: none;
   }
-  width: 90%;
-  max-width: 1310px;
-  min-height: 100vh;
-  border-radius: 20px;
 }
 
 @media (max-width: 945px) {
@@ -49,8 +54,11 @@
     width: 100%;
   }
 }
+
 .button-animation {
-  transition: filter 0.3s, transform 0.3s;
+  transition:
+    filter 0.3s,
+    transform 0.3s;
   -webkit-filter: drop-shadow(1px 1px 5px #808080);
   filter: drop-shadow(1px 1px 3px #808080);
 

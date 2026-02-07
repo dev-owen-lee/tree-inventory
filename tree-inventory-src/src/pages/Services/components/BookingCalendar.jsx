@@ -69,7 +69,7 @@ export default function BookingCalendar({
 
       // Google Calendar - fetch booking periods
       const googleCalendarPromise = fetch(
-        `${API_URL}/check-availability?startDate=${startDateStr}&endDate=${endDateStr}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""}`
+        `${API_URL}/check-availability?startDate=${startDateStr}&endDate=${endDateStr}${targetCalendarId ? `&calendarId=${targetCalendarId}` : ""}`,
       )
         .then((res) => {
           if (!res.ok) {
@@ -89,11 +89,11 @@ export default function BookingCalendar({
 
       if (propertyType === "Yurt") {
         icalUrls.push(
-          "https://calendar.google.com/calendar/ical/e9m22pj2r04p6q067ptr7pbh1pomtrse%40import.calendar.google.com/public/basic.ics"
+          "https://calendar.google.com/calendar/ical/e9m22pj2r04p6q067ptr7pbh1pomtrse%40import.calendar.google.com/public/basic.ics",
         );
       } else if (propertyType === "Dome") {
         icalUrls.push(
-          "https://www.airbnb.ca/calendar/ical/1041725069586524761.ics?s=fe70e9636431233fba486b4fd80c04dd"
+          "https://www.airbnb.ca/calendar/ical/1041725069586524761.ics?s=fe70e9636431233fba486b4fd80c04dd",
         );
       }
 
@@ -101,8 +101,8 @@ export default function BookingCalendar({
       icalUrls.forEach((icalUrl) => {
         const icalPromise = fetch(
           `${API_URL}/get-ical-dates?icalUrl=${encodeURIComponent(
-            icalUrl
-          )}&startDate=${startDateStr}&endDate=${endDateStr}`
+            icalUrl,
+          )}&startDate=${startDateStr}&endDate=${endDateStr}`,
         )
           .then((res) => {
             if (!res.ok) {
@@ -121,11 +121,9 @@ export default function BookingCalendar({
       const results = await Promise.all(promises);
 
       // Check if all requests failed
-      const allFailed = results.every(
-        (result) => !result.bookingPeriods 
-      );
+      const allFailed = results.every((result) => !result.bookingPeriods);
       if (allFailed && results.length > 0) {
-        console.log(allFailed, results)
+        console.log(allFailed, results);
         throw new Error("Unable to load availability data from any source");
       }
 
@@ -207,7 +205,7 @@ export default function BookingCalendar({
     // Check if date is within allowed future range
     if (daysInFuture > bookingBounds.MAX_FUTURE_DAYS) {
       setStatus(
-        `Cannot book more than ${bookingBounds.MAX_FUTURE_DAYS} days in advance`
+        `Cannot book more than ${bookingBounds.MAX_FUTURE_DAYS} days in advance`,
       );
       return;
     }
@@ -243,11 +241,11 @@ export default function BookingCalendar({
 
     // Check booking duration limit
     const daysDifference = Math.ceil(
-      (date - checkInDate) / (1000 * 60 * 60 * 24)
+      (date - checkInDate) / (1000 * 60 * 60 * 24),
     );
     if (daysDifference > bookingBounds.MAX_BOOKING_DURATION) {
       setStatus(
-        `Maximum booking duration is ${bookingBounds.MAX_BOOKING_DURATION} nights`
+        `Maximum booking duration is ${bookingBounds.MAX_BOOKING_DURATION} nights`,
       );
       return;
     }
@@ -255,7 +253,7 @@ export default function BookingCalendar({
     // Check if any dates in the range are booked
     const dateRange = getDatesInRange(checkInDate, date);
     const hasBookedDates = dateRange.some((dateInRange) =>
-      checkInAvailability.includes(format(dateInRange, "yyyy-MM-dd"))
+      checkInAvailability.includes(format(dateInRange, "yyyy-MM-dd")),
     );
 
     if (hasBookedDates) {
@@ -295,7 +293,7 @@ export default function BookingCalendar({
             new Date(),
             bookingData.email,
             bookingData.rentalStart,
-            bookingData.rentalEnd
+            bookingData.rentalEnd,
           );
 
           if (emailSent) {
@@ -340,7 +338,7 @@ export default function BookingCalendar({
         new Date(),
         bookingData.email,
         bookingData.rentalStart || startDateStr,
-        bookingData.rentalEnd || endDateStr
+        bookingData.rentalEnd || endDateStr,
       );
 
       if (!emailSent) {
@@ -384,7 +382,7 @@ export default function BookingCalendar({
       // Also check if any dates in the range would be blocked
       const dateRange = getDatesInRange(checkInDate, date);
       const hasBookedDates = dateRange.some((dateInRange) =>
-        checkInAvailability.includes(format(dateInRange, "yyyy-MM-dd"))
+        checkInAvailability.includes(format(dateInRange, "yyyy-MM-dd")),
       );
       return hasBookedDates;
     }
@@ -410,23 +408,25 @@ export default function BookingCalendar({
       {/* Phase Indicator */}
       <div className="phase-indicator">
         <div
-          className={`phase-step ${selectionPhase === "checkin"
-            ? "active"
-            : checkInDate
-              ? "completed"
-              : ""
-            }`}
+          className={`phase-step ${
+            selectionPhase === "checkin"
+              ? "active"
+              : checkInDate
+                ? "completed"
+                : ""
+          }`}
         >
           <span className="phase-number">1</span>
           <span className="phase-label">Select Check-in</span>
         </div>
         <div
-          className={`phase-step ${selectionPhase === "checkout"
-            ? "active"
-            : checkOutDate
-              ? "completed"
-              : ""
-            }`}
+          className={`phase-step ${
+            selectionPhase === "checkout"
+              ? "active"
+              : checkOutDate
+                ? "completed"
+                : ""
+          }`}
         >
           <span className="phase-number">2</span>
           <span className="phase-label">Select Check-out</span>
@@ -480,7 +480,9 @@ export default function BookingCalendar({
 
             // Check if date is beyond the future booking limit
             const today = new Date();
-            const daysInFuture = Math.ceil((day - today) / (1000 * 60 * 60 * 24));
+            const daysInFuture = Math.ceil(
+              (day - today) / (1000 * 60 * 60 * 24),
+            );
             const isBeyondFutureLimit =
               daysInFuture > bookingBounds.MAX_FUTURE_DAYS;
 
@@ -503,9 +505,7 @@ export default function BookingCalendar({
                 key={day.toString()}
                 onClick={() => handleDateClick(day)}
                 disabled={
-                  !isCurrentMonth ||
-                  isBookedDate ||
-                  isBeyondFutureLimit
+                  !isCurrentMonth || isBookedDate || isBeyondFutureLimit
                 }
                 className={dayClasses}
               >
@@ -518,8 +518,9 @@ export default function BookingCalendar({
       {/* Status Display */}
       {status && (
         <div
-          className={`status-display ${status.includes("successfully") ? "success" : "info"
-            }`}
+          className={`status-display ${
+            status.includes("successfully") ? "success" : "info"
+          }`}
         >
           {status}
         </div>

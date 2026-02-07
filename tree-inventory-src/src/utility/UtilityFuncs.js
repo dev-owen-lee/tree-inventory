@@ -11,7 +11,7 @@ export function getInventoryForVariety(variety, storeData, size = null) {
         // Find the item in the current subcategory's items array
         const item = items.find(
           (item) =>
-            item.Variety === variety && (size === null || item.Size === size)
+            item.Variety === variety && (size === null || item.Size === size),
         );
         if (item) {
           // If the item is found, return its Inventory
@@ -23,7 +23,7 @@ export function getInventoryForVariety(variety, storeData, size = null) {
       const items = category;
       const item = items.find(
         (item) =>
-          item.Variety === variety && (size === null || item.Size === size)
+          item.Variety === variety && (size === null || item.Size === size),
       );
       if (item) {
         // If the item is found, return its Inventory

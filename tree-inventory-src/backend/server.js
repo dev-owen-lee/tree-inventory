@@ -1,3 +1,4 @@
+require("dotenv").config();
 const express = require("express");
 const process = require("process");
 const {
@@ -14,7 +15,6 @@ const app = express();
 const cors = require("cors");
 app.use(express.json());
 const port = process.env.PORT || 8080;
-const env = require("dotenv").config();
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
 const { google } = require("googleapis");
@@ -46,7 +46,7 @@ app.use(cors());
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 app.get("/about", (req, res) => {
-  res.json({ apiKey: process.env.GOOGLE_MAPS_API_KEY });
+  res.json({ apiKey: process.env.STRIPE_SECRET_KEY });
 });
 
 app.get("/google-sheets/store-data", async (req, res) => {
@@ -57,7 +57,8 @@ app.get("/google-sheets/store-data", async (req, res) => {
     res.json(data);
   } catch (error) {
     console.error(
-      "server.js: The API returned an error while fetching store data: " + error
+      "server.js: The API returned an error while fetching store data: " +
+      error,
     );
     res.status(500).send("Error retrieving data");
   }
@@ -70,7 +71,7 @@ app.get("/google-sheets/pickup-locations", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching pickup locations: " +
-        error
+      error,
     );
     res.status(500).send("Error retrieving pickup locations");
   }
@@ -78,13 +79,13 @@ app.get("/google-sheets/pickup-locations", async (req, res) => {
 
 app.post("/google-sheets/get-order-details", async (req, res) => {
   try {
-    const orderID = req.body.orderID;
-    if (!orderID) {
+    const orderId = req.body.orderId;
+    if (!orderId) {
       return res.status(400).send("OrderID is required");
     }
 
     const auth = await authorize();
-    const orderDetails = await getOrderDetails(auth, orderID);
+    const orderDetails = await getOrderDetails(auth, orderId);
 
     if (orderDetails) {
       res.json(orderDetails);
@@ -92,6 +93,7 @@ app.post("/google-sheets/get-order-details", async (req, res) => {
       res.status(404).send("Order not found");
     }
   } catch (error) {
+    console.log(process.env.GOOGLE_SERVICE_ACCOUNT_B64);
     console.error("Error:", error);
     res.status(500).send("Internal Server Error");
   }
@@ -105,7 +107,7 @@ app.get("/google-sheets/pending-etransfers", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching pending etransfers: " +
-        error
+      error,
     );
     res.status(500).send("Error retrieving pending etransfers");
   }
@@ -119,7 +121,7 @@ app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching admin booking bounds: " +
-        error
+      error,
     );
     res.status(500).send("Error retrieving admin booking bounds");
   }
@@ -133,7 +135,7 @@ app.get("/google-sheets/valid-coupons", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching valid coupons: " +
-        error
+      error,
     );
     res.status(500).send("Error retrieving valid coupons");
   }
@@ -145,7 +147,7 @@ app.post("/google-sheets/add-coupon", async (req, res) => {
     await appendData(auth, "Coupons", Object.values(req.body));
   } catch (error) {
     console.error(
-      "server.js: The API returned an error when adding a coupon: " + error
+      "server.js: The API returned an error when adding a coupon: " + error,
     );
     res.status(500).send("Error retrieving pickup locations");
   }
@@ -159,7 +161,7 @@ app.post("/google-sheets/confirm-orders", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when confirming etransfer orders: " +
-        error
+      error,
     );
   }
 });
@@ -167,11 +169,11 @@ app.post("/google-sheets/confirm-orders", async (req, res) => {
 app.post("/google-sheets/remove-order", async (req, res) => {
   try {
     const auth = await authorize();
-    await removeOrder(auth, "Pending-E-Transfers", req.body.orderID);
+    await removeOrder(auth, "Pending-E-Transfers", req.body.orderId);
     res.status(200).json({ message: "Order Removed Successfully." });
   } catch (error) {
     console.error(
-      "server.js: The API returned an error when removing an order: " + error
+      "server.js: The API returned an error when removing an order: " + error,
     );
   }
 });
@@ -184,7 +186,7 @@ app.post("/google-sheets/add-report", async (req, res) => {
     res.json(reportData);
   } catch (error) {
     console.error(
-      "server.js: The API returned an error when adding a report: " + error
+      "server.js: The API returned an error when adding a report: " + error,
     );
     res.status(500).send("Error retrieving report data");
   }
@@ -217,7 +219,7 @@ app.post("/google-sheets/add-pending-etransfer", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when adding a pending E-transfer: " +
-        error
+      error,
     );
     res.status(500).send("Error retrieving report data");
   }
@@ -302,7 +304,7 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
       } catch (eventError) {
         console.error(
           `Error processing event ${index + 1}:`,
-          eventError.message
+          eventError.message,
         );
       }
     });
@@ -325,7 +327,7 @@ async function getGoogleCalendarBookingPeriods(calendarId, startDate, endDate) {
       calendarId: calendarId,
       timeMin: new Date(startDate).toISOString(),
       timeMax: new Date(
-        new Date(endDate).getTime() + 24 * 60 * 60 * 1000
+        new Date(endDate).getTime() + 24 * 60 * 60 * 1000,
       ).toISOString(),
       singleEvents: true,
       orderBy: "startTime",
@@ -346,7 +348,7 @@ async function getGoogleCalendarBookingPeriods(calendarId, startDate, endDate) {
       });
 
     console.log(
-      `Returning ${bookingPeriods.length} booking periods from Google Calendar`
+      `Returning ${bookingPeriods.length} booking periods from Google Calendar`,
     );
 
     return bookingPeriods;
@@ -384,7 +386,7 @@ app.get("/test-ical-dates", async (req, res) => {
     const bookingPeriods = await getEventsFromICal(
       icalUrl,
       defaultStartDate,
-      defaultEndDate
+      defaultEndDate,
     );
 
     res.json({
@@ -439,13 +441,13 @@ app.post("/test-multiple-ical", async (req, res) => {
     for (let i = 0; i < icalUrls.length; i++) {
       const icalUrl = icalUrls[i];
       console.log(
-        `\nProcessing calendar ${i + 1}/${icalUrls.length}: ${icalUrl}`
+        `\nProcessing calendar ${i + 1}/${icalUrls.length}: ${icalUrl}`,
       );
 
       const bookingPeriods = await getEventsFromICal(
         icalUrl,
         defaultStartDate,
-        defaultEndDate
+        defaultEndDate,
       );
 
       results.push({
@@ -503,7 +505,7 @@ app.get("/get-ical-dates", async (req, res) => {
     const bookingPeriods = await getEventsFromICal(
       icalUrl,
       defaultStartDate,
-      defaultEndDate
+      defaultEndDate,
     );
 
     res.json({
@@ -568,7 +570,7 @@ let calendar = null;
 // };
 
 async function getCalendarClient() {
-  if (!calendarClient) {  
+  if (!calendarClient) {
     // Try base64 encoded version first, then fall back to direct JSON
     console.log(process.env.GOOGLE_SERVICE_ACCOUNT_B64);
     let serviceAccountJson =
@@ -576,7 +578,7 @@ async function getCalendarClient() {
       process.env.GOOGLE_SERVICE_ACCOUNT;
     if (!serviceAccountJson) {
       throw new Error(
-        "GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set. Please set it with your service account JSON."
+        "GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set. Please set it with your service account JSON.",
       );
     }
 
@@ -586,7 +588,7 @@ async function getCalendarClient() {
       if (process.env.GOOGLE_SERVICE_ACCOUNT_B64) {
         console.log("Using base64 encoded service account for calendar");
         const jsonString = Buffer.from(serviceAccountJson, "base64").toString(
-          "utf8"
+          "utf8",
         );
         serviceAccount = JSON.parse(jsonString);
       } else {
@@ -603,7 +605,7 @@ async function getCalendarClient() {
       serviceAccount.client_email,
       null,
       serviceAccount.private_key,
-      ["https://www.googleapis.com/auth/calendar"]
+      ["https://www.googleapis.com/auth/calendar"],
     );
 
     calendarClient = auth;
@@ -661,7 +663,7 @@ app.get("/check-availability", async (req, res) => {
         const bookingPeriods = await getGoogleCalendarBookingPeriods(
           targetCalendarId,
           startDate,
-          endDate
+          endDate,
         );
 
         res.json({ bookingPeriods });
@@ -689,7 +691,7 @@ app.get("/check-availability", async (req, res) => {
         calendarId: targetCalendarId,
         timeMin: new Date(date).toISOString(),
         timeMax: new Date(
-          new Date(date).getTime() + 24 * 60 * 60 * 1000
+          new Date(date).getTime() + 24 * 60 * 60 * 1000,
         ).toISOString(),
         singleEvents: true,
         orderBy: "startTime",
@@ -731,7 +733,7 @@ app.post("/book", async (req, res) => {
       const startDate = new Date(date);
       const bookingEndDate = new Date(endDate);
       const daysDifference = Math.ceil(
-        (bookingEndDate - startDate) / (1000 * 60 * 60 * 24)
+        (bookingEndDate - startDate) / (1000 * 60 * 60 * 24),
       );
 
       if (daysDifference > BOOKING_BOUNDS.MAX_BOOKING_DURATION) {
@@ -746,7 +748,7 @@ app.post("/book", async (req, res) => {
     const today = new Date();
     const bookingDate = new Date(date);
     const daysInFuture = Math.ceil(
-      (bookingDate - today) / (1000 * 60 * 60 * 24)
+      (bookingDate - today) / (1000 * 60 * 60 * 24),
     );
 
     if (daysInFuture > BOOKING_BOUNDS.MAX_FUTURE_DAYS) {
@@ -768,7 +770,7 @@ app.post("/book", async (req, res) => {
         calendarId: calendarId || CALENDAR_ID,
         timeMin: startDate.toISOString(),
         timeMax: new Date(
-          bookingEndDate.getTime() + 24 * 60 * 60 * 1000
+          bookingEndDate.getTime() + 24 * 60 * 60 * 1000,
         ).toISOString(),
         singleEvents: true,
         orderBy: "startTime",
@@ -819,7 +821,7 @@ app.post("/book", async (req, res) => {
         calendarId: calendarId || CALENDAR_ID,
         timeMin: new Date(date).toISOString(),
         timeMax: new Date(
-          new Date(date).getTime() + 24 * 60 * 60 * 1000
+          new Date(date).getTime() + 24 * 60 * 60 * 1000,
         ).toISOString(),
         singleEvents: true,
         orderBy: "startTime",

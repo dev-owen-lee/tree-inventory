@@ -39,7 +39,7 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
           }
         });
       },
-      { rootMargin: "50px" }
+      { rootMargin: "50px" },
     );
 
     if (imageRef.current) {

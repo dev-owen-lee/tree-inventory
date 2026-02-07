@@ -6,7 +6,6 @@
   flex-direction: column;
   margin-top: 1em;
 
-  
   .file-upload-label {
     justify-content: center;
     display: flex;
@@ -17,7 +16,7 @@
     border-radius: 0.3em;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     margin-bottom: 1em;
-    
+
     img {
       width: 3em;
       height: 3em;
@@ -35,11 +34,11 @@
     border-radius: $borderRadius;
     align-items: center;
     padding: 0.5em;
-    border:2px solid #ffffff00;
-      transition:border 0.2s ease;
-      &:hover{
-        border:2px solid #3333333a;
-      }
+    border: 2px solid #ffffff00;
+    transition: border 0.2s ease;
+    &:hover {
+      border: 2px solid #3333333a;
+    }
 
     img {
       height: 5em;
@@ -54,6 +53,5 @@
     border-radius: 0.3em;
     cursor: pointer;
     background-color: $accent;
-    
   }
 }

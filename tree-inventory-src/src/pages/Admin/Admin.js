@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import Coupon from "../../components/classes/Coupon";
 import CouponModal from "../../components/CouponModal";
 import { sendOrderConfirmationEmail } from "../../components/api/api";
+import { formatCurrency } from "../../utility/UtilityFuncs";
 import Button from "../../components/Button/Button";
 
 const Admin = () => {
@@ -13,10 +14,15 @@ const Admin = () => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [isConfirmModalVisible, setConfirmModalVisible] = useState(false);
   const [isCouponModalVisible, setCouponModalVisible] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmFeedback, setConfirmFeedback] = useState(null); // { type: 'success' | 'error', message: string }
   let coupon = new Coupon("", "");
   const [couponFormData, setCouponFormData] = useState(coupon);
   const showConfirmModal = () => setConfirmModalVisible(true);
-  const hideConfirmModal = () => setConfirmModalVisible(false);
+  const hideConfirmModal = () => {
+    setConfirmModalVisible(false);
+    setConfirmFeedback(null);
+  };
   const showCouponModal = () => setCouponModalVisible(true);
   const hideCouponModal = () => setCouponModalVisible(false);
 
@@ -28,7 +34,7 @@ const Admin = () => {
     const fetchEtransfers = async () => {
       try {
         const response = await fetch(
-          `${process.env.REACT_APP_BACKEND_URL}/google-sheets/pending-etransfers`
+          `${process.env.REACT_APP_BACKEND_URL}/google-sheets/pending-etransfers`,
         );
         const data = await response.json();
         setPendingEtransers(data);
@@ -41,6 +47,9 @@ const Admin = () => {
   }, []);
 
   const confirmOrders = async () => {
+    setIsConfirming(true);
+    setConfirmFeedback(null);
+    
     // remove order from Pending Etransfers on Google Sheets
     try {
       const response = await fetch(
@@ -49,19 +58,56 @@ const Admin = () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(selectedRows),
-        }
+        },
       );
+      
       if (response.ok) {
-        selectedRows.forEach((order) => {
-          sendOrderConfirmationEmail(
-            order["Name"],
-            order["Email"],
-            order["Total Order $"],
-            order["Items Purchased"],
-            order["Pickup Location"],
-            order["Order ID"]
+        const emailResults = [];
+        const emailPromises = selectedRows.map(async (order) => {
+          // Parse the total from the order (remove currency formatting if present)
+          const totalString = order["Total Order $"] || order["Total"] || "0";
+          const total = parseFloat(totalString.toString().replace(/[^0-9.-]/g, "")) || 0;
+
+          // For e-transfer orders, we need to construct the costs object
+          // Since we don't have the breakdown stored, we'll work backwards from total
+          // Total = subtotalAfterCoupons + tax (14%)
+          // So: total = subtotalAfterCoupons * 1.14
+          // Therefore: subtotalAfterCoupons = total / 1.14
+          const subtotalAfterCoupons = total / 1.14;
+          const tax = total - subtotalAfterCoupons;
+
+          // Construct costs object - credit is always 0 for e-transfer orders
+          const costs = {
+            subtotal: formatCurrency(subtotalAfterCoupons),
+            tax: formatCurrency(tax),
+            credit: formatCurrency(0), // E-transfer orders don't have credit card fee
+            total: formatCurrency(total),
+            couponSavings: formatCurrency(0) // We don't have this data stored, defaulting to 0
+          };
+
+          const emailResult = await sendOrderConfirmationEmail(
+            {
+              name: order["Name"],
+              emailAddress: order["Email"],
+              costs: costs,
+              itemsPurchased: order["Items Purchased"],
+              pickupLocation: order["Pickup Location"],
+              orderId: order["Order ID"]
+            }
           );
+          
+          return {
+            orderId: order["Order ID"],
+            email: order["Email"],
+            name: order["Name"],
+            success: emailResult
+          };
         });
+
+        const results = await Promise.all(emailPromises);
+        const successful = results.filter(r => r.success).length;
+        const failed = results.filter(r => !r.success).length;
+
         // Remove confirmed orders from local state
         setPendingEtransers((prevData) =>
           prevData.filter(
@@ -69,15 +115,45 @@ const Admin = () => {
               !selectedRows.some(
                 (selectedOrder) =>
                   selectedOrder.Email === order.Email &&
-                  selectedOrder["Total Order $"] === order["Total Order $"]
-              )
-          )
+                  selectedOrder["Total Order $"] === order["Total Order $"],
+              ),
+          ),
         );
         setSelectedRows([]); // Reset selected rows
-        hideConfirmModal();
+        
+        setIsConfirming(false);
+        
+        // Set feedback message
+        if (failed === 0) {
+          setConfirmFeedback({
+            type: 'success',
+            message: `Successfully confirmed ${successful} order${successful !== 1 ? 's' : ''} and sent confirmation emails!`
+          });
+        } else {
+          setConfirmFeedback({
+            type: 'error',
+            message: `Confirmed ${successful} order${successful !== 1 ? 's' : ''}, but failed to send ${failed} email${failed !== 1 ? 's' : ''}. Check console for details.`
+          });
+        }
+
+        // Auto-hide modal after showing feedback
+        setTimeout(() => {
+          hideConfirmModal();
+        }, 3000);
+      } else {
+        setIsConfirming(false);
+        setConfirmFeedback({
+          type: 'error',
+          message: 'Failed to confirm orders. Please try again.'
+        });
       }
     } catch (error) {
       console.error("Error confirming orders:", error);
+      setIsConfirming(false);
+      setConfirmFeedback({
+        type: 'error',
+        message: `Error confirming orders: ${error.message || 'Unknown error'}`
+      });
     }
   };
 
@@ -106,6 +182,8 @@ const Admin = () => {
                 title="Confirm Orders"
                 message="Are you sure you want to confirm these orders?"
                 actionButton="Confirm"
+                isConfirming={isConfirming}
+                feedback={confirmFeedback}
               />
               <TransferTable
                 key={pendingEtransfers.length}
@@ -179,6 +257,8 @@ export const Modal = ({
   title,
   message,
   actionButton,
+  isConfirming = false,
+  feedback = null,
 }) => {
   if (!show) {
     return null;
@@ -192,13 +272,39 @@ export const Modal = ({
         </div>
         <div className="confirm-modal-body">
           <p>{message}</p>
+          {feedback && (
+            <div className={`confirm-feedback ${feedback.type}`}>
+              {feedback.type === 'success' && (
+                <span className="feedback-icon">✓</span>
+              )}
+              {feedback.type === 'error' && (
+                <span className="feedback-icon">✗</span>
+              )}
+              <p>{feedback.message}</p>
+            </div>
+          )}
         </div>
         <div className="confirm-modal-footer">
-          <button onClick={onClose} className="btn btn-secondary">
+          <button 
+            onClick={onClose} 
+            className="btn btn-secondary"
+            disabled={isConfirming}
+          >
             Cancel
           </button>
-          <button onClick={onConfirm} className="btn btn-primary">
-            {actionButton}
+          <button 
+            onClick={onConfirm} 
+            className={`btn btn-primary ${isConfirming ? 'confirming' : ''}`}
+            disabled={isConfirming}
+          >
+            {isConfirming ? (
+              <div className="button-loading-content">
+                <div className="button-spinner"></div>
+                <span>Confirming...</span>
+              </div>
+            ) : (
+              actionButton
+            )}
           </button>
         </div>
       </div>

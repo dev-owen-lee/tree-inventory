@@ -1,23 +1,27 @@
-import React, { useState, useEffect } from "react";
-import "./checkoutForm.scss"; // Make sure to create a Form.css file for the CSS
 import {
   PaymentElement,
-  useStripe,
   useElements,
+  useStripe,
 } from "@stripe/react-stripe-js";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { clearCart } from "../../__redux/slices/StoreSlice";
 import {
   postFormData,
   postPendingEtransfer,
   sendOrderConfirmationEmail,
-  updateInventory,
+  updateInventory
 } from "../../components/api/api";
-import { clearCart } from "../../__redux/slices/StoreSlice";
-import { formatCurrency } from "../../utility/UtilityFuncs";
 import Button from "../../components/Button/Button";
+import { formatCurrency } from "../../utility/UtilityFuncs";
+import {
+  validatePaymentCalculations,
+  validateStripeAmount,
+} from "../../utility/validatePayment";
+import "./checkoutForm.scss";
 
-function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
+function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderComplete }) {
   const [formData, setFormData] = useState({
     date: "",
     name: "",
@@ -26,11 +30,13 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
     total: "",
     pickupLocation: "",
     itemsPurchased: "",
-    orderID: "",
+    orderId: "",
     paidWith: "",
   });
   const [payWithCreditCard, setPayWithCreditCard] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentElementReady, setPaymentElementReady] = useState(false);
+  const [paymentError, setPaymentError] = useState(null);
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
   const appliedCoupon = useSelector((state) => state.storeSlice.appliedCoupon);
@@ -39,34 +45,102 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
   const elements = useElements();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    if (!payWithCreditCard) {
+      setPaymentElementReady(false);
+      setPaymentError(null);
+    }
+  }, [payWithCreditCard]);
+
+  useEffect(() => {
+    if (payWithCreditCard && !stripe && !elements) {
+      const timeout = setTimeout(() => {
+        setPaymentError(true);
+      }, 5000);
+      return () => clearTimeout(timeout);
+    }
+  }, [payWithCreditCard, stripe, elements]);
+
+  useEffect(() => {
+    if (payWithCreditCard && stripe && elements && !paymentElementReady) {
+      const timeout = setTimeout(() => {
+        if (!paymentElementReady) {
+          setPaymentError(true);
+        }
+      }, 10000);
+      return () => clearTimeout(timeout);
+    }
+  }, [payWithCreditCard, stripe, elements, paymentElementReady]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setPaymentError(null);
+
     if (!stripe || !elements) {
-      // Stripe.js has not yet loaded.
-      // Make sure to disable form submission until Stripe.js has loaded.
+      setPaymentError(true);
       return;
     }
+
+    if (payWithCreditCard && !paymentElementReady) {
+      setPaymentError(true);
+      return;
+    }
+
+    // Validate calculations before proceeding
+    const totals = getTotals();
+    console.log('validating totals', totals);
+    const validation = validatePaymentCalculations(
+      totals,
+      cartItems,
+      appliedCoupons,
+      payWithCreditCard
+    );
+    console.log('validation', validation);
+    if (!validation.isValid) {
+      console.error("Payment validation failed:", validation.errors);
+      setPaymentError(true);
+      alert(
+        "There was an error calculating your order total. Please refresh the page and try again."
+      );
+      return;
+    }
+
+    if (validation.warnings.length > 0) {
+      console.warn("Payment validation warnings:", validation.warnings);
+    }
+
     setSubmitting(true);
+
+    // Calculate e-transfer total (subtotal - coupons + tax, no credit card fee)
+    const etransferTotal = totals.subtotal - totals.couponSavings + totals.tax;
+    const finalTotal = payWithCreditCard ? totals.total : etransferTotal;
+
     const updatedFormData = {
       ...formData,
       date: new Date().toLocaleDateString("en-CA"),
-      total: formatCurrency(
-        payWithCreditCard
-          ? getTotals().total
-          : getTotals().subtotal - getTotals().couponSavings + getTotals().tax
-      ),
-
+      total: formatCurrency(finalTotal),
       itemsPurchased: cartItems
-        .map((item) => `${item.title} (${item.numInCart})`)
+        .map(
+          (item) =>
+            `${item.size ? `${item.size} - ` : ""}${item.title} (${item.numInCart})`,
+        )
         .join("\n"),
-      orderID: Math.floor(Math.random() * 9000000000) + 1000000000, // Random 10 digit number
+      orderId: Math.floor(Math.random() * 9000000000) + 1000000000, // Random 10 digit number
       paidWith: payWithCreditCard ? "Credit" : "Debit",
     };
 
     try {
       if (payWithCreditCard) {
+        const paymentElement = elements.getElement("payment");
+        if (!paymentElement) {
+          throw new Error("PaymentElement not found");
+        }
+
         const result = await stripe.confirmPayment({
           elements,
+          confirmParams: {
+            return_url: window.location.origin + "/thank-you",
+          },
           redirect: "if_required",
         });
 
@@ -78,23 +152,53 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
           result.paymentIntent &&
           result.paymentIntent.status === "succeeded"
         ) {
-          // Send confirmation email only for credit card transactions
-          const response = await sendOrderConfirmationEmail(
-            formData.name,
-            formData.email,
-            payWithCreditCard
-              ? formatCurrency(getTotals().total)
-              : formatCurrency(
-                  getTotals().subtotal -
-                    getTotals().couponSavings +
-                    getTotals().tax
-                ),
-            cartItems
-              .map((item) => `${item.title} (${item.numInCart})`)
-              .join("\n"),
-            formData.pickupLocation,
-            formData.orderID
+          // Validate Stripe amount matches calculated amount
+          const stripeAmount = result.paymentIntent.amount;
+          const stripeValidation = validateStripeAmount(
+            stripeAmount,
+            totals.total
           );
+
+          if (!stripeValidation.isValid) {
+            console.error(
+              "Stripe amount validation failed:",
+              stripeValidation.errors
+            );
+            // Log but don't block - payment already succeeded
+            // This is a safety check for monitoring
+          }
+
+          // Send confirmation email only for credit card transactions
+          const itemsPurchased = cartItems.map(
+            (item) =>
+              `${item.size ? `${item.size} - ` : ""} ${item.title}(${item.numInCart})`,
+          );
+          console.log("Sending confirmation email for this order:", updatedFormData);
+
+          // Ensure credit card fee is 0 for e-transfer, use correct total
+          const emailCosts = {
+            subtotal: formatCurrency(totals.subtotal),
+            total: formatCurrency(finalTotal), // Use finalTotal which excludes credit fee for e-transfer
+            couponSavings: formatCurrency(totals.couponSavings),
+            tax: formatCurrency(totals.tax),
+            credit: formatCurrency(payWithCreditCard ? totals.credit : 0) // 0 for e-transfer
+          };
+
+          const response = await sendOrderConfirmationEmail(
+            {
+              name: formData.name,
+              emailAddress: formData.email,
+              costs: emailCosts,
+              itemsPurchased: itemsPurchased.join("\n"),
+              pickupLocation: formData.pickupLocation,
+              orderId: updatedFormData.orderId
+            }
+          );
+          if (response) {
+            console.log('Email sent successfully');
+          } else {
+            console.error('Failed to send email');
+          }
         } else {
           throw new Error("Payment not successful");
         }
@@ -106,22 +210,35 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
 
       // common operations between etransfer and credit card (post form data, clear cart, update inventory, navigate to thankyou)
       await postFormData(updatedFormData);
-      dispatch(clearCart());
 
+      //* @owen comment this out to avoid updating inventory
       updateInventory(transformCartObject(cartItems), true);
 
-      const grandTotal = payWithCreditCard
-        ? getTotals().total
-        : getTotals().subtotal - getTotals().couponSavings + getTotals().tax;
+      // Use the validated total - use finalTotal which was already calculated correctly
+      const grandTotal = finalTotal;
 
+      // Notify parent component that order is complete (prevents redirect)
+      if (onOrderComplete) {
+        onOrderComplete();
+      }
+
+      // Navigate BEFORE clearing cart to prevent Checkout.js useEffect from redirecting
+      console.log('navigating to thank you', `/store/thank-you?payWithCreditCard=${payWithCreditCard}&orderId=${updatedFormData.orderId}&grandTotal=${grandTotal}`);
       navigate(
-        `/thank-you?payWithCreditCard=${payWithCreditCard}&orderID=${updatedFormData.orderID}&grandTotal=${grandTotal}`
+        `/thank-you?payWithCreditCard=${payWithCreditCard}&orderId=${updatedFormData.orderId}&grandTotal=${grandTotal}`,
       );
       window.scrollTo(0, 0);
+
+      // Clear cart after navigation with a small delay to ensure navigation completes
+      setTimeout(() => {
+        dispatch(clearCart());
+      }, 100);
 
       setSubmitting(false);
     } catch (error) {
       console.error("Error during form submission:", error);
+      setPaymentError(true);
+      setSubmitting(false);
     }
   };
 
@@ -142,8 +259,11 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const togglePaymentMethod = () => {
+  const togglePaymentMethod = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
     setPayWithCreditCard(!payWithCreditCard);
+    setPaymentError(null);
   };
 
   return (
@@ -256,10 +376,10 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
                 {payWithCreditCard
                   ? formatCurrency(getTotals().total)
                   : formatCurrency(
-                      getTotals().subtotal -
-                        getTotals().couponSavings +
-                        getTotals().tax
-                    )}
+                    getTotals().subtotal -
+                    getTotals().couponSavings +
+                    getTotals().tax,
+                  )}
               </h2>
             </span>
           </div>
@@ -270,7 +390,46 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
         <Button type="button" variant="secondary" onClick={togglePaymentMethod}>
           {payWithCreditCard ? "Pay with E-Transfer" : "Pay With Credit Card"}
         </Button>
-        {payWithCreditCard && <PaymentElement required />}
+        {payWithCreditCard && paymentError && (
+          <div className="payment-error-message">
+            <p>
+              <strong>
+                We're experiencing technical difficulties with our credit card
+                payment system.
+              </strong>
+            </p>
+            <p>Please complete your order using one of these alternatives:</p>
+            <ul>
+              <li>
+                <strong>Pay by E-Transfer:</strong> Click "Pay with E-Transfer"
+                above to complete your order
+              </li>
+              <li>
+                <strong>Contact us:</strong> Email us at{" "}
+                <a href="mailto:maplegrovepermaculture@gmail.com">
+                  maplegrovepermaculture@gmail.com
+                </a>{" "}
+                and we'll help you complete your order
+              </li>
+            </ul>
+            <p>
+              We apologize for the inconvenience and appreciate your patience!
+            </p>
+          </div>
+        )}
+        {payWithCreditCard && !paymentError && (
+          <PaymentElement
+            onReady={() => {
+              setPaymentElementReady(true);
+              setPaymentError(null);
+            }}
+            onError={(error) => {
+              console.error("PaymentElement error:", error);
+              setPaymentError(true);
+            }}
+            required
+          />
+        )}
         {!payWithCreditCard && (
           <div className="etransfer-payment-container">
             <p>
@@ -281,8 +440,8 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
                 <span className="dollar-total">
                   {formatCurrency(
                     getTotals().subtotal -
-                      getTotals().couponSavings +
-                      getTotals().tax
+                    getTotals().couponSavings +
+                    getTotals().tax,
                   )}
                   $
                 </span>{" "}
@@ -297,17 +456,31 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons }) {
             <br />
           </div>
         )}
-        <Button
-          type="submit"
-          className="submit-button button-animation"
-          disabled={submitting}
-        >
-          {payWithCreditCard ? (
-            <p>Complete Order</p>
-          ) : (
-            <p>Pay with E-Transfer</p>
-          )}
-        </Button>
+        {!paymentError &&
+          <Button
+            type="submit"
+            className={`submit-button button-animation ${submitting ? 'submitting' : ''}`}
+            disabled={submitting || (payWithCreditCard && !paymentElementReady)}
+          >
+            {submitting ? (
+              <div className="button-loading-content">
+                <div className="button-spinner"></div>
+                <p>
+                  {payWithCreditCard
+                    ? "Processing Payment..."
+                    : "Submitting Order..."}
+                </p>
+              </div>
+            ) : (
+              payWithCreditCard ? (
+                <p>Complete Order</p>
+              ) : (
+                <p>Pay with E-Transfer</p>
+              )
+            )}
+          </Button>
+        }
+
       </div>
     </form>
   );

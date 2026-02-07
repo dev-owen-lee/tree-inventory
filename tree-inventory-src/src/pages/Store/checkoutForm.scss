@@ -9,6 +9,7 @@
   max-width: 50vw;
   height: 100%;
   align-items: center;
+
   @media screen and (max-width: 850px) {
     max-width: 100%;
   }
@@ -22,6 +23,7 @@
     padding: 2em;
     flex-direction: column;
     width: 100%;
+
     h2 {
       padding-left: 0.5em;
       font-family: var(--display-font);
@@ -29,14 +31,17 @@
       font-weight: 300;
       letter-spacing: 2px;
     }
+
     .form-group {
       display: flex;
       justify-content: center;
       flex-direction: column;
       width: 100%;
+
       label {
         padding-left: 1em;
       }
+
       input {
         border-radius: $borderRadius;
         border: 1px solid $text;
@@ -45,6 +50,7 @@
         margin: 0.5em;
       }
     }
+
     @media screen and (max-width: 750px) {
       gap: 1em;
       flex-direction: column;
@@ -61,14 +67,35 @@
     padding: 1em 2em;
     display: flex;
     flex-direction: column;
-    gap: 1em;
+    gap: 8px;
+
     .location-item {
       display: flex;
       gap: 1em;
-      padding: 1em;
+      padding: 8px;
       border-radius: $borderRadius;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: 2em;
       border: 1px solid var(--color-green-100);
       $box-shadow: 3px 3px 5px 0px rgba(233, 233, 233, 0.3);
+
+
+      // Style for the checkbox input in pickup locations
+      input[type="radio"] {
+        accent-color: var(--color-green-200); // for modern browsers
+        width: 1.2em;
+        height: 1.2em;
+        margin-right: 0.7em;
+        border-radius: 4px;
+        border: 2px solid var(--color-green-200);
+        background: var(--color-light);
+        box-shadow: 0 1px 3px rgba(60, 60, 60, 0.07);
+        cursor: pointer;
+        transition: box-shadow 0.2s, border-color 0.2s;
+        vertical-align: middle;
+
+      }
 
       .location {
         font-size: 1rem;
@@ -77,6 +104,7 @@
       }
     }
   }
+
   .order-summary-container {
     display: flex;
     flex-direction: column;
@@ -88,34 +116,42 @@
     border-radius: $borderRadius;
     background-color: var(--color-dark);
     color: var(--color-light);
+
     .order-summary-title-container {
       h2 {
         font-weight: 300;
       }
+
       p {
         color: var(--color-purple-100);
       }
+
       border-bottom: 2px solid var(--color-green-200);
     }
+
     .order-financial-info {
       padding-top: 1em;
       gap: 1em;
       display: flex;
       flex-direction: column;
-      & > div {
+
+      &>div {
         display: flex;
         justify-content: space-between;
       }
+
       .total {
         border-top: 2px solid var(--color-green-200);
         display: flex;
         justify-content: space-between;
+
         :last-child {
           color: var(--color-purple-100);
         }
       }
     }
   }
+
   .payment-section {
     display: flex;
     flex-direction: column;
@@ -137,21 +173,123 @@
       justify-content: center;
       width: 80%;
     }
+
     .secondary {
       background-color: var(--color-purple-100);
       color: var(--color-purple-300);
     }
+
     p {
       color: var(--color-dark-light);
     }
+
     .bold {
       font-weight: bold;
       color: var(--color-dark);
     }
+
     .dollar-total {
       color: var(--color-purple-200);
       font-weight: 800;
       font-size: 1.2rem;
+    }
+
+    .payment-error-message {
+      background-color: #fff3cd;
+      border: 2px solid #ffc107;
+      border-radius: $borderRadius;
+      padding: 1.5em;
+      margin: 1em 0;
+      width: 100%;
+      max-width: 600px;
+
+      p {
+        margin: 0.75em 0;
+        color: var(--color-dark);
+        line-height: 1.6;
+
+        &:first-child {
+          margin-top: 0;
+        }
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+
+      strong {
+        color: #856404;
+        font-size: 1.1em;
+      }
+
+      ul {
+        margin: 1em 0;
+        padding-left: 1.5em;
+
+        li {
+          margin: 0.5em 0;
+          color: var(--color-dark);
+          line-height: 1.6;
+        }
+      }
+
+      a {
+        color: var(--color-purple-200);
+        text-decoration: underline;
+        font-weight: 600;
+
+        &:hover {
+          color: var(--color-purple-300);
+        }
+      }
+    }
+
+    .submit-button {
+      position: relative;
+
+      &.submitting {
+        cursor: not-allowed;
+        opacity: 0.8;
+        background-color: var(--color-green-200);
+      }
+
+      .button-loading-content {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+
+        .button-spinner {
+          width: 20px;
+          height: 20px;
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          border-top: 2px solid white;
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+
+        p {
+          margin: 0;
+        }
+      }
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+  }
+
+  @media (max-width: 570px) {
+    gap: 0;
+
+    &>div {
+      border-radius: 0 !important;
+      border-bottom:0;
     }
   }
 }

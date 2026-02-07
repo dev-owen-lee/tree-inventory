@@ -8,7 +8,7 @@ const Carousel = ({ images, fixedSize, bigCarousel = false }) => {
   useEffect(() => {
     const timer = setTimeout(() => {
       setCurrentSlide((prevSlide) =>
-        prevSlide === images.length - 1 ? 0 : prevSlide + 1
+        prevSlide === images.length - 1 ? 0 : prevSlide + 1,
       );
     }, 5000); // Change slide every 3 seconds
 
@@ -28,7 +28,7 @@ const Carousel = ({ images, fixedSize, bigCarousel = false }) => {
     // Check if it's a clear swipe to the right
     if (touchStart - touchEnd < -50) {
       setCurrentSlide(
-        currentSlide === 0 ? images.length - 1 : currentSlide - 1
+        currentSlide === 0 ? images.length - 1 : currentSlide - 1,
       );
     }
   };

@@ -18,7 +18,7 @@ const Shopping = ({ storeData }) => {
   const [showOnlyAvailable, setShowOnlyAvailable] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const numItemsInCart = useSelector(
-    (state) => state.storeSlice.numItemsInCart
+    (state) => state.storeSlice.numItemsInCart,
   );
   const isMobile = useSelector((state) => state.appSlice.isMobile);
 
@@ -28,26 +28,29 @@ const Shopping = ({ storeData }) => {
 
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-  const fruitTrees = useMemo(() => ({
-    "Apple Trees": storeData["fruit trees"]["apple"].flatMap((item) => item),
-    "Pear Trees": storeData["fruit trees"]["pear"].flatMap((item) => item),
-    "Peach and Nectarine Trees": storeData["fruit trees"]["peach"].flatMap(
-      (item) => item
-    ),
-    "Sour Cherry Trees": storeData["fruit trees"]["sour cherry"].flatMap(
-      (item) => item
-    ),
-    "Sweet Cherry Trees": storeData["fruit trees"]["sweet cherry"].flatMap(
-      (item) => item
-    ),
-    "Apricot Trees": storeData["fruit trees"]["apricot"].flatMap(
-      (item) => item
-    ),
-    "Plum Trees": storeData["fruit trees"]["plum"].flatMap((item) => item),
-  }), [storeData]);
+  const fruitTrees = useMemo(
+    () => ({
+      "Apple Trees": storeData["fruit trees"]["apple"].flatMap((item) => item),
+      "Pear Trees": storeData["fruit trees"]["pear"].flatMap((item) => item),
+      "Peach and Nectarine Trees": storeData["fruit trees"]["peach"].flatMap(
+        (item) => item,
+      ),
+      "Sour Cherry Trees": storeData["fruit trees"]["sour cherry"].flatMap(
+        (item) => item,
+      ),
+      "Sweet Cherry Trees": storeData["fruit trees"]["sweet cherry"].flatMap(
+        (item) => item,
+      ),
+      "Apricot Trees": storeData["fruit trees"]["apricot"].flatMap(
+        (item) => item,
+      ),
+      "Plum Trees": storeData["fruit trees"]["plum"].flatMap((item) => item),
+    }),
+    [storeData],
+  );
   const nutOthers = storeData["nut & other trees"].flatMap((item) => item);
   const perennialBerryBushes = storeData["perennials berries & bushes"].flatMap(
-    (item) => item
+    (item) => item,
   );
   const rootstock = storeData["rootstock"].flatMap((item) => item);
   const supplies = storeData["supplies"].flatMap((item) => item);
@@ -92,20 +95,38 @@ const Shopping = ({ storeData }) => {
 
   // Helper function to create product objects with multiple sizes
   const createProductObject = useCallback((variety, items) => {
-    const imagePath = `./store-images/${variety
+    let imagePath = `./store-images/${variety
       .toLowerCase()
       .replace(/\s+/g, "-")
       .replace(/[^a-z0-9-]/g, "")}.png`;
 
+    //!All haskaps have same image
+    if (variety.toLowerCase().includes("haskap")) {
+      imagePath = `./store-images/haskap.png`;
+    }
+
+    if (
+      variety.toLowerCase().includes("wild") &&
+      variety.toLowerCase().includes("buckthorn")
+    ) {
+      imagePath = `./store-images/lord-sea-buckthorn.png`;
+    }
+    if (
+      variety.toLowerCase().includes("english") &&
+      variety.toLowerCase().includes("walnut")
+    ) {
+      imagePath = `./store-images/english-walnut.png`;
+    }
+
     // Sort items by price to show cheapest first (create copy to avoid mutation)
     const sortedItems = [...items].sort(
-      (a, b) => parseFloat(a.Price) - parseFloat(b.Price)
+      (a, b) => parseFloat(a.Price) - parseFloat(b.Price),
     );
 
     return new Product(
       variety,
       sortedItems, // Pass array of items instead of single item
-      imagePath
+      imagePath,
     );
   }, []);
 
@@ -115,21 +136,21 @@ const Shopping = ({ storeData }) => {
       storeTab === "Everything"
         ? allTrees
         : storeTab === "Nut and Other Tree Seedlings"
-        ? nutOthers
-        : storeTab === "Perennials, Berries and Bushes"
-        ? perennialBerryBushes
-        : storeTab === "Supplies"
-        ? supplies
-        : storeTab === "Rootstock"
-        ? rootstock
-        : allTrees;
+          ? nutOthers
+          : storeTab === "Perennials, Berries and Bushes"
+            ? perennialBerryBushes
+            : storeTab === "Supplies"
+              ? supplies
+              : storeTab === "Rootstock"
+                ? rootstock
+                : allTrees;
 
     if (searchTerm) {
       productList = productList.filter(
         (item) =>
           item.Variety.toLowerCase().includes(searchTerm.toLowerCase()) ||
           (item.description &&
-            item.description.toLowerCase().includes(searchTerm.toLowerCase()))
+            item.description.toLowerCase().includes(searchTerm.toLowerCase())),
       );
     }
 
@@ -201,7 +222,7 @@ const Shopping = ({ storeData }) => {
         const products = Object.entries(groupedItems).map(
           ([variety, items]) => {
             return createProductObject(variety, items);
-          }
+          },
         );
 
         return (
@@ -367,7 +388,7 @@ class Product {
   constructor(
     title,
     items, // Array of items with different sizes
-    imagePath = null
+    imagePath = null,
   ) {
     this.title = title;
     this.imagePath = imagePath;

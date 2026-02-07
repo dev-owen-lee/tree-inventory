@@ -39,10 +39,12 @@ For each client calendar:
 ## What Changed in the Code
 
 ### Frontend Changes Made:
+
 - `Services.js`: Updated to pass specific calendar IDs for Dome and Yurt
 - `BookingCalendar.jsx`: Updated to reload when calendar ID changes
 
 ### Backend Changes:
+
 - **None needed!** Your existing code already supports different calendar IDs
 
 ## Example .env File
@@ -57,11 +59,13 @@ REACT_APP_BACKEND_URL=http://localhost:8080
 ## Troubleshooting
 
 ### "Calendar not found" Error
+
 - Verify the calendar ID is correct
 - Ensure the client shared the calendar with `maple-grove-test@maplegrove-407411.iam.gserviceaccount.com`
 - Check that the service account has "Make changes to events" permission
 
 ### Bookings Not Appearing
+
 - Check the calendar ID in your .env file
 - Verify the client can see the calendar
 - Test with the `/api/test-calendar` endpoint to see available calendars
@@ -71,6 +75,7 @@ REACT_APP_BACKEND_URL=http://localhost:8080
 To add more properties with their own calendars:
 
 1. **Add calendar ID to .env**:
+
    ```env
    REACT_APP_CABIN_CALENDAR_ID=cabin-calendar@group.calendar.google.com
    ```

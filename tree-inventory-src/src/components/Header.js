@@ -96,10 +96,7 @@ const Header = forwardRef((props, ref) => {
       </header>
       {/* Mobile backdrop overlay */}
       {isSidebarOpen && (
-        <div 
-          className="mobile-backdrop" 
-          onClick={toggleSidebar}
-        />
+        <div className="mobile-backdrop" onClick={toggleSidebar} />
       )}
     </>
   );

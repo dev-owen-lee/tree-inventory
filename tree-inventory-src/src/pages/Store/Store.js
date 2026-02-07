@@ -1,13 +1,14 @@
-import { useState, useEffect, useRef } from "react";
-import "./store.scss";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-import { Routes, Route, Outlet } from "react-router-dom";
+import { Outlet, Route, Routes } from "react-router-dom";
 import storeHero from "../../assets/images/store-hero.png";
-import Cart from "./Cart";
-import Shopping from "./Shopping";
-import Checkout from "./Checkout";
-import ThankYou from "./ThankYou";
+import CloseButton from "../../components/CloseButton";
 import Loader from "../../components/Loader";
+import Cart from "./Cart";
+import Checkout from "./Checkout";
+import Shopping from "./Shopping";
+import "./store.scss";
+import ThankYou from "./ThankYou";
 
 function Store() {
   const isMobile = useSelector((state) => state.appSlice.isMobile);
@@ -16,6 +17,18 @@ function Store() {
   const pickupRef = useRef(null);
   const [activeSections, setActiveSections] = useState([]);
   const [heroImageLoading, setHeroImageLoading] = useState(true);
+  const [showPickupLocations, setShowPickupLocations] = useState(false);
+
+  // Prevent background scrolling when mobile modal is open
+  useEffect(() => {
+    if (isMobile && showPickupLocations) {
+      const originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = originalOverflow;
+      };
+    }
+  }, [isMobile, showPickupLocations]);
 
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -23,17 +36,24 @@ function Store() {
   const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
   const storeData = useSelector((state) => state.storeSlice.googleSheetData);
   const status = useSelector((state) => state.storeSlice.status);
+  const pickupLocations = useSelector((state) => state.storeSlice.pickupLocations || []);
 
   const hasAdvertisedCoupons = validCoupons.some(
-    (coupon) => coupon.isAdvertised === "TRUE"
+    (coupon) => coupon.isAdvertised === "TRUE",
   );
+
 
   //Open sales section if there are advertised coupons
   useEffect(() => {
-    if (hasAdvertisedCoupons && !activeSections.includes("sales")) {
-      setActiveSections((prev) => [...prev, "sales"]);
+    if (hasAdvertisedCoupons) {
+      setActiveSections((prev) => {
+        if (!prev.includes("sales")) {
+          return [...prev, "sales"];
+        }
+        return prev;
+      });
     }
-  }, [hasAdvertisedCoupons, activeSections]);
+  }, [hasAdvertisedCoupons]);
 
   useEffect(() => {
     const img = new Image();
@@ -82,16 +102,54 @@ function Store() {
             <p className="store-subtitle">
               We are thrilled to assist you in planting trees and perennials
               that will nourish you and your loved ones, contributing to the
-              food resiliency of our community!
+              food resiliency of our communities!
+              <br />
+              <br /> We offer a wide selection of locally grown nut trees and
+              berry bushes from Nova Scotia, along with fruit trees sourced from
+              Ontario. Order now for May pickup!
             </p>
             {isMobile && (
-              <div className="inline-store-hero-img">
-                <img
-                  className="__store-hero"
-                  src={storeHero}
-                  alt="Store main"
-                />
-              </div>
+              <>
+                <div className="inline-store-hero-img">
+                  <img
+                    className="__store-hero"
+                    src={storeHero}
+                    alt="Store main"
+                  />
+                </div>
+                <div className="pickup-locations-button-container mobile">
+                  <button
+                    className="pickup-locations-button"
+                    onClick={() => setShowPickupLocations(!showPickupLocations)}
+                  >
+                    Pickup Locations
+                  </button>
+                </div>
+                {showPickupLocations && (
+                  <div className="pickup-locations-modal-overlay" onClick={() => setShowPickupLocations(false)}>
+                    <div className="pickup-locations-modal" onClick={(e) => e.stopPropagation()}>
+                      <div className="pickup-locations-modal-header">
+                        <h3>Pickup Locations</h3>
+                        <button
+                          className="close-button"
+                          onClick={() => setShowPickupLocations(false)}
+                          aria-label="Close modal"
+                        >
+                          <CloseButton size={24} />
+                        </button>
+                      </div>
+                      <div className="pickup-locations-list">
+                        {pickupLocations.map((location, index) => (
+                          <div key={index} className="pickup-location-item">
+                            <span className="location-name">{location.LOCATION}</span>
+                            <span className="location-details">{location.DATE} - {location.TIME}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
             <div className="accordion">
               {hasAdvertisedCoupons && (
@@ -107,9 +165,8 @@ function Store() {
                   </span>
                   <div
                     ref={salesRef}
-                    className={`accordion-content ${
-                      activeSections.includes("sales") ? "open" : ""
-                    }`}
+                    className={`accordion-content ${activeSections.includes("sales") ? "open" : ""
+                      }`}
                     style={{
                       maxHeight:
                         activeSections.includes("sales") && salesRef.current
@@ -136,13 +193,12 @@ function Store() {
                 </span>
                 <div
                   ref={guaranteeRef}
-                  className={`accordion-content ${
-                    activeSections.includes("guarantee") ? "open" : ""
-                  }`}
+                  className={`accordion-content ${activeSections.includes("guarantee") ? "open" : ""
+                    }`}
                   style={{
                     maxHeight:
                       activeSections.includes("guarantee") &&
-                      guaranteeRef.current
+                        guaranteeRef.current
                         ? `${guaranteeRef.current.scrollHeight}px`
                         : "0",
                   }}
@@ -168,9 +224,8 @@ function Store() {
                 </span>
                 <div
                   ref={pickupRef}
-                  className={`accordion-content ${
-                    activeSections.includes("pickup") ? "open" : ""
-                  }`}
+                  className={`accordion-content ${activeSections.includes("pickup") ? "open" : ""
+                    }`}
                   style={{
                     maxHeight:
                       activeSections.includes("pickup") && pickupRef.current
@@ -180,7 +235,7 @@ function Store() {
                 >
                   <p>
                     The purchase of all items in this store are for pickup in
-                    April 2026. Preordering for spring pick up is now live!
+                    May 2026. Preordering for spring pick up is now live!
                   </p>
                 </div>
               </div>
@@ -191,7 +246,30 @@ function Store() {
             <div className="store-hero-right">
               <img className="__store-hero" src={storeHero} alt="Store main" />
               <div className="sale-banner">
-                <h2>Pre Order Sale</h2>
+                <h2>Pre-Order Sale</h2>
+              </div>
+              <div className="pickup-locations-button-container">
+                <button
+                  className="pickup-locations-button"
+                  onClick={() => setShowPickupLocations(!showPickupLocations)}
+                >
+                  Pickup Locations
+                </button>
+                {showPickupLocations && (
+                  <div
+                    className="pickup-locations-popover"
+                    onMouseEnter={() => setShowPickupLocations(true)}
+                  >
+                    <h3>Pickup Locations</h3>
+                    <div className="pickup-locations-list">
+                      {pickupLocations.map((location, index) => (
+                        <div key={index} className="pickup-location-item">
+                          <span className="location-name">{location.LOCATION}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

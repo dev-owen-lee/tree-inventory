@@ -4,34 +4,34 @@ export const fetchStoreData = createAsyncThunk(
   "storeData/fetchStoreData",
   async () => {
     const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/store-data`
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/store-data`,
     );
     if (!response.ok) {
       throw new Error("Network response was not ok");
     }
     const data = await response.json();
     return data;
-  }
+  },
 );
 export const fetchPickupLocations = createAsyncThunk(
   "storeData/fetchPickupLocations",
   async () => {
     const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/pickup-locations`
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/pickup-locations`,
     );
     if (!response.ok) {
       throw new Error("Network response was not ok");
     }
     const data = await response.json();
     return data;
-  }
+  },
 );
 
 export const fetchValidCoupons = createAsyncThunk(
   "storeData/fetchValidCoupons",
   async () => {
     const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/valid-coupons`
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/valid-coupons`,
     );
     if (!response.ok) {
       throw new Error("Network response was not ok");
@@ -48,7 +48,7 @@ export const fetchValidCoupons = createAsyncThunk(
       });
     });
     return coupons;
-  }
+  },
 );
 
 export const storeSlice = createSlice({
@@ -71,7 +71,7 @@ export const storeSlice = createSlice({
       const existingItem = state.cartContents.find(
         (item) =>
           item.title === action.payload.title &&
-          item.size === action.payload.size
+          item.size === action.payload.size,
       );
       if (existingItem) {
         // increment
@@ -88,14 +88,14 @@ export const storeSlice = createSlice({
     removeFromCart: (state, action) => {
       const originalLength = state.cartContents.reduce(
         (sum, product) => sum + product.numInCart,
-        0
+        0,
       );
 
       // Handle both old format (string) and new format (object with title and size)
       if (typeof action.payload === "string") {
         // Legacy support - remove all items with this title
         state.cartContents = state.cartContents.filter(
-          (product) => product.title !== action.payload
+          (product) => product.title !== action.payload,
         );
       } else {
         // New format - remove specific title and size combination
@@ -104,26 +104,27 @@ export const storeSlice = createSlice({
             !(
               product.title === action.payload.title &&
               product.size === action.payload.size
-            )
+            ),
         );
       }
 
       const newLength = state.cartContents.reduce(
         (sum, product) => sum + product.numInCart,
-        0
+        0,
       );
 
       let numItemsRemoved = originalLength - newLength;
       state.numItemsInCart -= numItemsRemoved;
     },
     clearCart: (state, action) => {
+      console.log('clearing cart');
       state.cartContents = [];
       state.numItemsInCart = 0;
     },
     updateCartItemQuantity: (state, action) => {
       const { title, size, newQuantity } = action.payload;
       const product = state.cartContents.find(
-        (product) => product.title === title && product.size === size
+        (product) => product.title === title && product.size === size,
       );
       if (product) {
         let oldQuantity = product.numInCart;

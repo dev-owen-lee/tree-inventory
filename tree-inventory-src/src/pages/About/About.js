@@ -25,16 +25,16 @@ function About() {
           Story
         </div>
         <div className="grid-item big-img">
-          <LazyImage 
-            src={about_2} 
-            alt="about" 
+          <LazyImage
+            src={about_2}
+            alt="about"
             skeletonClassName="image-skeleton"
           />
         </div>
         <div className="grid-item small-img">
-          <LazyImage 
-            src={about_1} 
-            alt="about" 
+          <LazyImage
+            src={about_1}
+            alt="about"
             skeletonClassName="image-skeleton"
           />
         </div>
@@ -83,9 +83,9 @@ function About() {
           <div>
             <h2>Come Visit!</h2>
             {isMobile && (
-              <LazyImage 
-                src={mgHero} 
-                alt="welcoming photo of property" 
+              <LazyImage
+                src={mgHero}
+                alt="welcoming photo of property"
                 skeletonClassName="image-skeleton"
               />
             )}
@@ -100,9 +100,9 @@ function About() {
             </p>
           </div>
           {!isMobile && (
-            <LazyImage 
-              src={mgHero} 
-              alt="welcoming photo of property" 
+            <LazyImage
+              src={mgHero}
+              alt="welcoming photo of property"
               skeletonClassName="image-skeleton"
             />
           )}

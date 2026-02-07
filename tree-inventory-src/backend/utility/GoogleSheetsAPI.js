@@ -56,7 +56,7 @@ async function authorize() {
     process.env.GOOGLE_SERVICE_ACCOUNT;
   if (!serviceAccountJson) {
     throw new Error(
-      "GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set"
+      "GOOGLE_SERVICE_ACCOUNT or GOOGLE_SERVICE_ACCOUNT_B64 environment variable is not set",
     );
   }
 
@@ -65,7 +65,7 @@ async function authorize() {
     // Check if it's base64 encoded
     if (process.env.GOOGLE_SERVICE_ACCOUNT_B64) {
       const jsonString = Buffer.from(serviceAccountJson, "base64").toString(
-        "utf8"
+        "utf8",
       );
       serviceAccount = JSON.parse(jsonString);
     } else {
@@ -83,7 +83,7 @@ async function authorize() {
     serviceAccount.client_email,
     null,
     serviceAccount.private_key,
-    SCOPES
+    SCOPES,
   );
   // Authorize the client
   await auth.authorize();
@@ -175,12 +175,12 @@ async function readDataFromSheet(auth, pageName) {
   }
 }
 
-async function getOrderDetails(auth, orderID) {
+async function getOrderDetails(auth, orderId) {
   const pageName = "Order-Reports";
   const data = await readDataFromSheet(auth, pageName);
 
   // Filter for the row with the given OrderID
-  const orderDetails = data.find((row) => row["Order ID"] === orderID);
+  const orderDetails = data.find((row) => row["Order ID"] === orderId);
   return orderDetails || null; // Return the row, or null if not found
 }
 
@@ -198,7 +198,7 @@ async function confirmOrders(auth, pageName, ordersToRemove) {
 
     // Find the sheetId of the given pageName
     const sheet = spreadsheet.data.sheets.find(
-      (s) => s.properties.title === pageName
+      (s) => s.properties.title === pageName,
     );
     if (!sheet) {
       throw new Error(`Sheet "${pageName}" not found`);
@@ -252,7 +252,7 @@ async function confirmOrders(auth, pageName, ordersToRemove) {
 
 // Triggered by: Remove button in pending etransfer table > Admin
 // Function very similar to confirm orders but only removes one row at a time and will re-adjust inventory to stop saving items for buyer
-async function removeOrder(auth, pageName, orderID) {
+async function removeOrder(auth, pageName, orderId) {
   const sheets = google.sheets({ version: "v4", auth });
   const spreadsheetId = "1IZ6oZOa7XAHnQV0ZNSGX9aujS6ugAwc_rUjcGESuYmM";
 
@@ -276,7 +276,7 @@ async function removeOrder(auth, pageName, orderID) {
       ).data.values || [];
 
     // Find the index of the row to remove
-    const rowIndex = existingData.findIndex((row) => row[7] === orderID);
+    const rowIndex = existingData.findIndex((row) => row[7] === orderId);
     if (rowIndex === -1) {
       return; //orders not found
     }
@@ -360,13 +360,13 @@ async function updateInventory(auth, itemsPurchased, reduceInventory) {
     // Find column indices dynamically
     const headers = inventoryData[0];
     const varietyIndex = headers.findIndex(
-      (h) => h && h.toLowerCase().includes("variety")
+      (h) => h && h.toLowerCase().includes("variety"),
     );
     const sizeIndex = headers.findIndex(
-      (h) => h && h.toLowerCase().includes("size")
+      (h) => h && h.toLowerCase().includes("size"),
     );
     const inventoryIndex = headers.findIndex(
-      (h) => h && h.toLowerCase().includes("inventory")
+      (h) => h && h.toLowerCase().includes("inventory"),
     );
 
     let updatesMade = 0;
@@ -418,7 +418,6 @@ async function updateInventory(auth, itemsPurchased, reduceInventory) {
         values: inventoryData,
       },
     });
-
   } catch (error) {
     console.error("Error updating inventory:", error);
   }

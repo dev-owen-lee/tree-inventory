@@ -8,7 +8,9 @@
   display: flex;
   align-items: center;
   flex-direction: column;
+
   .checkout-title-container {
+    overflow: hidden;
     gap: 1em;
     padding: 1em;
     display: flex;
@@ -16,17 +18,20 @@
     align-items: center;
     justify-content: center;
     flex-direction: column;
+
     h1 {
       font-family: var(--display-font);
       color: var(--color-purple-200);
     }
   }
+
   .checkout-form-container {
     display: flex;
     justify-content: center;
     width: 100%;
     height: 100%;
   }
+
   .loading {
     height: 40vw;
   }

@@ -89,7 +89,9 @@
       text-align: center;
       text-decoration: none;
       font-weight: 300;
-      transition: transform 0.2s ease-in-out, color 0.2s ease-in-out;
+      transition:
+        transform 0.2s ease-in-out,
+        color 0.2s ease-in-out;
       &:hover {
         color: var(--color-green-200);
       }

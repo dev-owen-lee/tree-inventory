@@ -14,8 +14,8 @@
   z-index: 1000;
   .coupon-modal-content {
     max-width: 550px;
-    max-height:80%;
-    overflow-y:scroll;
+    max-height: 80%;
+    overflow-y: scroll;
     background-color: $accent;
     padding: 1em;
     border-radius: $borderRadius;
@@ -40,7 +40,7 @@
         }
       }
       .conditions-container {
-        margin-top:1em;
+        margin-top: 1em;
         display: flex;
         justify-content: center;
         align-items: center;
@@ -50,7 +50,7 @@
           position: relative;
           border-radius: $borderRadius;
           resize: vertical;
-          min-height:100px;
+          min-height: 100px;
           padding: 0.25em;
           background-color: #f4f4f4;
           height: 8em;
@@ -59,12 +59,12 @@
           input {
             margin-right: 0.5em;
           }
-          .when-buying-header{
-            width:100%;
+          .when-buying-header {
+            width: 100%;
             display: flex;
             justify-content: space-around;
             align-items: center;
-            border-bottom:1px solid $darkBrown;
+            border-bottom: 1px solid $darkBrown;
             .remove-condition-button {
               cursor: pointer;
               font-size: 24px;
