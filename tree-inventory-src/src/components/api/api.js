@@ -9,6 +9,176 @@ const formatCurrency = (value) => {
 };
 
 
+export const getEvents = async (includePrivate = false) => {
+  try {
+    const url = includePrivate
+      ? `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events?includePrivate=true`
+      : `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events`;
+    const response = await fetch(url);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("api.js: Error retrieving events:", error);
+    return null;
+  }
+};
+
+export const getEventByName = async (eventName) => {
+  try {
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/${encodeURIComponent(eventName)}`,
+    );
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (error) {
+    console.error("api.js: Error retrieving event:", error);
+    return null;
+  }
+};
+
+export const createEventPaymentIntent = async (eventName) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/create-payment-intent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventName }),
+    },
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.clientSecret;
+};
+
+export const registerForEvent = async ({
+  eventName,
+  name,
+  email,
+  phone,
+  dietaryRestrictions,
+  stripePaymentIntentId,
+  reservationCost,
+}) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/register`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        eventName,
+        name,
+        email,
+        phone,
+        dietaryRestrictions,
+        stripePaymentIntentId,
+        reservationCost,
+      }),
+    },
+  );
+  if (!response.ok) throw new Error("Registration failed");
+  return response.json();
+};
+
+export const createGratuityPaymentLink = async (eventName, name, email) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/create-gratuity-link`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventName, name, email }),
+    },
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.paymentLink;
+};
+
+export const getEventRegistrations = async (eventName) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/${encodeURIComponent(eventName)}/registrations`,
+  );
+  if (!response.ok) return [];
+  return response.json();
+};
+
+export const sendGratuityFollowUpEmail = async ({
+  name,
+  email,
+  eventTitle,
+  paymentLink,
+}) => {
+  const emailParams = {
+    to_name: name,
+    to_email: email,
+    event_title: eventTitle,
+    payment_link: paymentLink,
+  };
+  try {
+    await emailjs.send(
+      process.env.REACT_APP_EMAILJS_SERVICE_ID,
+      process.env.REACT_APP_EMAILJS_GRATUITY_TEMPLATE_ID ||
+        process.env.REACT_APP_EMAILJS_TEMPLATE_ID,
+      emailParams,
+      process.env.REACT_APP_EMAILJS_PUBLIC_KEY,
+    );
+    return true;
+  } catch (error) {
+    console.error("api.js: Failed to send gratuity follow-up email:", error);
+    return false;
+  }
+};
+
+export const sendEventConfirmationEmail = async ({
+  name,
+  email,
+  eventTitle,
+  customFormLink,
+  receiptUrl,
+}) => {
+  const emailParams = {
+    to_name: name,
+    to_email: email,
+    event_title: eventTitle,
+    custom_form_link: customFormLink || "",
+    receipt_url: receiptUrl || "",
+  };
+  try {
+    await emailjs.send(
+      process.env.REACT_APP_EMAILJS_SERVICE_ID,
+      process.env.REACT_APP_EMAILJS_EVENT_TEMPLATE_ID || process.env.REACT_APP_EMAILJS_TEMPLATE_ID,
+      emailParams,
+      process.env.REACT_APP_EMAILJS_PUBLIC_KEY,
+    );
+    return true;
+  } catch (error) {
+    console.error("api.js: Failed to send event confirmation email:", error);
+    return false;
+  }
+};
+
+export const addEvent = async (eventData) => {
+  try {
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/add-event`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(eventData),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("api.js: Error adding event:", error);
+    return error;
+  }
+};
+
 export const postFormData = async (formData) => {
   try {
     const response = await fetch(
@@ -121,6 +291,15 @@ export const getOrderDetails = async (orderId) => {
   } catch (error) {
     console.error("api.js: Error retrieving order details:", error);
   }
+};
+
+export const getStripeReceiptUrl = async (paymentIntentId) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/stripe/receipt-url/${paymentIntentId}`,
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.receiptUrl;
 };
 
 export const createPaymentIntent = async (totalInCents) => {

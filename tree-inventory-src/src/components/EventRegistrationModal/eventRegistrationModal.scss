@@ -1,0 +1,311 @@
+@import "../../assets/colors.scss";
+@import "../../assets/page-layout.scss";
+
+.event-registration-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.event-registration-modal {
+  position: relative;
+  background: var(--color-light);
+  border-radius: $borderRadius;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  max-width: 900px;
+  width: 100%;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: modalSlideIn 0.3s ease-out;
+
+  @media (max-width: 768px) {
+    max-width: 95vw;
+    max-height: 95vh;
+  }
+}
+
+.modal-close-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  font-size: 28px;
+  color: var(--color-dark);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+
+  &:hover:not(:disabled) {
+    background: white;
+    transform: scale(1.05);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.modal-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+  }
+}
+
+.modal-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-panel-image {
+  position: relative;
+  flex: 0 0 45%;
+  min-height: 320px;
+  border-radius: $borderRadius 0 0 $borderRadius;
+  overflow: hidden;
+
+  @media (max-width: 768px) {
+    flex: 0 0 200px;
+    min-height: 200px;
+    border-radius: $borderRadius $borderRadius 0 0;
+  }
+}
+
+.modal-panel-image .modal-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.modal-image-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.75) 0%,
+    rgba(0, 0, 0, 0.3) 40%,
+    transparent 70%
+  );
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 24px;
+}
+
+.modal-title {
+  margin: 0 0 8px 0;
+  color: white;
+  font-family: var(--display-font);
+  font-size: 1.75rem;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+
+  @media (max-width: 768px) {
+    font-size: 1.4rem;
+  }
+}
+
+.modal-description {
+  margin: 0 0 8px 0;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.modal-reservation-cost {
+  margin: 0;
+  color: var(--color-green-100);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.modal-panel-form {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 32px 28px;
+}
+
+.form-heading {
+  margin: 0 0 24px 0;
+  color: var(--color-dark);
+  font-family: var(--display-font);
+  font-size: 1.5rem;
+}
+
+.registration-form {
+  .form-group {
+    margin-bottom: 20px;
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--color-dark);
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--color-green-200);
+      border-radius: 6px;
+      font-size: 1rem;
+      transition: border-color 0.2s ease;
+      background-color: white;
+      box-sizing: border-box;
+
+      &:focus {
+        outline: none;
+        border-color: var(--color-green-300);
+      }
+
+      &:disabled {
+        background-color: #f5f5f5;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  .error-message {
+    background-color: #ffebee;
+    color: #c62828;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    border-left: 4px solid #f44336;
+    font-size: 0.9rem;
+  }
+
+  .stripe-payment-container {
+    margin: 20px 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+    border: 2px solid var(--color-green-200);
+    border-radius: $borderRadius;
+
+    &.payment-error {
+      border-color: #ef4444;
+      background: linear-gradient(135deg, #fef2f2, #fee2e2);
+    }
+
+    .payment-error-message {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 12px;
+      background-color: #fef2f2;
+      border-radius: 6px;
+      color: #dc2626;
+      font-size: 0.9rem;
+    }
+  }
+
+  .loading-feedback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    margin: 20px 0;
+    background: linear-gradient(135deg, var(--color-green-100), transparent);
+    border: 2px solid var(--color-green-200);
+    border-radius: $borderRadius;
+
+    .loading-spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--color-green-200);
+      border-top: 3px solid var(--color-green-400);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 12px;
+    }
+
+    p {
+      margin: 0;
+      color: var(--color-dark);
+      font-weight: 500;
+    }
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 24px;
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-width: 120px;
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+
+    .cancel-button {
+      background-color: #f5f5f5;
+      color: var(--color-dark);
+      border: 2px solid #ddd;
+
+      &:hover:not(:disabled) {
+        background-color: #e0e0e0;
+      }
+    }
+
+    .confirm-button {
+      background-color: var(--color-green-300);
+      color: white;
+
+      &:hover:not(:disabled) {
+        background-color: var(--color-green-400);
+      }
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

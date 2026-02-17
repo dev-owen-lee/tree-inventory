@@ -283,12 +283,13 @@ const Shopping = ({ storeData }) => {
       >
         <div className="sidebar-top">
           <div className="store-categories">
-            <button
+            <Button
               className="dropdown-btn"
+              variant="secondary"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             >
               {storeTab} &nbsp;&nbsp; {isDropdownOpen ? "▲" : "▼"}
-            </button>
+            </Button>
             <ul className={`category-list ${isDropdownOpen ? "open" : ""}`}>
               {[
                 "Everything",

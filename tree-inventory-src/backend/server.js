@@ -93,7 +93,6 @@ app.post("/google-sheets/get-order-details", async (req, res) => {
       res.status(404).send("Order not found");
     }
   } catch (error) {
-    console.log(process.env.GOOGLE_SERVICE_ACCOUNT_B64);
     console.error("Error:", error);
     res.status(500).send("Internal Server Error");
   }
@@ -225,6 +224,184 @@ app.post("/google-sheets/add-pending-etransfer", async (req, res) => {
   }
 });
 
+
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+//EVENTS
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+app.get("/google-sheets/events", async (req, res) => {
+  try {
+    const auth = await authorize();
+    const data = await readDataFromSheet(auth, "Events");
+    console.log(data);
+    const includePrivate = req.query.includePrivate === "true";
+    const events = includePrivate
+      ? (data || [])
+      : (data || []).filter(
+        (e) => (e.PUBLIC || e.public || "").toString().toLowerCase() === "true",
+      );
+    console.log(events);
+    res.json(events);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching events: " + error,
+    );
+    res.status(500).send("Error retrieving events");
+  }
+});
+
+app.get("/google-sheets/events/:eventName", async (req, res) => {
+  try {
+    const eventName = decodeURIComponent(req.params.eventName);
+    const auth = await authorize();
+    const data = await readDataFromSheet(auth, "Events");
+    const event = (data || []).find(
+      (e) => (e.NAME || e.name || "").toString().trim() === eventName,
+    );
+    if (!event) return res.status(404).json({ error: "Event not found" });
+    res.json(event);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching event: " + error,
+    );
+    res.status(500).send("Error retrieving event");
+  }
+});
+
+app.post("/google-sheets/events/create-payment-intent", async (req, res) => {
+  try {
+    const { eventName } = req.body;
+    if (!eventName) return res.status(400).json({ error: "eventName required" });
+    const auth = await authorize();
+    const data = await readDataFromSheet(auth, "Events");
+    const event = (data || []).find(
+      (e) => (e.NAME || e.name || "").toString().trim() === eventName,
+    );
+    if (!event) return res.status(404).json({ error: "Event not found" });
+    const reservationCents = Math.round(
+      parseFloat(event["RESERVATION COST"] || event.reservationCost || 0) * 100,
+    );
+    if (reservationCents <= 0)
+      return res.status(400).json({ error: "Event has no reservation cost" });
+    const paymentIntent = await stripe.paymentIntents.create({
+      currency: "CAD",
+      amount: reservationCents,
+      automatic_payment_methods: { enabled: true },
+      metadata: { eventName },
+    });
+    res.json({ clientSecret: paymentIntent.client_secret });
+  } catch (e) {
+    console.error(e);
+    res.status(400).send({ error: { message: e.message } });
+  }
+});
+
+app.post("/google-sheets/events/register", async (req, res) => {
+  try {
+    const {
+      eventName,
+      name,
+      email,
+      phone,
+      dietaryRestrictions,
+      stripePaymentIntentId,
+    } = req.body;
+    if (!eventName || !name || !email)
+      return res.status(400).json({ error: "eventName, name, email required" });
+    const auth = await authorize();
+    const reservationCost = req.body.reservationCost || 0;
+    const amountPaid = stripePaymentIntentId
+      ? parseFloat(reservationCost).toFixed(2)
+      : "0";
+    const paidWith = stripePaymentIntentId ? "Credit" : "";
+    const rowValues = [
+      eventName,
+      name,
+      phone || "",
+      email,
+      amountPaid,
+      paidWith,
+      stripePaymentIntentId || "",
+      dietaryRestrictions || "",
+    ];
+    await appendData(auth, "Event Registration", rowValues);
+    const authForEvent = await authorize();
+    const eventsData = await readDataFromSheet(authForEvent, "Events");
+    const event = (eventsData || []).find(
+      (e) => (e.NAME || e.name || "").toString().trim() === eventName,
+    );
+    res.json({
+      success: true,
+      event,
+    });
+  } catch (error) {
+    console.error("server.js: Error creating event registration:", error);
+    res.status(500).send("Error creating registration");
+  }
+});
+
+app.get("/google-sheets/events/:eventName/registrations", async (req, res) => {
+  try {
+    const eventName = decodeURIComponent(req.params.eventName);
+    const auth = await authorize();
+    const data = await readDataFromSheet(auth, "Event Registration");
+    const registrations = (data || []).filter(
+      (r) => (r.EVENT || r.event || "").toString().trim() === eventName,
+    );
+    res.json(registrations);
+  } catch (error) {
+    console.error(
+      "server.js: Error fetching event registrations:",
+      error,
+    );
+    res.status(500).send("Error retrieving registrations");
+  }
+});
+
+app.post("/google-sheets/events/create-gratuity-link", async (req, res) => {
+  try {
+    const { eventName, name, email } = req.body;
+    if (!eventName || !name || !email)
+      return res
+        .status(400)
+        .json({ error: "eventName, name, email required" });
+    const paymentLink = await stripe.paymentLinks.create({
+      line_items: [
+        {
+          price_data: {
+            currency: "cad",
+            product_data: {
+              name: "Gratuity - Event Follow-up",
+              description: "Pay what you feel is fair",
+            },
+            unit_amount: 100,
+          },
+          quantity: 1,
+          adjustable_quantity: { enabled: true, min: 1, max: 100 },
+        },
+      ],
+      metadata: { eventName, registrantEmail: email },
+    });
+    res.json({ paymentLink: paymentLink.url });
+  } catch (e) {
+    console.error(e);
+    res.status(400).send({ error: { message: e.message } });
+  }
+});
+
+app.post("/google-sheets/add-event", async (req, res) => {
+  try {
+    const eventData = Object.values(req.body);
+    const auth = await authorize();
+    await appendData(auth, "Events", eventData);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when adding an event: " + error,
+    );
+    res.status(500).send("Error adding event");
+  }
+});
+
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //STRIPE
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -253,6 +430,24 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
   }
 });
 
+app.get("/stripe/receipt-url/:paymentIntentId", async (req, res) => {
+  try {
+    const { paymentIntentId } = req.params;
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
+      expand: ["latest_charge"],
+    });
+    const charge = paymentIntent.latest_charge;
+    const receiptUrl =
+      charge && typeof charge === "object" && charge.receipt_url
+        ? charge.receipt_url
+        : null;
+    res.json({ receiptUrl });
+  } catch (e) {
+    console.error(e);
+    res.status(400).send({ error: { message: e.message } });
+  }
+});
+
 // Get booking bounds configuration
 app.get("/booking-bounds", (req, res) => {
   res.json(BOOKING_BOUNDS);
@@ -264,7 +459,6 @@ app.get("/booking-bounds", (req, res) => {
 // Function to fetch events from iCal URL and return booking periods
 async function getEventsFromICal(icalUrl, startDate, endDate) {
   try {
-    console.log(`Fetching iCal data from: ${icalUrl}`);
     const response = await fetch(icalUrl);
 
     if (!response.ok) {
@@ -272,13 +466,11 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
     }
 
     const icalData = await response.text();
-    console.log(`iCal data length: ${icalData.length} characters`);
 
     const jcalData = ICAL.parse(icalData);
     const comp = new ICAL.Component(jcalData);
     const vevents = comp.getAllSubcomponents("vevent");
 
-    console.log(`Found ${vevents.length} events in iCal data`);
 
     const bookingPeriods = [];
     const start = new Date(startDate);
@@ -309,7 +501,6 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
       }
     });
 
-    console.log(`Returning ${bookingPeriods.length} booking periods from iCal`);
 
     return bookingPeriods;
   } catch (error) {
@@ -347,9 +538,6 @@ async function getGoogleCalendarBookingPeriods(calendarId, startDate, endDate) {
         };
       });
 
-    console.log(
-      `Returning ${bookingPeriods.length} booking periods from Google Calendar`,
-    );
 
     return bookingPeriods;
   } catch (error) {
@@ -379,9 +567,6 @@ app.get("/test-ical-dates", async (req, res) => {
       new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
         .toISOString()
         .split("T")[0];
-
-    console.log(`Testing iCal URL: ${icalUrl}`);
-    console.log(`Date range: ${defaultStartDate} to ${defaultEndDate}`);
 
     const bookingPeriods = await getEventsFromICal(
       icalUrl,
@@ -433,16 +618,12 @@ app.post("/test-multiple-ical", async (req, res) => {
         .toISOString()
         .split("T")[0];
 
-    console.log(`Testing ${icalUrls.length} iCal URLs`);
 
     const results = [];
     let allBookingPeriods = [];
 
     for (let i = 0; i < icalUrls.length; i++) {
       const icalUrl = icalUrls[i];
-      console.log(
-        `\nProcessing calendar ${i + 1}/${icalUrls.length}: ${icalUrl}`,
-      );
 
       const bookingPeriods = await getEventsFromICal(
         icalUrl,
@@ -499,9 +680,6 @@ app.get("/get-ical-dates", async (req, res) => {
         .toISOString()
         .split("T")[0];
 
-    console.log(`Fetching iCal dates from: ${icalUrl}`);
-    console.log(`Date range: ${defaultStartDate} to ${defaultEndDate}`);
-
     const bookingPeriods = await getEventsFromICal(
       icalUrl,
       defaultStartDate,
@@ -533,46 +711,9 @@ app.get("/get-ical-dates", async (req, res) => {
 let calendarClient = null;
 let calendar = null;
 
-// const googleServiceAccount = {
-//   type: "service_account",
-//   project_id: "maplegrove-407411",
-//   private_key_id: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY_ID,
-//   private_key: process.env.GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY,
-//   client_email: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_EMAIL,
-//   client_id: process.env.GOOGLE_SERVICE_ACCOUNT_CLIENT_ID,
-//   auth_uri: "https://accounts.google.com/o/oauth2/auth",
-//   token_uri: "https://oauth2.googleapis.com/token",
-//   auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-//   client_x509_cert_url:
-//     "https://www.googleapis.com/robot/v1/metadata/x509/maple-grove-test%40maplegrove-407411.iam.gserviceaccount.com",
-//   universe_domain: "googleapis.com",
-// };
-// console.log("\n+++++++++++++++\nGOOGLE SERVICE ACCOUNT:", googleServiceAccount);
-
-// const googleCredentials = {
-//   web: {
-//     client_id: process.env.GOOGLE_CREDENTIAL_CLIENT_ID,
-//     project_id: process.env.GOOGLE_CREDENTIAL_PROJECT_ID,
-//     auth_uri: "https://accounts.google.com/o/oauth2/auth",
-//     token_uri: "https://oauth2.googleapis.com/token",
-//     auth_provider_x509_cert_url: "https://www.googleapis.com/oauth2/v1/certs",
-//     client_secret: process.env.GOOGLE_CREDENTIAL_SERVICE_CLIENT_SECRET,
-//     redirect_uris: ["http://localhost:3001/oauth2callback"],
-//   },
-// };
-
-// const googleToken = {
-//   type: "authorized_user",
-//   client_id: process.env.GOOGLE_TOKEN_CLIENT_ID,
-//   client_secret: process.env.GOOGLE_TOKEN_CLIENT_SECRET,
-//   refresh_token:
-//     "1//05-0YrqV5VolnCgYIARAAGAUSNwF-L9Ira4qVaF4gFpY7Jr4CUxdmw9jbSMMfb2kBu_3gRKtQ_TpY3SNYncywkzoimTsJJhOmKds",
-// };
-
 async function getCalendarClient() {
   if (!calendarClient) {
     // Try base64 encoded version first, then fall back to direct JSON
-    console.log(process.env.GOOGLE_SERVICE_ACCOUNT_B64);
     let serviceAccountJson =
       process.env.GOOGLE_SERVICE_ACCOUNT_B64 ||
       process.env.GOOGLE_SERVICE_ACCOUNT;
@@ -586,16 +727,13 @@ async function getCalendarClient() {
     try {
       // Check if it's base64 encoded
       if (process.env.GOOGLE_SERVICE_ACCOUNT_B64) {
-        console.log("Using base64 encoded service account for calendar");
         const jsonString = Buffer.from(serviceAccountJson, "base64").toString(
           "utf8",
         );
         serviceAccount = JSON.parse(jsonString);
       } else {
-        console.log("Using direct JSON service account for calendar");
         serviceAccount = JSON.parse(serviceAccountJson);
       }
-      console.log("Calendar service account loaded successfully");
     } catch (error) {
       console.error("Failed to parse calendar service account:", error.message);
       throw error;

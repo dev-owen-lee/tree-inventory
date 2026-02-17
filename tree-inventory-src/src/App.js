@@ -23,6 +23,7 @@ import {
 import { setIsMobile } from "./__redux/slices/AppSlice";
 import ThankYou from "./pages/Store/ThankYou";
 import Services from "./pages/Services/Services";
+import Events from "./pages/Events/Events";
 
 function App() {
   const [loading, setLoading] = useState(true);
@@ -76,6 +77,14 @@ function App() {
             element={
               <PageWrapper setLoading={setLoading}>
                 <Services />
+              </PageWrapper>
+            }
+          />
+          <Route
+            path="/events"
+            element={
+              <PageWrapper setLoading={setLoading}>
+                <Events />
               </PageWrapper>
             }
           />

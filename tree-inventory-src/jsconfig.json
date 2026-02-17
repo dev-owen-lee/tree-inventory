@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "baseUrl": "src",
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "node",
+    "checkJs": true,
+    "jsx": "react-jsx"
+  },
+  "include": ["src/**/*", "craco.config.js", "**/*.js", "**/*.jsx"],
+  "exclude": ["node_modules", "build"]
+}

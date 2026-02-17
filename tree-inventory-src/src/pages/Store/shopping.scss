@@ -19,7 +19,6 @@
     justify-content: space-between;
     padding: 1em;
     height: 100%;
-    border-radius: 00 0 $borderRadius;
     background-color: var(--color-dark);
 
     @media screen and (max-width: 1000px) {
@@ -29,6 +28,7 @@
       height: fit-content;
       align-self: center;
       border-radius: $borderRadius;
+      background-color: var(--color-light);
     }
 
     &.sticky-sidebar {
@@ -37,30 +37,39 @@
         bottom: 0;
         left: 0;
         right: 0;
-        z-index: 200;
-        height: 10em;
-        background-color: var(--color-dark);
-        padding: 1em;
-        border-top: 2px solid var(--color-green-300);
-        box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
+        z-index: 1000;
+        gap: 1em;
+        padding: 1em 1.25em;
         width: 100%;
         margin-bottom: 0;
-        border-radius: 0;
-
-        .store-categories {
-          position: relative;
-        }
+        overflow: visible;
+        background: linear-gradient(to top, var(--color-dark) 0%, rgba(38, 46, 41, 0.98) 100%);
+        border-top: 2px solid var(--color-green-300);
+        box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.2);
       }
     }
 
     .dropdown-btn {
       width: 100%;
-      border: none;
+      background: linear-gradient(135deg, var(--color-light) 0%, rgba(244, 235, 221, 0.95) 100%);
+      color: var(--color-dark);
+      padding: 0.6em 1em;
       border-radius: $borderRadius;
-      background-color: var(--color-dark);
-      color: $accent;
+      font-size: 1rem;
+      font-weight: 600;
       flex: 1;
-      background-color: rgba(141, 222, 133, 0.2);
+      border: 2px solid var(--color-green-200);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      &:hover {
+        border-color: var(--color-green-300);
+        box-shadow: 0 4px 12px rgba(106, 151, 73, 0.25);
+        transform: translateY(-1px);
+      }
 
       @media screen and (min-width: 950px) {
         visibility: hidden;
@@ -78,7 +87,6 @@
         font-size: min(1.5vw, 24px);
         font-weight: 400;
 
-        //MOBILE
         @media screen and (max-width: 950px) {
           font-size: 18px;
         }
@@ -86,46 +94,52 @@
         .category-list {
           display: flex;
           flex-direction: column;
-          transition: max-height 0.3s ease-in-out;
-          gap: 1em;
-          z-index: -1;
+          gap: 0;
           padding-top: 5em;
+          list-style: none;
+          margin: 0;
+          transition:
+            max-height 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+            padding 0.5s cubic-bezier(0.32, 0.72, 0, 1),
+            box-shadow 0.4s ease;
 
           @media screen and (max-width: 950px) {
             max-height: 0;
-            padding-top: 0;
+            padding: 0 0.5em;
             overflow: hidden;
             font-size: 18px;
           }
 
           &.open {
-            padding: 1em 0.5em;
-            background-color: var(--color-dark);
-            border: 2px solid var(--color-green-300);
-            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            padding: 0.5em;
+            background: var(--color-light);
+            border: 2px solid var(--color-green-200);
+            border-radius: $borderRadius;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(106, 151, 73, 0.15);
             max-height: 500px;
           }
         }
 
         .category-list li {
-          color: var(--color-light);
-          padding: 0.25em;
+          color: var(--color-dark);
+          padding: 0.65em 0.85em;
           font-family: var(--display-font);
           cursor: pointer;
-          font-size: 1em;
-          transition:
-            background-color 0.2s ease,
-            transform 0.2s ease-in;
-          transform-origin: left;
-          transform: scale(1);
+          font-size: 0.95em;
+          font-weight: 500;
+          border-radius: 8px;
+          transition: all 0.2s ease;
 
           &:hover {
-            color: var(--color-green-200);
+            background: rgba(142, 186, 111, 0.2);
+            color: var(--color-green-400);
           }
 
           &.active {
-            transform: scale(1.1);
-            color: var(--color-green-200);
+            background: linear-gradient(135deg, var(--color-green-100), var(--color-green-200));
+            color: var(--color-dark);
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(106, 151, 73, 0.2);
           }
         }
       }
@@ -143,19 +157,37 @@
         width: 90%;
         justify-content: center;
         align-self: center;
+        padding: 0.75em 1.25em;
+        border-radius: $borderRadius;
+        font-weight: 600;
+        transition: all 0.25s ease;
+        border: 2px solid var(--color-green-300);
+        background: linear-gradient(135deg, var(--color-green-200), var(--color-green-300));
+        box-shadow: 0 4px 12px rgba(106, 151, 73, 0.3);
+
+        &:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(106, 151, 73, 0.4);
+          border-color: var(--color-green-400);
+        }
 
         .updating-cart-items {
           position: absolute;
-          top: -1em;
-          right: -1em;
-          width: 2em;
-          height: 2em;
+          top: -0.5em;
+          right: -0.5em;
+          min-width: 1.75em;
+          height: 1.75em;
           border-radius: 50%;
-          text-align: center;
-          line-height: 1;
-          background-color: var(--color-green-100);
-          border: 2px solid var(--color-green-300);
-          padding: 0.5em;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.85rem;
+          font-weight: 700;
+          background: var(--color-dark);
+          color: var(--color-light);
+          border: 2px solid var(--color-light);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+          transition: transform 0.2s ease;
 
           @media screen and (min-width: 950px) and (max-width: 1200px) {
             display: none;
@@ -170,28 +202,26 @@
         img {
           width: 2em;
           height: 2em;
-          transform: translate(0);
-          transition: transform 0.3s ease-in-out;
+          transition: transform 0.3s ease;
         }
 
-        &:hover {
-          img {
-            transform: translateX(10px);
-          }
+        &:hover img {
+          transform: translateX(4px) scale(1.05);
         }
       }
 
-      //MOBILE
       @media screen and (max-width: 950px) {
         flex-direction: column;
 
         .checkout-button {
           position: fixed;
-          bottom: 0;
-          z-index: 200;
-          right: 0;
-          margin: 1em;
-          opacity: 0.9;
+          bottom: 1.25rem;
+          right: 1.25rem;
+          z-index: 1001;
+          width: auto;
+          padding: 1em 1.5em;
+          border-radius: 50px;
+          box-shadow: 0 6px 24px rgba(106, 151, 73, 0.4);
         }
       }
     }
@@ -206,8 +236,11 @@
     background-color: #ccc8c0;
     flex: 3;
     overflow-y: scroll;
+    position: relative;
+    z-index: 1;
 
     @media screen and (max-width: 950px) {
+
       // Add bottom padding when sidebar is sticky to prevent content overlap
       .sticky-sidebar-active & {
         padding-bottom: 140px;
@@ -398,6 +431,7 @@
 .sticky-sidebar .store-categories {
   @media screen and (max-width: 950px) {
     position: relative;
+    z-index: 1001;
   }
 
   .category-list {
@@ -406,16 +440,34 @@
       bottom: 100%;
       left: 0;
       right: 0;
-      background-color: var(--color-dark);
+      z-index: 1002;
       border-radius: $borderRadius;
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.15);
-      margin-bottom: 0.5em;
-      z-index: 201;
-
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.15), 0 -2px 12px rgba(106, 151, 73, 0.12);
+      margin-bottom: 0.75em;
+      background-color: var(--color-light);
       &.open {
-        padding: 1em;
+        padding: 0.75em;
+        border: 2px solid var(--color-green-200);
         overflow-y: auto;
+        background: var(--color-light);
       }
+    }
+  }
+}
+
+// Desktop sidebar - dark theme for category list (sidebar has dark bg)
+@media (min-width: 950px) {
+  .store-sidebar .store-categories .category-list li {
+    color: var(--color-light);
+
+    &:hover {
+      color: var(--color-green-200);
+    }
+
+    &.active {
+      color: var(--color-green-200);
+      background: transparent;
+      box-shadow: none;
     }
   }
 }

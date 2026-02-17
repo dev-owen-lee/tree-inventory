@@ -62,6 +62,48 @@
       width: 100%;
       border: 1px solid var(--color-dark);
     }
+    .events-gratuity-container {
+      padding: 1em;
+      margin-top: 1em;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75em;
+      border-radius: $borderRadius;
+      width: 100%;
+      border: 1px solid var(--color-dark);
+
+      h2 {
+        margin: 0 0 0.25em 0;
+      }
+      .events-gratuity-desc {
+        margin: 0;
+        color: var(--color-dark-light);
+        font-size: 0.9rem;
+      }
+      .events-select {
+        padding: 0.5em 1em;
+        border-radius: $borderRadius;
+        border: 2px solid var(--color-green-200);
+        max-width: 400px;
+      }
+      .registrations-count {
+        margin: 0;
+        font-weight: 600;
+      }
+      .gratuity-feedback {
+        margin: 0;
+        padding: 0.5em;
+        border-radius: 6px;
+        &.success {
+          background-color: #d4edda;
+          color: #155724;
+        }
+        &.error {
+          background-color: #f8d7da;
+          color: #721c24;
+        }
+      }
+    }
   }
   .credential-container {
     background-color: var(--color-green-100);

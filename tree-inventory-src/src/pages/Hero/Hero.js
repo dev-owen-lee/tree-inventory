@@ -8,7 +8,7 @@ import berryIcon from "../../assets/images/berryIcon.png";
 import droveDrone from "../../assets/images/mg-drone-img.JPG";
 import Button from "../../components/Button/Button";
 
-export function MGLogo({ logoPosition, handleClick }) {
+export function MGLogo({ logoPosition, handleClick = () => { } }) {
   //can be front or middle or stacked
   return (
     <div className="MGLogo" onClick={handleClick}>

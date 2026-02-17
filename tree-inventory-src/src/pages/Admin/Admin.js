@@ -4,7 +4,13 @@ import TransferTable from "../../components/TransferTable";
 import { useSelector } from "react-redux";
 import Coupon from "../../components/classes/Coupon";
 import CouponModal from "../../components/CouponModal";
-import { sendOrderConfirmationEmail } from "../../components/api/api";
+import {
+  sendOrderConfirmationEmail,
+  getEvents,
+  getEventRegistrations,
+  createGratuityPaymentLink,
+  sendGratuityFollowUpEmail,
+} from "../../components/api/api";
 import { formatCurrency } from "../../utility/UtilityFuncs";
 import Button from "../../components/Button/Button";
 
@@ -14,6 +20,11 @@ const Admin = () => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [isConfirmModalVisible, setConfirmModalVisible] = useState(false);
   const [isCouponModalVisible, setCouponModalVisible] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [selectedEventName, setSelectedEventName] = useState("");
+  const [eventRegistrations, setEventRegistrations] = useState([]);
+  const [sendingGratuity, setSendingGratuity] = useState(false);
+  const [gratuityFeedback, setGratuityFeedback] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmFeedback, setConfirmFeedback] = useState(null); // { type: 'success' | 'error', message: string }
   let coupon = new Coupon("", "");
@@ -45,6 +56,18 @@ const Admin = () => {
 
     fetchEtransfers();
   }, []);
+
+  useEffect(() => {
+    getEvents(true).then((data) => setEvents(Array.isArray(data) ? data : []));
+  }, []);
+
+  useEffect(() => {
+    if (selectedEventName) {
+      getEventRegistrations(selectedEventName).then(setEventRegistrations);
+    } else {
+      setEventRegistrations([]);
+    }
+  }, [selectedEventName]);
 
   const confirmOrders = async () => {
     setIsConfirming(true);
@@ -157,6 +180,40 @@ const Admin = () => {
     }
   };
 
+  const sendGratuityEmails = async () => {
+    if (!selectedEventName || eventRegistrations.length === 0) return;
+    const event = events.find(
+      (e) => (e.NAME || e.name || "").toString().trim() === selectedEventName,
+    );
+    const eventTitle = event?.NAME || event?.name || "Event";
+    setSendingGratuity(true);
+    setGratuityFeedback(null);
+    let success = 0;
+    let failed = 0;
+    for (const reg of eventRegistrations) {
+      const regName = reg["NAME"] || reg.name;
+      const regEmail = reg["EMAIL"] || reg.email;
+      const paymentLink = await createGratuityPaymentLink(
+        selectedEventName,
+        regName,
+        regEmail,
+      );
+      const sent = await sendGratuityFollowUpEmail({
+        name: regName,
+        email: regEmail,
+        eventTitle,
+        paymentLink: paymentLink || "(link unavailable)",
+      });
+      sent ? success++ : failed++;
+    }
+    setGratuityFeedback(
+      failed === 0
+        ? { type: "success", message: `Sent ${success} gratuity email(s).` }
+        : { type: "error", message: `Sent ${success}, failed ${failed}.` },
+    );
+    setSendingGratuity(false);
+  };
+
   return (
     <div className="content-container">
       <div className="admin-content">
@@ -204,6 +261,47 @@ const Admin = () => {
                   onClose={hideCouponModal}
                   show={isCouponModalVisible}
                 />
+              )}
+            </div>
+            <div className="events-gratuity-container">
+              <h2>Event Gratuity Emails</h2>
+              <p className="events-gratuity-desc">
+                Send follow-up gratuity payment links to event registrants.
+              </p>
+              <select
+                value={selectedEventName}
+                onChange={(e) => setSelectedEventName(e.target.value)}
+                className="events-select"
+              >
+                <option value="">Select an event</option>
+                {events.map((ev) => (
+                  <option
+                    key={ev.NAME || ev.name}
+                    value={(ev.NAME || ev.name || "").toString().trim()}
+                  >
+                    {ev.NAME || ev.name}
+                  </option>
+                ))}
+              </select>
+              {eventRegistrations.length > 0 && (
+                <>
+                  <p className="registrations-count">
+                    {eventRegistrations.length} registration(s)
+                  </p>
+                  <Button
+                    onClick={sendGratuityEmails}
+                    disabled={sendingGratuity}
+                  >
+                    {sendingGratuity ? "Sending..." : "Send Gratuity Emails"}
+                  </Button>
+                  {gratuityFeedback && (
+                    <p
+                      className={`gratuity-feedback ${gratuityFeedback.type}`}
+                    >
+                      {gratuityFeedback.message}
+                    </p>
+                  )}
+                </>
               )}
             </div>
           </div>

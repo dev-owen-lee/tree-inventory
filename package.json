@@ -1,6 +1,6 @@
 {
   "scripts": {
-    "start": "cd tree-inventory-src/backend && node server.js",
+    "start": "cd tree-inventory-src/backend && node server.js port=8080",
     "postinstall": "npm install --prefix tree-inventory-src/backend"
   },
   "dependencies": {
