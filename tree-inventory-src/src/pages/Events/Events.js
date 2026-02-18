@@ -3,6 +3,7 @@ import "./events.scss";
 import { getEvents } from "../../components/api/api";
 import EventRegistrationModal from "../../components/EventRegistrationModal/EventRegistrationModal";
 import Button from "components/Button/Button";
+import Loader from "../../components/Loader";
 import eventsHero from "../../assets/images/events.png";
 
 const formatDateWithWeekday = (dateStr) => {
@@ -91,7 +92,7 @@ function Events() {
   if (loading) {
     return (
       <div className="events">
-        <div className="events-loading">Loading events...</div>
+        <Loader hasHeader={true} />
       </div>
     );
   }

@@ -5,8 +5,17 @@
   min-height: 60vh;
   padding: 2rem 1rem;
 
+  @media (max-width: 768px) {
+    padding: 1.5rem 0.75rem;
+
+    .content-container {
+      margin-top: 4em;
+    }
+  }
+
   .content-container {
-    width: fit-content;
+    width: 100%;
+    max-width: 1200px;
     align-items: center;
     justify-content: center;
     flex-direction: column;
@@ -14,17 +23,34 @@
   }
 }
 
-
 .events-hero {
   padding: 4em 8em;
   max-width: 1000px;
   padding-bottom: 2em;
   display: flex;
   flex-direction: column;
-  gap: 0em;
+  gap: 0;
+
+  @media (max-width: 768px) {
+    padding: 2em 1.5em;
+    padding-bottom: 1.5em;
+  }
+
+  @media (max-width: 480px) {
+    padding: 1.5em 1em;
+    padding-bottom: 1em;
+  }
 
   img {
     width: 10em;
+
+    @media (max-width: 768px) {
+      width: 6em;
+    }
+
+    @media (max-width: 480px) {
+      width: 5em;
+    }
   }
 
   .events-hero-title-container {
@@ -32,6 +58,12 @@
     align-items: center;
     justify-content: center;
     gap: 1em;
+
+    @media (max-width: 768px) {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 0.5em;
+    }
   }
 
   .events-title {
@@ -39,6 +71,14 @@
     color: var(--color-dark);
     font-size: 2rem;
     width: 100%;
+
+    @media (max-width: 768px) {
+      font-size: 1.75rem;
+    }
+
+    @media (max-width: 480px) {
+      font-size: 1.5rem;
+    }
   }
 
   .events-description {
@@ -46,8 +86,18 @@
     font-size: 1.2rem;
     padding-bottom: 1em;
     width: 100%;
-  }
 
+
+    @media (max-width: 768px) {
+      font-size: 1.05rem;
+      padding-bottom: 0.75em;
+    }
+
+    @media (max-width: 480px) {
+      font-size: 1rem;
+      padding-bottom: 0.5em;
+    }
+  }
 }
 
 .events-loading,
@@ -55,15 +105,32 @@
   text-align: center;
   color: var(--color-dark-light);
   padding: 3rem;
+
+  @media (max-width: 768px) {
+    padding: 2rem 1rem;
+  }
 }
 
 .events-grid {
-  width: 1200px;
+  width: 100%;
+  max-width: 1200px;
   padding: 2em 6em;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 2rem;
   margin: 0 auto;
+  box-sizing: border-box;
+
+  @media (max-width: 768px) {
+    padding: 1.5em 1em;
+    gap: 1.5rem;
+    grid-template-columns: 1fr;
+  }
+
+  @media (max-width: 480px) {
+    padding: 1em 0.5em;
+    gap: 1.25rem;
+  }
 }
 
 .event-card {
@@ -94,6 +161,14 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+
+  @media (max-width: 768px) {
+    padding: 1.25rem;
+  }
+
+  @media (max-width: 480px) {
+    padding: 1rem;
+  }
 }
 
 .event-card-title {
@@ -101,6 +176,14 @@
   color: var(--color-purple-300);
   margin: 0 0 0.5rem 0;
   font-size: 1.4rem;
+
+  @media (max-width: 768px) {
+    font-size: 1.25rem;
+  }
+
+  @media (max-width: 480px) {
+    font-size: 1.15rem;
+  }
 }
 
 .event-card-date-container {
@@ -111,12 +194,20 @@
   p:nth-child(1) {
     font-size: 1.2rem;
     font-weight: 600;
+
+    @media (max-width: 480px) {
+      font-size: 1.05rem;
+    }
   }
 
   p:nth-child(2) {
     font-size: 0.95rem;
     color: var(--color-dark-light);
     font-weight: 600;
+
+    @media (max-width: 480px) {
+      font-size: 0.9rem;
+    }
   }
 }
 
@@ -125,6 +216,10 @@
   margin: 0.25rem 0;
   color: var(--color-dark-light);
   font-size: 0.95rem;
+
+  @media (max-width: 480px) {
+    font-size: 0.9rem;
+  }
 }
 
 .event-card-description {
@@ -132,15 +227,33 @@
   color: var(--color-dark);
   line-height: 1.5;
   flex: 1;
+
+  @media (max-width: 768px) {
+    margin: 0.75rem 0;
+    font-size: 0.95rem;
+  }
+
+  @media (max-width: 480px) {
+    margin: 0.5rem 0;
+    font-size: 0.9rem;
+  }
 }
 
 .event-card-retainer {
   margin: 0.5rem 0;
   font-weight: 600;
   color: var(--color-green-400);
+
+  @media (max-width: 480px) {
+    font-size: 0.95rem;
+  }
 }
 
 .event-card-reserve {
   margin-top: 1rem;
   text-align: center;
+
+  @media (max-width: 768px) {
+    margin-top: 0.75rem;
+  }
 }

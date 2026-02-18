@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import "./modal.scss";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../__redux/slices/StoreSlice";
@@ -76,31 +77,13 @@ const Modal = ({ product, onClose }) => {
   }, []);
 
   useEffect(() => {
-    const handleContainerClick = (event) => {
-      if (modalRef.current && !modalRef.current.contains(event.target)) {
-        onClose();
-      }
-    };
-
     const handleEscapeKey = (event) => {
       if (event.key === "Escape") {
         onClose();
       }
     };
-
-    const container = document.querySelector(".store-content");
-    if (container) {
-      container.addEventListener("click", handleContainerClick);
-    }
-
     document.addEventListener("keydown", handleEscapeKey);
-
-    return () => {
-      if (container) {
-        container.removeEventListener("click", handleContainerClick);
-      }
-      document.removeEventListener("keydown", handleEscapeKey);
-    };
+    return () => document.removeEventListener("keydown", handleEscapeKey);
   }, [onClose]);
 
   const handleImageError = (e) => {
@@ -128,8 +111,11 @@ const Modal = ({ product, onClose }) => {
     }
   };
 
-  return (
-    <div className="modal-backdrop">
+  const modalContent = (
+    <div
+      className="modal-backdrop"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal" ref={modalRef}>
         {showOverlay && (
           <div className="overlay">
@@ -294,6 +280,8 @@ const Modal = ({ product, onClose }) => {
       </div>
     </div>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 export default Modal;

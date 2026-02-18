@@ -7,6 +7,7 @@ import { changeTab } from "../__redux/slices/AppSlice";
 import { MGLogo } from "../pages/Hero/Hero";
 import "./header.scss";
 import facebookIcon from "../assets/icons/facebook.svg";
+import { getEvents } from "./api/api";
 
 const Header = forwardRef((props, ref) => {
   const TabNames = {
@@ -20,6 +21,16 @@ const Header = forwardRef((props, ref) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const dispatch = useDispatch();
   const currentTab = useSelector((state) => state.appSlice.tabSelected);
+  const [showEvents, setShowEvents] = useState(false);
+
+  const checkForEvents = async () => {
+    const events = await getEvents();
+    console.log(events);
+    setShowEvents(events.length !== 0);
+  };
+  useEffect(() => {
+    checkForEvents();
+  }, []);
 
   useEffect(() => {
     const SCROLL_THRESHOLD_VH = 30;
@@ -71,7 +82,7 @@ const Header = forwardRef((props, ref) => {
             <MGLogo logoPosition="stacked" />
           </Link>
           <div
-            className={`links-container fade-in ${isSidebarOpen ? "active" : ""}`}
+            className={`links-container fade-in ${isSidebarOpen ? "mobile-open" : ""}`}
           >
             <div className="close-icon" onClick={toggleSidebar}>
               <FontAwesomeIcon icon={faTimes} />
@@ -84,25 +95,36 @@ const Header = forwardRef((props, ref) => {
             </Link>
             <Link
               to="/services"
-              className={`header-link ${currentTab === TabNames.Services ? `active` : ``
-                }`}
+              className={`header-link ${
+                currentTab === TabNames.Services ? `active` : ``
+              }`}
             >
-              <h2 onClick={() => handleLinkChange(TabNames.Services)}>Rentals</h2>
+              <h2 onClick={() => handleLinkChange(TabNames.Services)}>
+                Rentals
+              </h2>
             </Link>
 
-            <Link
-              to="/events"
-              className={`header-link ${currentTab === TabNames.Events ? `active` : ``
+            {showEvents && (
+              <Link
+                to="/events"
+                className={`header-link ${
+                  currentTab === TabNames.Events ? `active` : ``
                 }`}
-            >
-              <h2 onClick={() => handleLinkChange(TabNames.Events)}>Events</h2>
-            </Link>
+              >
+                <h2 onClick={() => handleLinkChange(TabNames.Events)}>
+                  Events
+                </h2>
+              </Link>
+            )}
             <Link
               to="/about"
-              className={`header-link ${currentTab === TabNames["About Us"] ? `active` : ``
-                }`}
+              className={`header-link ${
+                currentTab === TabNames["About Us"] ? `active` : ``
+              }`}
             >
-              <h2 onClick={() => handleLinkChange(TabNames["About Us"])}>About Us</h2>
+              <h2 onClick={() => handleLinkChange(TabNames["About Us"])}>
+                About Us
+              </h2>
             </Link>
             <a
               href="https://www.facebook.com/people/Maple-Grove-Permaculture/100037322333641/"

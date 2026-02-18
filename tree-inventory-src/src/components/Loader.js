@@ -1,9 +1,11 @@
 import React from "react";
 import "./loader.scss";
 import { loaderImageBase64 } from "../assets/icons/BerriesBase64";
-const Loader = () => {
+import Header from "./Header";
+const Loader = ({ hasHeader = false }) => {
   return (
     <div className="loader">
+      {hasHeader && <Header />}
       <img
         src={loaderImageBase64}
         alt="https://www.flaticon.com/free-icons/berries"

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import shoppingCartIcon from "../../assets/icons/checkout.png";
@@ -22,9 +22,50 @@ const Shopping = ({ storeData }) => {
   );
   const isMobile = useSelector((state) => state.appSlice.isMobile);
 
-  // Check if user is in shopping section (index route)
   const isInShoppingSection =
     location.pathname === "/store" || location.pathname === "/store/";
+
+  const [footerNearView, setFooterNearView] = useState(false);
+
+  useEffect(() => {
+    const footer = document.getElementById("footer");
+    if (!footer) return;
+
+    let unstickTimeout = null;
+    let restickTimeout = null;
+    const UNSTICK_DELAY = 80;
+    const RESTICK_DELAY = 250;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          restickTimeout && clearTimeout(restickTimeout);
+          restickTimeout = null;
+          unstickTimeout = setTimeout(
+            () => setFooterNearView(true),
+            UNSTICK_DELAY,
+          );
+        } else {
+          unstickTimeout && clearTimeout(unstickTimeout);
+          unstickTimeout = null;
+          restickTimeout = setTimeout(
+            () => setFooterNearView(false),
+            RESTICK_DELAY,
+          );
+        }
+      },
+      {
+        rootMargin: "0px 0px 180px 0px",
+        threshold: 0,
+      },
+    );
+    observer.observe(footer);
+    return () => {
+      observer.disconnect();
+      unstickTimeout && clearTimeout(unstickTimeout);
+      restickTimeout && clearTimeout(restickTimeout);
+    };
+  }, []);
 
   // FROM GOOGLE SHEETS
   //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -273,12 +314,16 @@ const Shopping = ({ storeData }) => {
   return (
     <div
       className={`shopping-container ${
-        isMobile && isInShoppingSection ? "sticky-sidebar-active" : ""
+        isMobile && isInShoppingSection && !footerNearView
+          ? "sticky-sidebar-active"
+          : ""
       }`}
     >
       <div
         className={`store-sidebar ${
-          isMobile && isInShoppingSection ? "sticky-sidebar" : ""
+          isMobile && isInShoppingSection && !footerNearView
+            ? "sticky-sidebar"
+            : ""
         }`}
       >
         <div className="sidebar-top">
@@ -327,23 +372,21 @@ const Shopping = ({ storeData }) => {
       </div>
       <div className="store-content">
         <div className="content-header-container">
-          <div>
-            <div className="search-container">
-              <input
-                type="text"
-                className="search-input"
-                placeholder="Search ..."
-                value={searchTerm}
-                onChange={handleSearchTermChange}
-              ></input>
-              <button className="search-icon">
-                <img
-                  className="__search"
-                  src={magnifyingGlass}
-                  alt="magnifying glass icon"
-                />
-              </button>
-            </div>
+          <div className="search-container">
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search ..."
+              value={searchTerm}
+              onChange={handleSearchTermChange}
+            ></input>
+            <button className="search-icon">
+              <img
+                className="__search"
+                src={magnifyingGlass}
+                alt="magnifying glass icon"
+              />
+            </button>
           </div>
           <div className="filter-container">
             <div

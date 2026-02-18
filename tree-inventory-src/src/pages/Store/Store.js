@@ -91,7 +91,7 @@ function Store() {
 
   return (
     <div className="content-container">
-      {heroImageLoading && <Loader />}
+      {heroImageLoading && <Loader hasHeader={true} />}
       <div className="store-hero-container">
         <div className="store-title-container">
           <h2>Welcome to</h2>

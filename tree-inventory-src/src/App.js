@@ -52,14 +52,13 @@ function App() {
     return () => window.removeEventListener("resize", handleResize);
   }, [dispatch]);
 
-  if (status === "loading") {
-    return <Loader />;
-  }
+
 
   return (
     <div className="App">
       <Router>
-        {/* {loading && <Loader />} */}
+        {(loading || status === "loading") &&
+          <Loader hasHeader={true} />}
         <ConditionalHeader />
         <Routes>
           <Route index element={<Hero />} />

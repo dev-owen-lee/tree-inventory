@@ -8,7 +8,7 @@ import adminIcon from "../assets/icons/admin-icon.png";
 
 const Footer = () => {
   return (
-    <footer className="footer">
+    <footer id="footer" className="footer">
       <div className="left">
         <div className="contact-pair">
           <img src={phoneIcon} alt="Phone" className="phone-icon" />

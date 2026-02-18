@@ -145,13 +145,13 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
         reservationCost,
       });
       const receiptUrl = await getStripeReceiptUrl(paymentIntent.id);
-      await sendEventConfirmationEmail({
-        name: name.trim(),
-        email: email.trim(),
-        eventTitle,
-        customFormLink,
-        receiptUrl,
-      });
+      // await sendEventConfirmationEmail({
+      //   name: name.trim(),
+      //   email: email.trim(),
+      //   eventTitle,
+      //   customFormLink,
+      //   receiptUrl,
+      // });
       onSuccess?.();
       handleClose();
     } catch (err) {
