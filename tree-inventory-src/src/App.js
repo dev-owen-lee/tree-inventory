@@ -52,70 +52,80 @@ function App() {
     return () => window.removeEventListener("resize", handleResize);
   }, [dispatch]);
 
-
-
   return (
     <div className="App">
       <Router>
-        {(loading || status === "loading") &&
-          <Loader hasHeader={true} />}
-        <ConditionalHeader />
-        <Routes>
-          <Route index element={<Hero />} />
-
-          <Route
-            path="/store/*"
-            element={
-              <PageWrapper setLoading={setLoading}>
-                <Store />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/services"
-            element={
-              <PageWrapper setLoading={setLoading}>
-                <Services />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/events"
-            element={
-              <PageWrapper setLoading={setLoading}>
-                <Events />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/about"
-            element={
-              <PageWrapper setLoading={setLoading}>
-                <About />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <PageWrapper setLoading={setLoading}>
-                <Admin />
-              </PageWrapper>
-            }
-          />
-          <Route
-            path="/thank-you"
-            element={
-              <PageWrapper setLoading={setLoading}>
-                <ThankYou />
-              </PageWrapper>
-            }
-          />
-        </Routes>
-        <Footer />
+        <AppContent loading={loading} setLoading={setLoading} status={status}>
+          {(loading || status === "loading") && <Loader hasHeader={true} />}
+          <ConditionalHeader />
+          <Routes>
+            <Route index element={<Hero />} />
+            <Route
+              path="/store/*"
+              element={
+                <PageWrapper setLoading={setLoading}>
+                  <Store />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/services"
+              element={
+                <PageWrapper setLoading={setLoading}>
+                  <Services />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/events"
+              element={
+                <PageWrapper setLoading={setLoading}>
+                  <Events />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/about"
+              element={
+                <PageWrapper setLoading={setLoading}>
+                  <About />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <PageWrapper setLoading={setLoading}>
+                  <Admin />
+                </PageWrapper>
+              }
+            />
+            <Route
+              path="/thank-you"
+              element={
+                <PageWrapper setLoading={setLoading}>
+                  <ThankYou />
+                </PageWrapper>
+              }
+            />
+          </Routes>
+          <Footer />
+        </AppContent>
       </Router>
     </div>
   );
+}
+
+function AppContent({ loading, setLoading, status, children }) {
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname === "/" || location.pathname === "") {
+      setLoading(false);
+    }
+  }, [location.pathname, setLoading]);
+
+  return <>{children}</>;
 }
 
 function PageWrapper({ setLoading, children }) {

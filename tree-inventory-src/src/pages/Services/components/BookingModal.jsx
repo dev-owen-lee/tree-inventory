@@ -42,7 +42,6 @@ const StripePaymentForm = ({
             result.paymentIntent &&
             result.paymentIntent.status === "succeeded"
           ) {
-            console.log("Payment succeeded!");
             setPaymentError(""); // Clear any previous errors
             onPaymentSuccess();
           }

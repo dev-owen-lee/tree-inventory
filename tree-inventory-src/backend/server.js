@@ -58,7 +58,7 @@ app.get("/google-sheets/store-data", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error while fetching store data: " +
-      error,
+        error,
     );
     res.status(500).send("Error retrieving data");
   }
@@ -71,7 +71,7 @@ app.get("/google-sheets/pickup-locations", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching pickup locations: " +
-      error,
+        error,
     );
     res.status(500).send("Error retrieving pickup locations");
   }
@@ -106,7 +106,7 @@ app.get("/google-sheets/pending-etransfers", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching pending etransfers: " +
-      error,
+        error,
     );
     res.status(500).send("Error retrieving pending etransfers");
   }
@@ -120,7 +120,7 @@ app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching admin booking bounds: " +
-      error,
+        error,
     );
     res.status(500).send("Error retrieving admin booking bounds");
   }
@@ -134,7 +134,7 @@ app.get("/google-sheets/valid-coupons", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching valid coupons: " +
-      error,
+        error,
     );
     res.status(500).send("Error retrieving valid coupons");
   }
@@ -160,7 +160,7 @@ app.post("/google-sheets/confirm-orders", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when confirming etransfer orders: " +
-      error,
+        error,
     );
   }
 });
@@ -218,12 +218,44 @@ app.post("/google-sheets/add-pending-etransfer", async (req, res) => {
   } catch (error) {
     console.error(
       "server.js: The API returned an error when adding a pending E-transfer: " +
-      error,
+        error,
     );
     res.status(500).send("Error retrieving report data");
   }
 });
 
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+// IMAGE PROXY (bypasses Drive hotlink restrictions)
+//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+app.get("/api/image-proxy", async (req, res) => {
+  const id = req.query.id;
+  if (!id || !/^[a-zA-Z0-9_-]{20,}$/.test(id)) {
+    return res.status(400).send("Invalid or missing file id");
+  }
+  try {
+    const driveUrl = `https://drive.google.com/uc?export=view&id=${id}`;
+    const response = await fetch(driveUrl, {
+      headers: {
+        Referer: "",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+      },
+      redirect: "follow",
+    });
+    if (!response.ok) {
+      return res.status(response.status).send("Failed to fetch image");
+    }
+    const contentType = response.headers.get("content-type") || "image/jpeg";
+    const buffer = Buffer.from(await response.arrayBuffer());
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    res.send(buffer);
+  } catch (error) {
+    console.error("Image proxy error:", error);
+    res.status(502).send("Proxy error");
+  }
+});
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 //EVENTS
@@ -233,14 +265,13 @@ app.get("/google-sheets/events", async (req, res) => {
   try {
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Events");
-    console.log(data);
     const includePrivate = req.query.includePrivate === "true";
     const events = includePrivate
-      ? (data || [])
+      ? data || []
       : (data || []).filter(
-        (e) => (e.PUBLIC || e.public || "").toString().toLowerCase() === "true",
-      );
-    console.log(events);
+          (e) =>
+            (e.PUBLIC || e.public || "").toString().toLowerCase() === "true",
+        );
     res.json(events);
   } catch (error) {
     console.error(
@@ -271,18 +302,27 @@ app.get("/google-sheets/events/:eventName", async (req, res) => {
 app.post("/google-sheets/events/create-payment-intent", async (req, res) => {
   try {
     const { eventName } = req.body;
-    if (!eventName) return res.status(400).json({ error: "eventName required" });
+    if (!eventName)
+      return res.status(400).json({ error: "eventName required" });
     const auth = await authorize();
     const data = await readDataFromSheet(auth, "Events");
     const event = (data || []).find(
       (e) => (e.NAME || e.name || "").toString().trim() === eventName,
     );
     if (!event) return res.status(404).json({ error: "Event not found" });
-    const reservationCents = Math.round(
-      parseFloat(event["RESERVATION COST"] || event.reservationCost || 0) * 100,
+
+    // Clean and parse the reservation cost string (e.g., "$30.00")
+    let reservationCostRaw =
+      event["RESERVATION COST"] || event.reservationCost || "0";
+    // Remove everything except digits and dot, then parse as float
+    let reservationCostParsed = parseFloat(
+      (reservationCostRaw || "").toString().replace(/[^0-9.]/g, ""),
     );
-    if (reservationCents <= 0)
+
+    const reservationCents = Math.round(reservationCostParsed * 100);
+    if (isNaN(reservationCents) || reservationCents <= 0)
       return res.status(400).json({ error: "Event has no reservation cost" });
+
     const paymentIntent = await stripe.paymentIntents.create({
       currency: "CAD",
       amount: reservationCents,
@@ -303,17 +343,14 @@ app.post("/google-sheets/events/register", async (req, res) => {
       name,
       email,
       phone,
+      amountPaid,
       dietaryRestrictions,
-      stripePaymentIntentId,
+      paidWith,
     } = req.body;
     if (!eventName || !name || !email)
       return res.status(400).json({ error: "eventName, name, email required" });
     const auth = await authorize();
-    const reservationCost = req.body.reservationCost || 0;
-    const amountPaid = stripePaymentIntentId
-      ? parseFloat(reservationCost).toFixed(2)
-      : "0";
-    const paidWith = stripePaymentIntentId ? "Credit" : "";
+
     const rowValues = [
       eventName,
       name,
@@ -321,7 +358,6 @@ app.post("/google-sheets/events/register", async (req, res) => {
       email,
       amountPaid,
       paidWith,
-      stripePaymentIntentId || "",
       dietaryRestrictions || "",
     ];
     await appendData(auth, "Event Registration", rowValues);
@@ -350,10 +386,7 @@ app.get("/google-sheets/events/:eventName/registrations", async (req, res) => {
     );
     res.json(registrations);
   } catch (error) {
-    console.error(
-      "server.js: Error fetching event registrations:",
-      error,
-    );
+    console.error("server.js: Error fetching event registrations:", error);
     res.status(500).send("Error retrieving registrations");
   }
 });
@@ -362,9 +395,7 @@ app.post("/google-sheets/events/create-gratuity-link", async (req, res) => {
   try {
     const { eventName, name, email } = req.body;
     if (!eventName || !name || !email)
-      return res
-        .status(400)
-        .json({ error: "eventName, name, email required" });
+      return res.status(400).json({ error: "eventName, name, email required" });
     const paymentLink = await stripe.paymentLinks.create({
       line_items: [
         {
@@ -433,9 +464,12 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
 app.get("/stripe/receipt-url/:paymentIntentId", async (req, res) => {
   try {
     const { paymentIntentId } = req.params;
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, {
-      expand: ["latest_charge"],
-    });
+    const paymentIntent = await stripe.paymentIntents.retrieve(
+      paymentIntentId,
+      {
+        expand: ["latest_charge"],
+      },
+    );
     const charge = paymentIntent.latest_charge;
     const receiptUrl =
       charge && typeof charge === "object" && charge.receipt_url
@@ -471,7 +505,6 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
     const comp = new ICAL.Component(jcalData);
     const vevents = comp.getAllSubcomponents("vevent");
 
-
     const bookingPeriods = [];
     const start = new Date(startDate);
     const end = new Date(endDate);
@@ -500,7 +533,6 @@ async function getEventsFromICal(icalUrl, startDate, endDate) {
         );
       }
     });
-
 
     return bookingPeriods;
   } catch (error) {
@@ -537,7 +569,6 @@ async function getGoogleCalendarBookingPeriods(calendarId, startDate, endDate) {
           source: "google-calendar",
         };
       });
-
 
     return bookingPeriods;
   } catch (error) {
@@ -617,7 +648,6 @@ app.post("/test-multiple-ical", async (req, res) => {
       new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
         .toISOString()
         .split("T")[0];
-
 
     const results = [];
     let allBookingPeriods = [];

@@ -8,7 +8,6 @@ const formatCurrency = (value) => {
   }).format(value);
 };
 
-
 export const getEvents = async (includePrivate = false) => {
   try {
     const url = includePrivate
@@ -56,8 +55,8 @@ export const registerForEvent = async ({
   email,
   phone,
   dietaryRestrictions,
-  stripePaymentIntentId,
-  reservationCost,
+  amountPaid,
+  paidWith,
 }) => {
   const response = await fetch(
     `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/register`,
@@ -70,8 +69,8 @@ export const registerForEvent = async ({
         email,
         phone,
         dietaryRestrictions,
-        stripePaymentIntentId,
-        reservationCost,
+        amountPaid,
+        paidWith,
       }),
     },
   );
@@ -145,7 +144,8 @@ export const sendEventConfirmationEmail = async ({
   try {
     await emailjs.send(
       process.env.REACT_APP_EMAILJS_SERVICE_ID,
-      process.env.REACT_APP_EMAILJS_EVENT_TEMPLATE_ID || process.env.REACT_APP_EMAILJS_TEMPLATE_ID,
+      process.env.REACT_APP_EMAILJS_EVENT_TEMPLATE_ID ||
+        process.env.REACT_APP_EMAILJS_TEMPLATE_ID,
       emailParams,
       process.env.REACT_APP_EMAILJS_PUBLIC_KEY,
     );
@@ -322,15 +322,14 @@ export const createPaymentIntent = async (totalInCents) => {
   }
   return paymentIntentData.clientSecret;
 };
-export const sendOrderConfirmationEmail = async (
-  { name,
-    emailAddress,
-    costs,
-    itemsPurchased,
-    pickupLocation,
-    orderId
-  }
-) => {
+export const sendOrderConfirmationEmail = async ({
+  name,
+  emailAddress,
+  costs,
+  itemsPurchased,
+  pickupLocation,
+  orderId,
+}) => {
   const emailParams = {
     to_name: name,
     to_email: emailAddress,

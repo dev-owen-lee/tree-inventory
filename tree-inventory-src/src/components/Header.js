@@ -25,7 +25,6 @@ const Header = forwardRef((props, ref) => {
 
   const checkForEvents = async () => {
     const events = await getEvents();
-    console.log(events);
     setShowEvents(events.length !== 0);
   };
   useEffect(() => {

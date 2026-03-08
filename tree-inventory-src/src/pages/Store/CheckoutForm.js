@@ -11,7 +11,7 @@ import {
   postFormData,
   postPendingEtransfer,
   sendOrderConfirmationEmail,
-  updateInventory
+  updateInventory,
 } from "../../components/api/api";
 import Button from "../../components/Button/Button";
 import { formatCurrency } from "../../utility/UtilityFuncs";
@@ -21,7 +21,12 @@ import {
 } from "../../utility/validatePayment";
 import "./checkoutForm.scss";
 
-function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderComplete }) {
+function CheckoutForm({
+  pickupLocations,
+  getTotals,
+  appliedCoupons,
+  onOrderComplete,
+}) {
   const [formData, setFormData] = useState({
     date: "",
     name: "",
@@ -88,19 +93,17 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
 
     // Validate calculations before proceeding
     const totals = getTotals();
-    console.log('validating totals', totals);
     const validation = validatePaymentCalculations(
       totals,
       cartItems,
       appliedCoupons,
-      payWithCreditCard
+      payWithCreditCard,
     );
-    console.log('validation', validation);
     if (!validation.isValid) {
       console.error("Payment validation failed:", validation.errors);
       setPaymentError(true);
       alert(
-        "There was an error calculating your order total. Please refresh the page and try again."
+        "There was an error calculating your order total. Please refresh the page and try again.",
       );
       return;
     }
@@ -156,13 +159,13 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
           const stripeAmount = result.paymentIntent.amount;
           const stripeValidation = validateStripeAmount(
             stripeAmount,
-            totals.total
+            totals.total,
           );
 
           if (!stripeValidation.isValid) {
             console.error(
               "Stripe amount validation failed:",
-              stripeValidation.errors
+              stripeValidation.errors,
             );
             // Log but don't block - payment already succeeded
             // This is a safety check for monitoring
@@ -173,7 +176,6 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
             (item) =>
               `${item.size ? `${item.size} - ` : ""} ${item.title}(${item.numInCart})`,
           );
-          console.log("Sending confirmation email for this order:", updatedFormData);
 
           // Ensure credit card fee is 0 for e-transfer, use correct total
           const emailCosts = {
@@ -181,23 +183,21 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
             total: formatCurrency(finalTotal), // Use finalTotal which excludes credit fee for e-transfer
             couponSavings: formatCurrency(totals.couponSavings),
             tax: formatCurrency(totals.tax),
-            credit: formatCurrency(payWithCreditCard ? totals.credit : 0) // 0 for e-transfer
+            credit: formatCurrency(payWithCreditCard ? totals.credit : 0), // 0 for e-transfer
           };
 
-          const response = await sendOrderConfirmationEmail(
-            {
-              name: formData.name,
-              emailAddress: formData.email,
-              costs: emailCosts,
-              itemsPurchased: itemsPurchased.join("\n"),
-              pickupLocation: formData.pickupLocation,
-              orderId: updatedFormData.orderId
-            }
-          );
+          const response = await sendOrderConfirmationEmail({
+            name: formData.name,
+            emailAddress: formData.email,
+            costs: emailCosts,
+            itemsPurchased: itemsPurchased.join("\n"),
+            pickupLocation: formData.pickupLocation,
+            orderId: updatedFormData.orderId,
+          });
           if (response) {
-            console.log('Email sent successfully');
+            console.log("Email sent successfully");
           } else {
-            console.error('Failed to send email');
+            throw new Error("Failed to send email");
           }
         } else {
           throw new Error("Payment not successful");
@@ -223,7 +223,6 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
       }
 
       // Navigate BEFORE clearing cart to prevent Checkout.js useEffect from redirecting
-      console.log('navigating to thank you', `/store/thank-you?payWithCreditCard=${payWithCreditCard}&orderId=${updatedFormData.orderId}&grandTotal=${grandTotal}`);
       navigate(
         `/thank-you?payWithCreditCard=${payWithCreditCard}&orderId=${updatedFormData.orderId}&grandTotal=${grandTotal}`,
       );
@@ -376,10 +375,10 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
                 {payWithCreditCard
                   ? formatCurrency(getTotals().total)
                   : formatCurrency(
-                    getTotals().subtotal -
-                    getTotals().couponSavings +
-                    getTotals().tax,
-                  )}
+                      getTotals().subtotal -
+                        getTotals().couponSavings +
+                        getTotals().tax,
+                    )}
               </h2>
             </span>
           </div>
@@ -440,8 +439,8 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
                 <span className="dollar-total">
                   {formatCurrency(
                     getTotals().subtotal -
-                    getTotals().couponSavings +
-                    getTotals().tax,
+                      getTotals().couponSavings +
+                      getTotals().tax,
                   )}
                   $
                 </span>{" "}
@@ -456,10 +455,10 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
             <br />
           </div>
         )}
-        {!paymentError &&
+        {!paymentError && (
           <Button
             type="submit"
-            className={`submit-button button-animation ${submitting ? 'submitting' : ''}`}
+            className={`submit-button button-animation ${submitting ? "submitting" : ""}`}
             disabled={submitting || (payWithCreditCard && !paymentElementReady)}
           >
             {submitting ? (
@@ -471,16 +470,13 @@ function CheckoutForm({ pickupLocations, getTotals, appliedCoupons, onOrderCompl
                     : "Submitting Order..."}
                 </p>
               </div>
+            ) : payWithCreditCard ? (
+              <p>Complete Order</p>
             ) : (
-              payWithCreditCard ? (
-                <p>Complete Order</p>
-              ) : (
-                <p>Pay with E-Transfer</p>
-              )
+              <p>Pay with E-Transfer</p>
             )}
           </Button>
-        }
-
+        )}
       </div>
     </form>
   );

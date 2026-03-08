@@ -123,7 +123,6 @@ export default function BookingCalendar({
       // Check if all requests failed
       const allFailed = results.every((result) => !result.bookingPeriods);
       if (allFailed && results.length > 0) {
-        console.log(allFailed, results);
         throw new Error("Unable to load availability data from any source");
       }
 

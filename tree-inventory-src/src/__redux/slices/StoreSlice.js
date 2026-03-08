@@ -117,7 +117,6 @@ export const storeSlice = createSlice({
       state.numItemsInCart -= numItemsRemoved;
     },
     clearCart: (state, action) => {
-      console.log('clearing cart');
       state.cartContents = [];
       state.numItemsInCart = 0;
     },

@@ -14,6 +14,18 @@ import {
 } from "../api/api";
 import eventsFallbackImage from "../../assets/images/events.png";
 import "./eventRegistrationModal.scss";
+import CloseButton from "components/CloseButton";
+
+const getEventImageUrl = (url) => {
+  if (!url || typeof url !== "string") return url;
+  const fileIdMatch =
+    url.match(/\/file\/d\/([^/]+)/) || url.match(/[?&]id=([^&]+)/);
+  if (fileIdMatch) {
+    const backend = process.env.REACT_APP_BACKEND_URL || "";
+    return `${backend}/api/image-proxy?id=${encodeURIComponent(fileIdMatch[1])}`;
+  }
+  return url;
+};
 
 const StripePaymentForm = ({
   onPaymentSuccess,
@@ -68,6 +80,18 @@ const StripePaymentForm = ({
   );
 };
 
+const formatDateWithWeekday = (dateStr) => {
+  if (!dateStr) return null;
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  return new Intl.DateTimeFormat("en-CA", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(d);
+};
+
 const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -77,23 +101,33 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
   const [error, setError] = useState("");
   const [stripePromise, setStripePromise] = useState(null);
   const [clientSecret, setClientSecret] = useState("");
+  const [showConfirmation, setShowConfirmation] = useState(false);
 
   const eventName = (event?.NAME || event?.name || "").toString().trim();
   const eventTitle = eventName;
   const eventDescription = event?.DESCRIPTION || event?.description || "";
-  const eventImage =
+  const eventImage = getEventImageUrl(
     event?.["IMAGE URL"] ||
-    event?.["Image URL"] ||
-    event?.imageUrl ||
-    eventsFallbackImage;
-  const reservationCost = parseFloat(
-    event?.["RESERVATION COST"] || event?.reservationCost || 0,
+      event?.["Image URL"] ||
+      event?.imageUrl ||
+      eventsFallbackImage,
   );
+  // Reservation cost might be like "$30.00"; remove non-numeric and '.' chars, then parse
+  const reservationCostRaw =
+    event?.["RESERVATION COST"] || event?.reservationCost || 0;
+  const reservationCost =
+    typeof reservationCostRaw === "string"
+      ? parseFloat(reservationCostRaw.replace(/[^0-9.]/g, ""))
+      : parseFloat(reservationCostRaw) || 0;
   const customFormLink =
     event?.["CUSTOM FORM LINK"] ||
     event?.["CUSTOM FORM LINK (optional)"] ||
     event?.customFormLink ||
     "";
+  const eventDate = event?.DATE || event?.date;
+  const eventTime = event?.TIME || event?.time;
+  const eventLocation = event?.LOCATION || event?.location;
+  const formattedDate = formatDateWithWeekday(eventDate) || eventDate;
 
   useEffect(() => {
     if (isOpen) {
@@ -141,8 +175,8 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
         email: email.trim(),
         phone: phone.trim(),
         dietaryRestrictions: dietaryRestrictions.trim(),
-        stripePaymentIntentId: paymentIntent.id,
-        reservationCost,
+        amountPaid: reservationCost,
+        paidWith: "Credit",
       });
       const receiptUrl = await getStripeReceiptUrl(paymentIntent.id);
       // await sendEventConfirmationEmail({
@@ -152,8 +186,7 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
       //   customFormLink,
       //   receiptUrl,
       // });
-      onSuccess?.();
-      handleClose();
+      setShowConfirmation(true);
     } catch (err) {
       setError("Registration failed. Please try again.");
     } finally {
@@ -181,16 +214,17 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
         email: email.trim(),
         phone: phone.trim(),
         dietaryRestrictions: dietaryRestrictions.trim(),
+        amountPaid: reservationCost,
+        paidWith: "No Payment",
       });
-      await sendEventConfirmationEmail({
-        name: name.trim(),
-        email: email.trim(),
-        eventTitle,
-        customFormLink,
-        receiptUrl: null,
-      });
-      onSuccess?.();
-      handleClose();
+      // await sendEventConfirmationEmail({
+      //   name: name.trim(),
+      //   email: email.trim(),
+      //   eventTitle,
+      //   customFormLink,
+      //   receiptUrl: null,
+      // });
+      setShowConfirmation(true);
     } catch (err) {
       setError("Registration failed. Please try again.");
     } finally {
@@ -206,142 +240,217 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
       setDietaryRestrictions("");
       setError("");
       setClientSecret("");
+      setShowConfirmation(false);
       onClose();
     }
+  };
+
+  const handleConfirmationDone = () => {
+    onSuccess?.();
+    handleClose();
   };
 
   if (!isOpen) return null;
 
   const needsPayment = reservationCost > 0 && clientSecret;
 
+  const handleOverlayClick = () => {
+    if (showConfirmation) {
+      handleConfirmationDone();
+    } else {
+      handleClose();
+    }
+  };
+
   return (
-    <div className="event-registration-overlay" onClick={handleClose}>
+    <div className="event-registration-overlay" onClick={handleOverlayClick}>
       <div
         className="event-registration-modal"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           className="modal-close-button"
-          onClick={handleClose}
-          disabled={isSubmitting}
+          onClick={handleOverlayClick}
+          disabled={isSubmitting && !showConfirmation}
           aria-label="Close"
         >
-          ×
+          <CloseButton size={24} />
         </button>
-        <div className="modal-layout">
-          <div className="modal-panel modal-panel-image">
-            <img src={eventImage} alt={eventTitle} className="modal-image" />
-            <div className="modal-image-overlay">
-              <h2 className="modal-title">{eventTitle}</h2>
-              {eventDescription && (
-                <p className="modal-description">{eventDescription}</p>
+        {showConfirmation ? (
+          <div className="modal-confirmation">
+            <div className="modal-confirmation-icon">✓</div>
+            <h2 className="modal-confirmation-title">Thank you!</h2>
+            <p className="modal-confirmation-message">
+              Your spot has been reserved. You should receive a confirmation
+              email shortly with event details and next steps.
+            </p>
+            <div className="modal-confirmation-details">
+              <h3>{eventTitle}</h3>
+              {formattedDate && (
+                <p>
+                  <strong>Date:</strong> {formattedDate}
+                  {eventTime ? ` at ${eventTime}` : ""}
+                </p>
+              )}
+              {eventLocation && (
+                <p>
+                  <strong>Location:</strong> {eventLocation}
+                </p>
               )}
               {reservationCost > 0 && (
-                <p className="modal-reservation-cost">
-                  ${reservationCost.toFixed(2)} CAD
+                <p>
+                  <strong>Reservation cost:</strong> $
+                  {reservationCost.toFixed(2)} CAD
+                </p>
+              )}
+              {customFormLink && (
+                <p className="modal-confirmation-form-link">
+                  <a
+                    href={customFormLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Complete additional form →
+                  </a>
                 </p>
               )}
             </div>
-          </div>
-          <div className="modal-panel modal-panel-form">
-            <h3 className="form-heading">Reserve Your Spot</h3>
-            <form
-              onSubmit={
-                reservationCost > 0 && !clientSecret
-                  ? (e) => e.preventDefault()
-                  : needsPayment
-                    ? handleSubmit
-                    : handleNoRetainerSubmit
-              }
-              className="registration-form"
+            <button
+              type="button"
+              className="modal-confirmation-done"
+              onClick={handleConfirmationDone}
             >
-              <div className="form-group">
-                <label htmlFor="name">Name *</label>
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                  disabled={isSubmitting}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="email">Email *</label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  disabled={isSubmitting}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="phone">Phone</label>
-                <input
-                  id="phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="(555) 123-4567"
-                  disabled={isSubmitting}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="dietary">Dietary restrictions</label>
-                <input
-                  id="dietary"
-                  type="text"
-                  value={dietaryRestrictions}
-                  onChange={(e) => setDietaryRestrictions(e.target.value)}
-                  placeholder="Optional"
-                  disabled={isSubmitting}
-                />
-              </div>
-              {error && <div className="error-message">{error}</div>}
-              {needsPayment ? (
-                <Elements stripe={stripePromise} options={{ clientSecret }}>
-                  <StripePaymentForm
-                    onPaymentSuccess={handleStripePaymentSuccess}
-                    onPaymentError={handleStripePaymentError}
-                    isSubmitting={isSubmitting}
-                  />
-                </Elements>
-              ) : !clientSecret && reservationCost > 0 ? (
-                <div className="loading-feedback">
-                  <div className="loading-spinner" />
-                  <p>Loading payment form...</p>
-                </div>
-              ) : null}
-              <div className="form-actions">
-                <button
-                  type="button"
-                  className="cancel-button"
-                  onClick={handleClose}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="confirm-button"
-                  disabled={
-                    isSubmitting || (reservationCost > 0 && !clientSecret)
-                  }
-                >
-                  {isSubmitting
-                    ? "Processing..."
-                    : reservationCost > 0 && !clientSecret
-                      ? "Loading..."
-                      : "Reserve Spot"}
-                </button>
-              </div>
-            </form>
+              Done
+            </button>
           </div>
-        </div>
+        ) : (
+          <div className="modal-layout">
+            <div className="modal-panel modal-panel-image">
+              <img
+                src={eventImage}
+                alt={eventTitle}
+                className="modal-image"
+                referrerPolicy="no-referrer"
+              />
+              <div className="modal-image-overlay">
+                <h2 className="modal-title">{eventTitle}</h2>
+                {eventDescription &&
+                  eventDescription.split(/\n\n+/).map((para, i) => (
+                    <p
+                      key={i}
+                      className="modal-description"
+                      style={{ whiteSpace: "pre-line" }}
+                    >
+                      {para.trim()}
+                    </p>
+                  ))}
+                {reservationCost > 0 && (
+                  <p className="modal-reservation-cost">
+                    ${reservationCost.toFixed(2)} CAD
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="modal-panel modal-panel-form">
+              <h3 className="form-heading">Reserve Your Spot</h3>
+              <form
+                onSubmit={
+                  reservationCost > 0 && !clientSecret
+                    ? (e) => e.preventDefault()
+                    : needsPayment
+                      ? handleSubmit
+                      : handleNoRetainerSubmit
+                }
+                className="registration-form"
+              >
+                <div className="form-group">
+                  <label htmlFor="name">Name *</label>
+                  <input
+                    id="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="email">Email *</label>
+                  <input
+                    id="email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="your@email.com"
+                    disabled={isSubmitting}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="phone">Phone</label>
+                  <input
+                    id="phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="(555) 123-4567"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="dietary">Dietary restrictions</label>
+                  <input
+                    id="dietary"
+                    type="text"
+                    value={dietaryRestrictions}
+                    onChange={(e) => setDietaryRestrictions(e.target.value)}
+                    placeholder="Optional"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                {error && <div className="error-message">{error}</div>}
+                {needsPayment ? (
+                  <Elements stripe={stripePromise} options={{ clientSecret }}>
+                    <StripePaymentForm
+                      onPaymentSuccess={handleStripePaymentSuccess}
+                      onPaymentError={handleStripePaymentError}
+                      isSubmitting={isSubmitting}
+                    />
+                  </Elements>
+                ) : !clientSecret && reservationCost > 0 ? (
+                  <div className="loading-feedback">
+                    <div className="loading-spinner" />
+                    <p>Loading payment form...</p>
+                  </div>
+                ) : null}
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="cancel-button"
+                    onClick={handleClose}
+                    disabled={isSubmitting}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="confirm-button"
+                    disabled={
+                      isSubmitting || (reservationCost > 0 && !clientSecret)
+                    }
+                  >
+                    {isSubmitting
+                      ? "Processing..."
+                      : reservationCost > 0 && !clientSecret
+                        ? "Loading..."
+                        : "Reserve Spot"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
