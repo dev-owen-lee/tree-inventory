@@ -24,12 +24,15 @@ const Footer = () => {
           className="contact-pair link"
           href="https://www.facebook.com/people/Maple-Grove-Permaculture/100037322333641/"
         >
-          <span>Maple Grove Permaculture</span>
           <img src={FBIcon} alt="Facebook" className="fb-icon" />
+          <span>Maple Grove Permaculture</span>
         </a>
+        <Link className="contact-pair link" to="/donate">
+          $<p>Donate</p>
+        </Link>
         <Link className="contact-pair link" to="/admin">
-          <p>Admin</p>
           <img src={adminIcon} alt="Admin" className="admin-icon" />
+          <p>Admin</p>
         </Link>
       </div>
     </footer>

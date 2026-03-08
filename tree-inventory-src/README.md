@@ -21,4 +21,4 @@ heroku login
 heroku auth:token  
 git add \*  
 git commit -m "message"  
-git push https://heroku:<token>@git.heroku.com/tree-inventory-backend.git main
+git push https://heroku:<token>@git.heroku.com/backend-tree-inventory.git main

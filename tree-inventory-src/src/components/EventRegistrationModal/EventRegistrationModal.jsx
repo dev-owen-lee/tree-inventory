@@ -30,6 +30,7 @@ const getEventImageUrl = (url) => {
 const StripePaymentForm = ({
   onPaymentSuccess,
   onPaymentError,
+  reservationCost,
   isSubmitting,
 }) => {
   const stripe = useStripe();
@@ -69,6 +70,7 @@ const StripePaymentForm = ({
         paymentError ? "payment-error" : ""
       }`}
     >
+      <p>Cost Today: ${reservationCost.toFixed(2)}</p>
       <PaymentElement />
       {paymentError && (
         <div className="payment-error-message">
@@ -120,10 +122,9 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
       ? parseFloat(reservationCostRaw.replace(/[^0-9.]/g, ""))
       : parseFloat(reservationCostRaw) || 0;
   const customFormLink =
-    event?.["CUSTOM FORM LINK"] ||
-    event?.["CUSTOM FORM LINK (optional)"] ||
-    event?.customFormLink ||
-    "";
+    event?.["CUSTOM FORM LINK"] || event?.customFormLink || "";
+
+  console.log(event);
   const eventDate = event?.DATE || event?.date;
   const eventTime = event?.TIME || event?.time;
   const eventLocation = event?.LOCATION || event?.location;
@@ -346,13 +347,17 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
                   ))}
                 {reservationCost > 0 && (
                   <p className="modal-reservation-cost">
-                    ${reservationCost.toFixed(2)} CAD
+                    ${reservationCost.toFixed(2)} Deposit
                   </p>
                 )}
               </div>
             </div>
             <div className="modal-panel modal-panel-form">
-              <h3 className="form-heading">Reserve Your Spot</h3>
+              <div className="form-heading">
+                <h3>Reserve Your Spot</h3>
+                <p>{eventDate}</p>
+                <p>{eventLocation}</p>
+              </div>
               <form
                 onSubmit={
                   reservationCost > 0 && !clientSecret
@@ -409,13 +414,31 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
                     disabled={isSubmitting}
                   />
                 </div>
+                {customFormLink && (
+                  <div className="form-group">
+                    <p>
+                      Please fill out this form so we can make sure you're all
+                      set for the event.
+                    </p>
+                    <a
+                      className="custom-form-link"
+                      href={customFormLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      → {customFormLink}
+                    </a>
+                  </div>
+                )}
                 {error && <div className="error-message">{error}</div>}
+
                 {needsPayment ? (
                   <Elements stripe={stripePromise} options={{ clientSecret }}>
                     <StripePaymentForm
                       onPaymentSuccess={handleStripePaymentSuccess}
                       onPaymentError={handleStripePaymentError}
                       isSubmitting={isSubmitting}
+                      reservationCost={reservationCost}
                     />
                   </Elements>
                 ) : !clientSecret && reservationCost > 0 ? (

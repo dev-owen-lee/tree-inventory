@@ -2,73 +2,94 @@
 @import "../assets/page-layout.scss";
 
 .footer {
-  // background-color: var(--color-light); // Example background color
-  padding: 20px 10vw;
-  // margin-top: 1em;
-  // height: 8em;
+  padding: 2rem 10vw;
   width: 100%;
   position: relative;
   display: flex;
-  background-color: var(--color-green-100);
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, var(--color-green-100) 0%, var(--color-green-200) 100%);
   justify-content: space-between;
   align-items: center;
+  gap: 1.5rem;
+  border-top: 2px solid var(--color-green-300);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
 
-  @media (max-width: 750px) {
-    padding: 20px 5px;
+  @media (max-width: 768px) {
+    padding: 1.5rem 0.75rem;
+    gap: 1.25rem;
   }
 
   @media (max-width: 570px) {
     flex-direction: column;
-    gap: 1em;
+    align-items: stretch;
+    padding: 1.5rem 1rem;
+    gap: 1.5rem;
     font-size: 14px;
   }
 
   .left,
   .right {
     display: flex;
-    flex-direction: row;
     flex-direction: column;
-    gap: 1em;
+    gap: 0.75rem;
     color: var(--color-dark);
-    font-weight: bold;
-    width: 100%;
-    padding-inline: 5%;
+    font-weight: 600;
+  }
+
+  .left {
+    gap: 0.75rem;
   }
 
   .right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-
-    p,
-    a {
-      color: var(--color-dark);
-    }
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
 
     @media (max-width: 570px) {
-      align-items: flex-start;
-      .contact-pair{
-        flex-direction: row-reverse;
-      }
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
     }
   }
 
   .contact-pair {
     display: flex;
     align-items: center;
-    gap: 1em;
+    gap: 0.6em;
     text-decoration: none;
+    color: var(--color-dark);
+    transition: color 0.2s ease;
 
     img {
-      width: 2em;
-      max-width: 50px;
-      height: 2em;
-      max-height: 50px;
+      width: 1.5em;
+      height: 1.5em;
+      flex-shrink: 0;
+      opacity: 0.9;
     }
-    
+
+    p {
+      margin: 0;
+      font-weight: 600;
+    }
   }
 
-  .link:hover {
-    color: var(--color-purple-100);
+  .link {
+    padding: 0.4em 0.9em;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    transition: all 0.2s ease;
+
+    &:hover {
+      color: var(--color-purple-300);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    @media (max-width: 570px) {
+      padding: 0.6em 1em;
+      border-radius: $borderRadius;
+    }
   }
 }

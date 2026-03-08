@@ -78,6 +78,20 @@ export const registerForEvent = async ({
   return response.json();
 };
 
+export const createDonationPaymentIntent = async (amountCents) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/stripe/create-payment-intent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount: amountCents }),
+    },
+  );
+  if (!response.ok) return null;
+  const data = await response.json();
+  return data.clientSecret;
+};
+
 export const createGratuityPaymentLink = async (eventName, name, email) => {
   const response = await fetch(
     `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/create-gratuity-link`,

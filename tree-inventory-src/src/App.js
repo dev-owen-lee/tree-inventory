@@ -24,6 +24,7 @@ import { setIsMobile } from "./__redux/slices/AppSlice";
 import ThankYou from "./pages/Store/ThankYou";
 import Services from "./pages/Services/Services";
 import Events from "./pages/Events/Events";
+import Donate from "./pages/Donate/Donate";
 
 function App() {
   const [loading, setLoading] = useState(true);
@@ -108,6 +109,7 @@ function App() {
                 </PageWrapper>
               }
             />
+            <Route path="/donate" element={<Donate />} />
           </Routes>
           <Footer />
         </AppContent>

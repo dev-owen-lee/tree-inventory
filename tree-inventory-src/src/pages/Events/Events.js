@@ -75,7 +75,7 @@ const EventCard = ({ event, onReserve }) => {
             )}
             <span className="event-list-item-cost">
               {reservationCost > 0
-                ? `$${reservationCost.toFixed(2)} CAD`
+                ? `$${reservationCost.toFixed(2)} Deposit`
                 : "FREE"}
             </span>
           </div>
