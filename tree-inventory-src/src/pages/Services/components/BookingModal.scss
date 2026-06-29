@@ -13,7 +13,6 @@
   align-items: center;
   z-index: 1000;
   padding: 20px;
-
   backdrop-filter: blur(4px);
 }
 
@@ -23,7 +22,7 @@
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
   max-width: 500px;
   width: 100%;
-  margin-top: 2em;
+  margin-top:6em;
   max-height: 80vh;
   overflow-y: auto;
   animation: modalSlideIn 0.3s ease-out;
@@ -288,6 +287,22 @@
         transform: translateY(0);
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
       }
+    }
+  }
+}
+
+.booking-complete {
+  .payment-notice {
+    margin-bottom: 0;
+  }
+
+  .booking-complete-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+
+    .Button {
+      justify-content: center;
     }
   }
 }

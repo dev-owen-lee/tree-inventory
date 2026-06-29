@@ -3,6 +3,7 @@ import { useTable } from "react-table";
 import "./transferTable.scss";
 import { Modal } from "../pages/Admin/Admin";
 import { updateInventory, getOrderDetails } from "./api/api";
+
 const TransferTable = ({ data, onSelectedRowsChange }) => {
   const [selectedRows, setSelectedRows] = useState([]);
   const [tableData, setTableData] = useState(data);

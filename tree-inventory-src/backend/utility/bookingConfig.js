@@ -28,7 +28,10 @@ function getAdminSetting(adminSettings, key) {
 }
 
 function getGlobalBookingBounds(adminSettings) {
-  const fromKeyFuture = parseInt(getAdminSetting(adminSettings, "MAX_FUTURE_DAYS"), 10);
+  const fromKeyFuture = parseInt(
+    getAdminSetting(adminSettings, "MAX_FUTURE_DAYS"),
+    10,
+  );
   const fromKeyDuration = parseInt(
     getAdminSetting(adminSettings, "MAX_BOOKING_DURATION"),
     10,
@@ -53,6 +56,8 @@ function normalizePropertyRow(row) {
 
   const cleaningFee = parseFloat(normalized.cleaning_fee);
   const nightlyRate = parseFloat(normalized.nightly_rate);
+  const weekdayRaw = normalized.weekday_nightly_rate;
+  const weekdayNightlyRate = parseFloat(weekdayRaw);
   const maxFutureDays = parseInt(normalized.max_future_days, 10);
   const maxBookingDuration = parseInt(normalized.max_booking_duration, 10);
 
@@ -65,6 +70,13 @@ function normalizePropertyRow(row) {
       .toLowerCase(),
     cleaningFee: Number.isFinite(cleaningFee) ? cleaningFee : 0,
     nightlyRate: Number.isFinite(nightlyRate) ? nightlyRate : 0,
+    weekdayNightlyRate:
+      weekdayRaw !== undefined &&
+      weekdayRaw !== null &&
+      weekdayRaw.toString().trim() !== "" &&
+      Number.isFinite(weekdayNightlyRate)
+        ? weekdayNightlyRate
+        : null,
     displayPrice: (normalized.display_price || "").toString().trim(),
     paymentHeader: (normalized.payment_header || "").toString().trim(),
     paymentBody: (normalized.payment_body || "").toString().trim(),
@@ -90,6 +102,7 @@ function buildFallbackProperties(adminSettings) {
       pricingModel: "gift_economy",
       cleaningFee: chargeDome ? globalCleaning : 0,
       nightlyRate: 0,
+      weekdayNightlyRate: null,
       displayPrice: "$40 Minimum + Pay-What-Feels-Right",
       paymentHeader:
         getAdminSetting(adminSettings, "DOME_PAYMENT_INFORMATION_HEADER") ||
@@ -106,6 +119,7 @@ function buildFallbackProperties(adminSettings) {
       pricingModel: "gift_economy",
       cleaningFee: chargeYurt ? globalCleaning : 0,
       nightlyRate: 0,
+      weekdayNightlyRate: null,
       displayPrice: "Pay-What-Feels-Right",
       paymentHeader:
         getAdminSetting(adminSettings, "YURT_PAYMENT_INFORMATION_HEADER") ||
@@ -124,6 +138,155 @@ function resolveBookingBounds(globalBounds, property) {
     MAX_FUTURE_DAYS: property?.maxFutureDays ?? globalBounds.MAX_FUTURE_DAYS,
     MAX_BOOKING_DURATION:
       property?.maxBookingDuration ?? globalBounds.MAX_BOOKING_DURATION,
+  };
+}
+
+function parseLocalDate(dateInput) {
+  if (typeof dateInput === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+    const [year, month, day] = dateInput.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+  return new Date(dateInput);
+}
+
+function countNights(startDate, endDate) {
+  const start = parseLocalDate(startDate);
+  const end = parseLocalDate(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return 0;
+  }
+  return Math.max(
+    0,
+    Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)),
+  );
+}
+
+function isWeekdayNight(date) {
+  const day = date.getDay();
+  return day >= 0 && day <= 4;
+}
+
+function roundMoney(amount) {
+  return Math.round(amount * 100) / 100;
+}
+
+function calculateNightlyBreakdown(property, startDate, endDate) {
+  const nightlyRate = property?.nightlyRate ?? 0;
+  const weekdayRate = property?.weekdayNightlyRate;
+  const hasWeekdayRateOverride =
+    weekdayRate !== null && weekdayRate !== undefined;
+
+  const nights = countNights(startDate, endDate);
+  if (!hasWeekdayRateOverride) {
+    return {
+      nights,
+      weekdayNights: 0,
+      weekendNights: nights,
+      weekdayNightlyRate: null,
+      weekdaySubtotal: 0,
+      weekendSubtotal: roundMoney(nightlyRate * nights),
+      nightlySubtotal: roundMoney(nightlyRate * nights),
+      hasWeekdayRateOverride: false,
+    };
+  }
+
+  const start = parseLocalDate(startDate);
+  const end = parseLocalDate(endDate);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return {
+      nights: 0,
+      weekdayNights: 0,
+      weekendNights: 0,
+      weekdayNightlyRate: weekdayRate,
+      weekdaySubtotal: 0,
+      weekendSubtotal: 0,
+      nightlySubtotal: 0,
+      hasWeekdayRateOverride: true,
+    };
+  }
+
+  let weekdayNights = 0;
+  let weekendNights = 0;
+  let weekdaySubtotal = 0;
+  let weekendSubtotal = 0;
+  const current = new Date(start);
+
+  while (current < end) {
+    if (isWeekdayNight(current)) {
+      weekdayNights += 1;
+      weekdaySubtotal += weekdayRate;
+    } else {
+      weekendNights += 1;
+      weekendSubtotal += nightlyRate;
+    }
+    current.setDate(current.getDate() + 1);
+  }
+
+  return {
+    nights: weekdayNights + weekendNights,
+    weekdayNights,
+    weekendNights,
+    weekdayNightlyRate: weekdayRate,
+    weekdaySubtotal: roundMoney(weekdaySubtotal),
+    weekendSubtotal: roundMoney(weekendSubtotal),
+    nightlySubtotal: roundMoney(weekdaySubtotal + weekendSubtotal),
+    hasWeekdayRateOverride: true,
+  };
+}
+
+function calculateBookingQuote(property, startDate, endDate) {
+  const pricingModel = property?.pricingModel || "gift_economy";
+  const cleaningFee = property?.cleaningFee ?? 0;
+  const nightlyRate = property?.nightlyRate ?? 0;
+  const isFixedNightly = pricingModel === "fixed_nightly";
+
+  const nightlyBreakdown = isFixedNightly
+    ? calculateNightlyBreakdown(property, startDate, endDate)
+    : {
+        nights: countNights(startDate, endDate),
+        weekdayNights: 0,
+        weekendNights: 0,
+        weekdayNightlyRate: null,
+        weekdaySubtotal: 0,
+        weekendSubtotal: 0,
+        nightlySubtotal: 0,
+        hasWeekdayRateOverride: false,
+      };
+
+  let subtotal = 0;
+  let hst = 0;
+
+  if (isFixedNightly) {
+    subtotal = roundMoney(cleaningFee + nightlyBreakdown.nightlySubtotal);
+    hst = roundMoney(subtotal * 0.14);
+  } else {
+    subtotal = roundMoney(cleaningFee);
+    hst = roundMoney(cleaningFee * 0.14);
+  }
+
+  const preCreditTotal = roundMoney(subtotal + hst);
+  const creditCardFee = roundMoney(preCreditTotal * 0.03);
+  const etransferTotal = preCreditTotal;
+  const creditCardTotal = roundMoney(preCreditTotal + creditCardFee);
+
+  return {
+    nights: nightlyBreakdown.nights,
+    pricingModel,
+    cleaningFee,
+    nightlyRate,
+    weekdayNightlyRate: nightlyBreakdown.weekdayNightlyRate,
+    weekdayNights: nightlyBreakdown.weekdayNights,
+    weekendNights: nightlyBreakdown.weekendNights,
+    weekdaySubtotal: nightlyBreakdown.weekdaySubtotal,
+    weekendSubtotal: nightlyBreakdown.weekendSubtotal,
+    hasWeekdayRateOverride: nightlyBreakdown.hasWeekdayRateOverride,
+    nightlySubtotal: nightlyBreakdown.nightlySubtotal,
+    subtotal,
+    hst,
+    creditCardFee,
+    etransferTotal,
+    creditCardTotal,
+    requiresPayment: etransferTotal > 0,
   };
 }
 
@@ -162,11 +325,7 @@ async function getPropertyById(auth, readDataFromSheet, propertyId) {
   return properties.find((p) => p.propertyId === id) || null;
 }
 
-async function getResolvedBookingBounds(
-  auth,
-  readDataFromSheet,
-  propertyId,
-) {
+async function getResolvedBookingBounds(auth, readDataFromSheet, propertyId) {
   let adminSettings = [];
   try {
     adminSettings = (await readDataFromSheet(auth, "Admin")) || [];
@@ -190,4 +349,6 @@ module.exports = {
   getResolvedBookingBounds,
   normalizePropertyRow,
   resolveBookingBounds,
+  countNights,
+  calculateBookingQuote,
 };

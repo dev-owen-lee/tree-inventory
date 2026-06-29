@@ -316,6 +316,43 @@ export const getBookingBounds = async (propertyId) => {
   }
 };
 
+export const getBookingQuote = async (propertyId, startDate, endDate) => {
+  try {
+    const params = new URLSearchParams({ startDate, endDate });
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/properties/${encodeURIComponent(propertyId)}/quote?${params}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error("api.js: Error retrieving booking quote:", error);
+    return null;
+  }
+};
+
+export const createBookingPaymentIntent = async (
+  propertyId,
+  startDate,
+  endDate,
+) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/properties/create-payment-intent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ propertyId, startDate, endDate }),
+    },
+  );
+  if (!response.ok) {
+    console.error("HTTP Error:", response.statusText);
+    return null;
+  }
+  const data = await response.json();
+  return data?.clientSecret || null;
+};
+
 export const buildBookingReportData = ({
   name,
   email,
@@ -482,6 +519,9 @@ export const sendBookingConfirmationEmail = async (
   emailAddress,
   rentalStart,
   rentalEnd,
+  pricingModel = "gift_economy",
+  amountPaid = 0,
+  paymentMethod = "none",
 ) => {
   const options = {
     year: "numeric",
@@ -509,7 +549,12 @@ export const sendBookingConfirmationEmail = async (
     time: formattedDate,
     rental_start: formatRentalDate(rentalStart),
     rental_end: formatRentalDate(rentalEnd),
-    message: getConfirmationMessage(rentalName),
+    message: getConfirmationMessage(
+      rentalName,
+      pricingModel,
+      amountPaid,
+      paymentMethod,
+    ),
   };
 
   try {
