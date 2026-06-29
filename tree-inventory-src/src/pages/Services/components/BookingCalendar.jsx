@@ -10,7 +10,7 @@ import startOfMonth from "date-fns/startOfMonth";
 import startOfWeek from "date-fns/startOfWeek";
 import subMonths from "date-fns/subMonths";
 import React, { useEffect, useState, useCallback } from "react";
-import { sendBookingConfirmationEmail } from "../../../components/api/api";
+import { sendBookingConfirmationEmail, logBookingPayment } from "../../../components/api/api";
 import "./BookingCalendar.scss";
 import BookingModal from "./BookingModal";
 import Button from "../../../components/Button/Button";
@@ -20,6 +20,8 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || "/api";
 export default function BookingCalendar({
   calendarId,
   propertyType,
+  propertyId,
+  propertyConfig,
   bookingBounds = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 },
 }) {
   const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
@@ -320,6 +322,7 @@ export default function BookingCalendar({
           name: bookingData.name,
           email: bookingData.email,
           calendarId: targetCalendarId,
+          propertyId,
         }),
       });
       const data = await res.json();
@@ -327,6 +330,16 @@ export default function BookingCalendar({
       if (!data.success) {
         throw new Error(data.message || "Booking failed");
       }
+
+      await logBookingPayment({
+        name: bookingData.name,
+        email: bookingData.email,
+        propertyDisplayName: propertyConfig?.displayName || propertyType,
+        rentalStart: startDate,
+        rentalEnd: endDate,
+        totalAmount: bookingData.totalAmount,
+        paymentMethod: bookingData.paymentMethod,
+      });
 
       setStatus("Booked successfully! Check your email for confirmation.");
 
@@ -590,6 +603,7 @@ export default function BookingCalendar({
         startDate={startDate}
         endDate={endDate}
         propertyType={propertyType}
+        propertyConfig={propertyConfig}
         onConfirm={handleBookingConfirm}
       />
     </div>

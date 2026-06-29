@@ -21,13 +21,12 @@ const { google } = require("googleapis");
 const path = require("path");
 const fs = require("fs");
 const ICAL = require("ical.js");
-
-// BOOKING BOUNDS CONFIGURATION
-// These variables control booking limits and can be made configurable later
-const BOOKING_BOUNDS = {
-  MAX_FUTURE_DAYS: 60, // Maximum days in the future users can book (2 weeks)
-  MAX_BOOKING_DURATION: 5, // Maximum consecutive days that can be booked at once
-};
+const {
+  getGlobalBookingBounds,
+  getProperties,
+  getPropertyById,
+  getResolvedBookingBounds,
+} = require("./utility/bookingConfig");
 // const corsOptions = {
 //   origin: [
 //     "https://maplegrovepermaculture.com",
@@ -123,6 +122,55 @@ app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
         error,
     );
     res.status(500).send("Error retrieving admin booking bounds");
+  }
+});
+
+app.get("/google-sheets/properties", async (req, res) => {
+  try {
+    const auth = await authorize();
+    const properties = await getProperties(auth, readDataFromSheet);
+    res.json(properties);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching properties: " + error,
+    );
+    res.status(500).send("Error retrieving properties");
+  }
+});
+
+app.get("/google-sheets/properties/:propertyId", async (req, res) => {
+  try {
+    const propertyId = decodeURIComponent(req.params.propertyId);
+    const auth = await authorize();
+    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
+    if (!property) {
+      return res.status(404).json({ error: "Property not found" });
+    }
+    res.json(property);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching property: " + error,
+    );
+    res.status(500).send("Error retrieving property");
+  }
+});
+
+app.get("/google-sheets/booking-bounds", async (req, res) => {
+  try {
+    const { propertyId } = req.query;
+    const auth = await authorize();
+    const bounds = await getResolvedBookingBounds(
+      auth,
+      readDataFromSheet,
+      propertyId,
+    );
+    res.json(bounds);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching booking bounds: " +
+        error,
+    );
+    res.status(500).send("Error retrieving booking bounds");
   }
 });
 
@@ -482,9 +530,16 @@ app.get("/stripe/receipt-url/:paymentIntentId", async (req, res) => {
   }
 });
 
-// Get booking bounds configuration
-app.get("/booking-bounds", (req, res) => {
-  res.json(BOOKING_BOUNDS);
+// Get booking bounds configuration (global defaults from Admin sheet)
+app.get("/booking-bounds", async (req, res) => {
+  try {
+    const auth = await authorize();
+    const adminSettings = (await readDataFromSheet(auth, "Admin")) || [];
+    res.json(getGlobalBookingBounds(adminSettings));
+  } catch (error) {
+    console.error("Error fetching booking bounds:", error);
+    res.json({ MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 });
+  }
 });
 
 // ICAL CALENDAR INTEGRATION
@@ -892,9 +947,16 @@ app.get("/check-availability", async (req, res) => {
 // Book a date range (insert all-day event if free)
 app.post("/book", async (req, res) => {
   try {
-    const { date, name, email, calendarId, endDate } = req.body;
+    const { date, name, email, calendarId, endDate, propertyId } = req.body;
     if (!date || !name || !email)
       return res.status(400).json({ error: "Missing fields" });
+
+    const auth = await authorize();
+    const bookingBounds = await getResolvedBookingBounds(
+      auth,
+      readDataFromSheet,
+      propertyId,
+    );
 
     // Validate booking duration if endDate is provided
     if (endDate) {
@@ -904,10 +966,10 @@ app.post("/book", async (req, res) => {
         (bookingEndDate - startDate) / (1000 * 60 * 60 * 24),
       );
 
-      if (daysDifference > BOOKING_BOUNDS.MAX_BOOKING_DURATION) {
+      if (daysDifference > bookingBounds.MAX_BOOKING_DURATION) {
         return res.status(400).json({
-          error: `Booking duration cannot exceed ${BOOKING_BOUNDS.MAX_BOOKING_DURATION} days`,
-          maxDuration: BOOKING_BOUNDS.MAX_BOOKING_DURATION,
+          error: `Booking duration cannot exceed ${bookingBounds.MAX_BOOKING_DURATION} days`,
+          maxDuration: bookingBounds.MAX_BOOKING_DURATION,
         });
       }
     }
@@ -919,10 +981,10 @@ app.post("/book", async (req, res) => {
       (bookingDate - today) / (1000 * 60 * 60 * 24),
     );
 
-    if (daysInFuture > BOOKING_BOUNDS.MAX_FUTURE_DAYS) {
+    if (daysInFuture > bookingBounds.MAX_FUTURE_DAYS) {
       return res.status(400).json({
-        error: `Cannot book more than ${BOOKING_BOUNDS.MAX_FUTURE_DAYS} days in advance`,
-        maxFutureDays: BOOKING_BOUNDS.MAX_FUTURE_DAYS,
+        error: `Cannot book more than ${bookingBounds.MAX_FUTURE_DAYS} days in advance`,
+        maxFutureDays: bookingBounds.MAX_FUTURE_DAYS,
       });
     }
 

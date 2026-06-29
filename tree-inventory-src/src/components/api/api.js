@@ -283,6 +283,111 @@ export const getAdminSettings = async () => {
   }
 };
 
+export const getProperties = async () => {
+  try {
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/properties`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error("api.js: Error retrieving properties:", error);
+    return null;
+  }
+};
+
+export const getBookingBounds = async (propertyId) => {
+  try {
+    const query = propertyId
+      ? `?propertyId=${encodeURIComponent(propertyId)}`
+      : "";
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/booking-bounds${query}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return await response.json();
+  } catch (error) {
+    console.error("api.js: Error retrieving booking bounds:", error);
+    return { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 };
+  }
+};
+
+export const buildBookingReportData = ({
+  name,
+  email,
+  propertyDisplayName,
+  rentalStart,
+  rentalEnd,
+  totalAmount,
+  paymentMethod,
+}) => {
+  const start =
+    rentalStart instanceof Date ? rentalStart : new Date(rentalStart);
+  const end = rentalEnd instanceof Date ? rentalEnd : new Date(rentalEnd);
+  const nights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+  const dateFormatter = new Intl.DateTimeFormat("en-CA", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const paidWith =
+    paymentMethod === "credit"
+      ? "Credit"
+      : paymentMethod === "etransfer"
+        ? "Debit"
+        : "None";
+
+  return {
+    date: new Date().toLocaleDateString("en-CA"),
+    name: name.trim(),
+    email: email.trim(),
+    phone: "",
+    total: `$${Number(totalAmount).toFixed(2)}`,
+    pickupLocation: "N/A",
+    itemsPurchased: `${propertyDisplayName} — ${dateFormatter.format(start)} to ${dateFormatter.format(end)} (${nights} night${nights !== 1 ? "s" : ""})`,
+    orderId: Math.floor(Math.random() * 9000000000) + 1000000000,
+    paidWith,
+  };
+};
+
+export const logBookingPayment = async ({
+  name,
+  email,
+  propertyDisplayName,
+  rentalStart,
+  rentalEnd,
+  totalAmount,
+  paymentMethod,
+}) => {
+  if (!totalAmount || totalAmount <= 0 || paymentMethod === "none") {
+    return;
+  }
+
+  const reportData = buildBookingReportData({
+    name,
+    email,
+    propertyDisplayName,
+    rentalStart,
+    rentalEnd,
+    totalAmount,
+    paymentMethod,
+  });
+
+  try {
+    if (paymentMethod === "etransfer") {
+      await postPendingEtransfer(reportData);
+    }
+    await postFormData(reportData);
+  } catch (error) {
+    console.error("api.js: Error logging booking payment:", error);
+  }
+};
+
 export const getOrderDetails = async (orderId) => {
   try {
     const response = await fetch(
