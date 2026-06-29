@@ -21,13 +21,13 @@ const { google } = require("googleapis");
 const path = require("path");
 const fs = require("fs");
 const ICAL = require("ical.js");
-
-// BOOKING BOUNDS CONFIGURATION
-// These variables control booking limits and can be made configurable later
-const BOOKING_BOUNDS = {
-  MAX_FUTURE_DAYS: 60, // Maximum days in the future users can book (2 weeks)
-  MAX_BOOKING_DURATION: 5, // Maximum consecutive days that can be booked at once
-};
+const {
+  getGlobalBookingBounds,
+  getProperties,
+  getPropertyById,
+  getResolvedBookingBounds,
+  calculateBookingQuote,
+} = require("./utility/bookingConfig");
 // const corsOptions = {
 //   origin: [
 //     "https://maplegrovepermaculture.com",
@@ -126,6 +126,127 @@ app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
   }
 });
 
+app.get("/google-sheets/properties", async (req, res) => {
+  try {
+    const auth = await authorize();
+    const properties = await getProperties(auth, readDataFromSheet);
+    res.json(properties);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching properties: " + error,
+    );
+    res.status(500).send("Error retrieving properties");
+  }
+});
+
+app.post("/google-sheets/properties/create-payment-intent", async (req, res) => {
+  try {
+    const { propertyId, startDate, endDate } = req.body;
+    if (!propertyId || !startDate || !endDate) {
+      return res
+        .status(400)
+        .json({ error: "propertyId, startDate, and endDate are required" });
+    }
+
+    const auth = await authorize();
+    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
+    if (!property) {
+      return res.status(404).json({ error: "Property not found" });
+    }
+
+    const quote = calculateBookingQuote(property, startDate, endDate);
+    if (!quote.requiresPayment || quote.creditCardTotal <= 0) {
+      return res.status(400).json({ error: "No payment required for this booking" });
+    }
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      currency: "CAD",
+      amount: Math.round(quote.creditCardTotal * 100),
+      automatic_payment_methods: { enabled: true },
+      metadata: {
+        propertyId,
+        startDate,
+        endDate,
+        bookingType: "property",
+      },
+    });
+
+    res.json({
+      clientSecret: paymentIntent.client_secret,
+      quote,
+    });
+  } catch (error) {
+    console.error(
+      "server.js: Error creating property booking payment intent:",
+      error,
+    );
+    res.status(400).send({ error: { message: error.message } });
+  }
+});
+
+app.get("/google-sheets/properties/:propertyId/quote", async (req, res) => {
+  try {
+    const propertyId = decodeURIComponent(req.params.propertyId);
+    const { startDate, endDate } = req.query;
+    if (!startDate || !endDate) {
+      return res
+        .status(400)
+        .json({ error: "startDate and endDate are required" });
+    }
+
+    const auth = await authorize();
+    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
+    if (!property) {
+      return res.status(404).json({ error: "Property not found" });
+    }
+
+    const quote = calculateBookingQuote(property, startDate, endDate);
+    res.json(quote);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when calculating booking quote: " +
+        error,
+    );
+    res.status(500).send("Error calculating booking quote");
+  }
+});
+
+app.get("/google-sheets/properties/:propertyId", async (req, res) => {
+  try {
+    const propertyId = decodeURIComponent(req.params.propertyId);
+    const auth = await authorize();
+    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
+    if (!property) {
+      return res.status(404).json({ error: "Property not found" });
+    }
+    res.json(property);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching property: " + error,
+    );
+    res.status(500).send("Error retrieving property");
+  }
+});
+
+app.get("/google-sheets/booking-bounds", async (req, res) => {
+  try {
+    const { propertyId } = req.query;
+    const auth = await authorize();
+    const bounds = await getResolvedBookingBounds(
+      auth,
+      readDataFromSheet,
+      propertyId,
+    );
+    res.json(bounds);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching booking bounds: " +
+        error,
+    );
+    res.status(500).send("Error retrieving booking bounds");
+  }
+});
+
 app.get("/google-sheets/valid-coupons", async (req, res) => {
   try {
     const auth = await authorize();
@@ -215,6 +336,7 @@ app.post("/google-sheets/add-pending-etransfer", async (req, res) => {
     const reportData = Object.values(req.body);
     const auth = await authorize();
     await appendData(auth, "Pending-E-Transfers", reportData);
+    res.status(200).json({ success: true });
   } catch (error) {
     console.error(
       "server.js: The API returned an error when adding a pending E-transfer: " +
@@ -482,9 +604,16 @@ app.get("/stripe/receipt-url/:paymentIntentId", async (req, res) => {
   }
 });
 
-// Get booking bounds configuration
-app.get("/booking-bounds", (req, res) => {
-  res.json(BOOKING_BOUNDS);
+// Get booking bounds configuration (global defaults from Admin sheet)
+app.get("/booking-bounds", async (req, res) => {
+  try {
+    const auth = await authorize();
+    const adminSettings = (await readDataFromSheet(auth, "Admin")) || [];
+    res.json(getGlobalBookingBounds(adminSettings));
+  } catch (error) {
+    console.error("Error fetching booking bounds:", error);
+    res.json({ MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 });
+  }
 });
 
 // ICAL CALENDAR INTEGRATION
@@ -892,9 +1021,16 @@ app.get("/check-availability", async (req, res) => {
 // Book a date range (insert all-day event if free)
 app.post("/book", async (req, res) => {
   try {
-    const { date, name, email, calendarId, endDate } = req.body;
+    const { date, name, email, calendarId, endDate, propertyId } = req.body;
     if (!date || !name || !email)
       return res.status(400).json({ error: "Missing fields" });
+
+    const auth = await authorize();
+    const bookingBounds = await getResolvedBookingBounds(
+      auth,
+      readDataFromSheet,
+      propertyId,
+    );
 
     // Validate booking duration if endDate is provided
     if (endDate) {
@@ -904,10 +1040,10 @@ app.post("/book", async (req, res) => {
         (bookingEndDate - startDate) / (1000 * 60 * 60 * 24),
       );
 
-      if (daysDifference > BOOKING_BOUNDS.MAX_BOOKING_DURATION) {
+      if (daysDifference > bookingBounds.MAX_BOOKING_DURATION) {
         return res.status(400).json({
-          error: `Booking duration cannot exceed ${BOOKING_BOUNDS.MAX_BOOKING_DURATION} days`,
-          maxDuration: BOOKING_BOUNDS.MAX_BOOKING_DURATION,
+          error: `Booking duration cannot exceed ${bookingBounds.MAX_BOOKING_DURATION} days`,
+          maxDuration: bookingBounds.MAX_BOOKING_DURATION,
         });
       }
     }
@@ -919,10 +1055,10 @@ app.post("/book", async (req, res) => {
       (bookingDate - today) / (1000 * 60 * 60 * 24),
     );
 
-    if (daysInFuture > BOOKING_BOUNDS.MAX_FUTURE_DAYS) {
+    if (daysInFuture > bookingBounds.MAX_FUTURE_DAYS) {
       return res.status(400).json({
-        error: `Cannot book more than ${BOOKING_BOUNDS.MAX_FUTURE_DAYS} days in advance`,
-        maxFutureDays: BOOKING_BOUNDS.MAX_FUTURE_DAYS,
+        error: `Cannot book more than ${bookingBounds.MAX_FUTURE_DAYS} days in advance`,
+        maxFutureDays: bookingBounds.MAX_FUTURE_DAYS,
       });
     }
 

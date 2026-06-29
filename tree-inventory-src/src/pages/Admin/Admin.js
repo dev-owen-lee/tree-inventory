@@ -48,7 +48,14 @@ const Admin = () => {
           `${process.env.REACT_APP_BACKEND_URL}/google-sheets/pending-etransfers`,
         );
         const data = await response.json();
-        setPendingEtransers(data);
+        const filtered = Array.isArray(data)
+          ? data.filter(
+              (order) =>
+                !order["Items Purchased"]?.toLowerCase().includes("night"),
+            )
+          : [];
+        console.log("Pending Etransfers", filtered);
+        setPendingEtransers(filtered);
       } catch (error) {
         console.error("Error:", error);
       }
@@ -72,7 +79,7 @@ const Admin = () => {
   const confirmOrders = async () => {
     setIsConfirming(true);
     setConfirmFeedback(null);
-    
+
     // remove order from Pending Etransfers on Google Sheets
     try {
       const response = await fetch(
@@ -83,13 +90,14 @@ const Admin = () => {
           body: JSON.stringify(selectedRows),
         },
       );
-      
+
       if (response.ok) {
         const emailResults = [];
         const emailPromises = selectedRows.map(async (order) => {
           // Parse the total from the order (remove currency formatting if present)
           const totalString = order["Total Order $"] || order["Total"] || "0";
-          const total = parseFloat(totalString.toString().replace(/[^0-9.-]/g, "")) || 0;
+          const total =
+            parseFloat(totalString.toString().replace(/[^0-9.-]/g, "")) || 0;
 
           // For e-transfer orders, we need to construct the costs object
           // Since we don't have the breakdown stored, we'll work backwards from total
@@ -105,31 +113,29 @@ const Admin = () => {
             tax: formatCurrency(tax),
             credit: formatCurrency(0), // E-transfer orders don't have credit card fee
             total: formatCurrency(total),
-            couponSavings: formatCurrency(0) // We don't have this data stored, defaulting to 0
+            couponSavings: formatCurrency(0), // We don't have this data stored, defaulting to 0
           };
 
-          const emailResult = await sendOrderConfirmationEmail(
-            {
-              name: order["Name"],
-              emailAddress: order["Email"],
-              costs: costs,
-              itemsPurchased: order["Items Purchased"],
-              pickupLocation: order["Pickup Location"],
-              orderId: order["Order ID"]
-            }
-          );
-          
+          const emailResult = await sendOrderConfirmationEmail({
+            name: order["Name"],
+            emailAddress: order["Email"],
+            costs: costs,
+            itemsPurchased: order["Items Purchased"],
+            pickupLocation: order["Pickup Location"],
+            orderId: order["Order ID"],
+          });
+
           return {
             orderId: order["Order ID"],
             email: order["Email"],
             name: order["Name"],
-            success: emailResult
+            success: emailResult,
           };
         });
 
         const results = await Promise.all(emailPromises);
-        const successful = results.filter(r => r.success).length;
-        const failed = results.filter(r => !r.success).length;
+        const successful = results.filter((r) => r.success).length;
+        const failed = results.filter((r) => !r.success).length;
 
         // Remove confirmed orders from local state
         setPendingEtransers((prevData) =>
@@ -143,19 +149,19 @@ const Admin = () => {
           ),
         );
         setSelectedRows([]); // Reset selected rows
-        
+
         setIsConfirming(false);
-        
+
         // Set feedback message
         if (failed === 0) {
           setConfirmFeedback({
-            type: 'success',
-            message: `Successfully confirmed ${successful} order${successful !== 1 ? 's' : ''} and sent confirmation emails!`
+            type: "success",
+            message: `Successfully confirmed ${successful} order${successful !== 1 ? "s" : ""} and sent confirmation emails!`,
           });
         } else {
           setConfirmFeedback({
-            type: 'error',
-            message: `Confirmed ${successful} order${successful !== 1 ? 's' : ''}, but failed to send ${failed} email${failed !== 1 ? 's' : ''}. Check console for details.`
+            type: "error",
+            message: `Confirmed ${successful} order${successful !== 1 ? "s" : ""}, but failed to send ${failed} email${failed !== 1 ? "s" : ""}. Check console for details.`,
           });
         }
 
@@ -166,16 +172,16 @@ const Admin = () => {
       } else {
         setIsConfirming(false);
         setConfirmFeedback({
-          type: 'error',
-          message: 'Failed to confirm orders. Please try again.'
+          type: "error",
+          message: "Failed to confirm orders. Please try again.",
         });
       }
     } catch (error) {
       console.error("Error confirming orders:", error);
       setIsConfirming(false);
       setConfirmFeedback({
-        type: 'error',
-        message: `Error confirming orders: ${error.message || 'Unknown error'}`
+        type: "error",
+        message: `Error confirming orders: ${error.message || "Unknown error"}`,
       });
     }
   };
@@ -295,9 +301,7 @@ const Admin = () => {
                     {sendingGratuity ? "Sending..." : "Send Gratuity Emails"}
                   </Button>
                   {gratuityFeedback && (
-                    <p
-                      className={`gratuity-feedback ${gratuityFeedback.type}`}
-                    >
+                    <p className={`gratuity-feedback ${gratuityFeedback.type}`}>
                       {gratuityFeedback.message}
                     </p>
                   )}
@@ -372,10 +376,10 @@ export const Modal = ({
           <p>{message}</p>
           {feedback && (
             <div className={`confirm-feedback ${feedback.type}`}>
-              {feedback.type === 'success' && (
+              {feedback.type === "success" && (
                 <span className="feedback-icon">✓</span>
               )}
-              {feedback.type === 'error' && (
+              {feedback.type === "error" && (
                 <span className="feedback-icon">✗</span>
               )}
               <p>{feedback.message}</p>
@@ -383,16 +387,16 @@ export const Modal = ({
           )}
         </div>
         <div className="confirm-modal-footer">
-          <button 
-            onClick={onClose} 
+          <button
+            onClick={onClose}
             className="btn btn-secondary"
             disabled={isConfirming}
           >
             Cancel
           </button>
-          <button 
-            onClick={onConfirm} 
-            className={`btn btn-primary ${isConfirming ? 'confirming' : ''}`}
+          <button
+            onClick={onConfirm}
+            className={`btn btn-primary ${isConfirming ? "confirming" : ""}`}
             disabled={isConfirming}
           >
             {isConfirming ? (

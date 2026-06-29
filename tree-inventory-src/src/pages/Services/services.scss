@@ -40,6 +40,7 @@
   height: 100%;
   padding: 0 2em;
   gap: 2em;
+  padding-bottom: 4em;
 
   div {
     width: 100%;
@@ -62,6 +63,9 @@
       padding-top: 1em;
 
       li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         list-style-type: none;
         border-radius: $borderRadius;
         font-family: var(--display-font);
@@ -71,10 +75,22 @@
         border: 2px solid var(--color-purple-300);
         font-size: 1.2rem;
 
+        span {
+          font-size: 1.5rem;
+          line-height: 1;
+          font-weight: 300;
+          color: var(--color-purple-300);
+          transition: transform 0.3s ease;
+          padding-right: 10px;
+        }
+
         &:hover {
           color: var(--colordark);
           background-color: var(--color-purple-100);
           border-radius: $borderRadius;
+          span {
+            transform: translateX(10px);
+          }
 
           a {
             font-weight: 300 !important;

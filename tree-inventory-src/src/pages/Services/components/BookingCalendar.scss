@@ -29,7 +29,7 @@
     .calendar-grid {
       overflow: hidden;
       min-height: auto;
-      gap:0;
+      gap: 0;
     }
 
     .calendar-day {
@@ -158,7 +158,7 @@ $today-bg: #e3f2fd;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 2px;
-  margin-bottom: 20px;
+  margin-bottom: 0.5em;
   position: relative;
   min-height: 300px; // Ensure there's space for overlays
 }
@@ -238,7 +238,7 @@ $today-bg: #e3f2fd;
 }
 
 .status-display {
-  margin-bottom: 20px;
+  margin-bottom: 0.5em;
   padding: 12px;
   border-radius: 6px;
   font-size: 14px;
@@ -270,7 +270,11 @@ $today-bg: #e3f2fd;
     font-family: var(--body-font);
     // letter-spacing: -1px;
     cursor: pointer;
+    width: 100%;
+    max-width: 400px;
     transition: all 0.2s ease;
+    align-items: center;
+    justify-content: center;
 
     &:hover:not(:disabled) {
       transform: translateY(-1px);

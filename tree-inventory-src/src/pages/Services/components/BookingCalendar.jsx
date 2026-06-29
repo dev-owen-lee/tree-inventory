@@ -10,7 +10,10 @@ import startOfMonth from "date-fns/startOfMonth";
 import startOfWeek from "date-fns/startOfWeek";
 import subMonths from "date-fns/subMonths";
 import React, { useEffect, useState, useCallback } from "react";
-import { sendBookingConfirmationEmail } from "../../../components/api/api";
+import {
+  sendBookingConfirmationEmail,
+  logBookingPayment,
+} from "../../../components/api/api";
 import "./BookingCalendar.scss";
 import BookingModal from "./BookingModal";
 import Button from "../../../components/Button/Button";
@@ -20,8 +23,11 @@ const API_URL = process.env.REACT_APP_BACKEND_URL || "/api";
 export default function BookingCalendar({
   calendarId,
   propertyType,
+  propertyId,
+  propertyConfig,
   bookingBounds = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 },
 }) {
+  const displayName = propertyConfig?.displayName || propertyType;
   const targetCalendarId = calendarId || process.env.REACT_APP_CALENDAR_ID;
   const [currentDate, setCurrentDate] = useState(new Date());
   const [startDate, setStartDate] = useState(null);
@@ -320,6 +326,7 @@ export default function BookingCalendar({
           name: bookingData.name,
           email: bookingData.email,
           calendarId: targetCalendarId,
+          propertyId,
         }),
       });
       const data = await res.json();
@@ -328,30 +335,43 @@ export default function BookingCalendar({
         throw new Error(data.message || "Booking failed");
       }
 
+      await logBookingPayment({
+        name: bookingData.name,
+        email: bookingData.email,
+        propertyDisplayName: propertyConfig?.displayName || propertyType,
+        rentalStart: startDate,
+        rentalEnd: endDate,
+        totalAmount: bookingData.totalAmount,
+        paymentMethod: bookingData.paymentMethod,
+      });
+
       setStatus("Booked successfully! Check your email for confirmation.");
 
-      // Send confirmation email
-      const emailSent = await sendBookingConfirmationEmail(
+      loadBookedDates();
+      setCheckInDate(null);
+      setCheckOutDate(null);
+      setStartDate(null);
+      setEndDate(null);
+      setSelectionPhase("checkin");
+
+      sendBookingConfirmationEmail(
         bookingData.rentalName,
         bookingData.name,
         new Date(),
         bookingData.email,
         bookingData.rentalStart || startDateStr,
         bookingData.rentalEnd || endDateStr,
-      );
+        bookingData.pricingModel ||
+          propertyConfig?.pricingModel ||
+          "gift_economy",
+        bookingData.totalAmount || 0,
+        bookingData.paymentMethod || "none",
+      ).then((emailSent) => {
+        if (!emailSent) {
+          console.warn("Booking successful but email failed to send");
+        }
+      });
 
-      if (!emailSent) {
-        console.warn("Booking successful but email failed to send");
-      }
-
-      loadBookedDates(); // Refresh booked dates
-      // Reset date selection
-      setCheckInDate(null);
-      setCheckOutDate(null);
-      setStartDate(null);
-      setEndDate(null);
-      setSelectionPhase("checkin");
-      setStatus("Select your check-in date");
       return Promise.resolve();
     } catch (error) {
       console.error("Booking error:", error);
@@ -402,7 +422,6 @@ export default function BookingCalendar({
 
   return (
     <div className="booking-calendar">
-      <h3>Book {propertyType}</h3>
 
       {/* Phase Indicator */}
       <div className="phase-indicator">
@@ -552,12 +571,6 @@ export default function BookingCalendar({
         {/* Action Buttons */}
         {(checkInDate || checkOutDate) && !isLoading && !hasError && (
           <div className="action-buttons">
-            {selectionPhase === "checkout" && (
-              <Button className="back-button" onClick={handleBackToCheckIn}>
-                ← Back to Check-in
-              </Button>
-            )}
-
             <Button
               className="clear-button"
               onClick={() => {
@@ -577,7 +590,7 @@ export default function BookingCalendar({
               onClick={handleBookClick}
               disabled={!checkInDate || !checkOutDate}
             >
-              Book {propertyType}
+              Book {displayName}
             </Button>
           </div>
         )}
@@ -590,6 +603,8 @@ export default function BookingCalendar({
         startDate={startDate}
         endDate={endDate}
         propertyType={propertyType}
+        propertyId={propertyId}
+        propertyConfig={propertyConfig}
         onConfirm={handleBookingConfirm}
       />
     </div>
