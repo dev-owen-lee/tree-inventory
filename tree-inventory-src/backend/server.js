@@ -22,7 +22,6 @@ const path = require("path");
 const fs = require("fs");
 const ICAL = require("ical.js");
 const {
-  getGlobalBookingBounds,
   getProperties,
   getPropertyById,
   getResolvedBookingBounds,
@@ -109,20 +108,6 @@ app.get("/google-sheets/pending-etransfers", async (req, res) => {
         error,
     );
     res.status(500).send("Error retrieving pending etransfers");
-  }
-});
-
-app.get("/google-sheets/admin-booking-bounds", async (req, res) => {
-  try {
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Admin");
-    res.json(data || []);
-  } catch (error) {
-    console.error(
-      "server.js: The API returned an error when fetching admin booking bounds: " +
-        error,
-    );
-    res.status(500).send("Error retrieving admin booking bounds");
   }
 });
 
@@ -601,18 +586,6 @@ app.get("/stripe/receipt-url/:paymentIntentId", async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(400).send({ error: { message: e.message } });
-  }
-});
-
-// Get booking bounds configuration (global defaults from Admin sheet)
-app.get("/booking-bounds", async (req, res) => {
-  try {
-    const auth = await authorize();
-    const adminSettings = (await readDataFromSheet(auth, "Admin")) || [];
-    res.json(getGlobalBookingBounds(adminSettings));
-  } catch (error) {
-    console.error("Error fetching booking bounds:", error);
-    res.json({ MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 });
   }
 });
 

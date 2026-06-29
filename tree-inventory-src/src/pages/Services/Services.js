@@ -6,18 +6,17 @@ import Carousel from "../../components/Carousel";
 import BookingCalendar from "./components/BookingCalendar";
 import RentalCategoryNav from "./components/RentalCategoryNav";
 import Button from "../../components/Button/Button";
-import { getProperties, getBookingBounds } from "../../components/api/api";
+import { getProperties } from "../../components/api/api";
 import { useState, useEffect } from "react";
 
-const DEFAULT_BOUNDS = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 5 };
+const DEFAULT_BOUNDS = { MAX_FUTURE_DAYS: 60, MAX_BOOKING_DURATION: 14 };
 
-function resolveBookingBounds(globalBounds, propertyConfig) {
+function resolveBookingBounds(propertyConfig) {
   return {
     MAX_FUTURE_DAYS:
-      propertyConfig?.maxFutureDays ?? globalBounds.MAX_FUTURE_DAYS,
-
+      propertyConfig?.maxFutureDays ?? DEFAULT_BOUNDS.MAX_FUTURE_DAYS,
     MAX_BOOKING_DURATION:
-      propertyConfig?.maxBookingDuration ?? globalBounds.MAX_BOOKING_DURATION,
+      propertyConfig?.maxBookingDuration ?? DEFAULT_BOUNDS.MAX_BOOKING_DURATION,
   };
 }
 
@@ -90,18 +89,10 @@ function Services() {
 
   const [properties, setProperties] = useState([]);
 
-  const [globalBounds, setGlobalBounds] = useState(DEFAULT_BOUNDS);
-
   useEffect(() => {
     getProperties().then((data) => {
       if (Array.isArray(data)) {
         setProperties(data);
-      }
-    });
-
-    getBookingBounds().then((bounds) => {
-      if (bounds) {
-        setGlobalBounds(bounds);
       }
     });
   }, []);
@@ -214,10 +205,7 @@ function Services() {
       {rentals.map((rental) => {
         const propertyConfig = getPropertyConfig(rental.id);
 
-        const bookingBounds = resolveBookingBounds(
-          globalBounds,
-          propertyConfig,
-        );
+        const bookingBounds = resolveBookingBounds(propertyConfig);
 
         const price = propertyConfig?.displayPrice || null;
         const title = propertyConfig?.displayName || rental.title;
