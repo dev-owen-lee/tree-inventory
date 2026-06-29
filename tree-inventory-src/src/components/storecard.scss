@@ -110,7 +110,6 @@
         align-items: center;
         width: 100%;
         height: 100%;
-        background-color: rgba(240, 240, 240, 0.8);
         border-radius: $borderRadius;
       }
 
@@ -118,7 +117,7 @@
         width: 24px;
         height: 24px;
         border: 2px solid #e0e0e0;
-        border-top: 2px solid $blue;
+        border-top: 2px solid var(--color-green-300);
         border-radius: 50%;
         animation: spin 1s linear infinite;
       }

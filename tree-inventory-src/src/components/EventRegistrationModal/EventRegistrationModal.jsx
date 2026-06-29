@@ -124,7 +124,6 @@ const EventRegistrationModal = ({ isOpen, onClose, event, onSuccess }) => {
   const customFormLink =
     event?.["CUSTOM FORM LINK"] || event?.customFormLink || "";
 
-  console.log(event);
   const eventDate = event?.DATE || event?.date;
   const eventTime = event?.TIME || event?.time;
   const eventLocation = event?.LOCATION || event?.location;

@@ -23,7 +23,7 @@ function Store() {
   useEffect(() => {
     if (isMobile && showPickupLocations) {
       const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
+      document.body.style.overflow = "hidden";
       return () => {
         document.body.style.overflow = originalOverflow;
       };
@@ -36,12 +36,13 @@ function Store() {
   const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
   const storeData = useSelector((state) => state.storeSlice.googleSheetData);
   const status = useSelector((state) => state.storeSlice.status);
-  const pickupLocations = useSelector((state) => state.storeSlice.pickupLocations || []);
+  const pickupLocations = useSelector(
+    (state) => state.storeSlice.pickupLocations || [],
+  );
 
   const hasAdvertisedCoupons = validCoupons.some(
     (coupon) => coupon.isAdvertised === "TRUE",
   );
-
 
   //Open sales section if there are advertised coupons
   useEffect(() => {
@@ -83,9 +84,10 @@ function Store() {
     return validCoupons
       .filter((coupon) => coupon.isAdvertised === "TRUE")
       .map((validCoupon, index) => (
-        <li key={index}>
-          <strong>{validCoupon.code}</strong> - {validCoupon.description}
-        </li>
+        <div className="advertised-coupon-card" key={index}>
+          <strong className="coupon-code">{validCoupon.code}</strong>
+          <span className="coupon-description">{validCoupon.description}</span>
+        </div>
       ));
   };
 
@@ -126,8 +128,14 @@ function Store() {
                   </button>
                 </div>
                 {showPickupLocations && (
-                  <div className="pickup-locations-modal-overlay" onClick={() => setShowPickupLocations(false)}>
-                    <div className="pickup-locations-modal" onClick={(e) => e.stopPropagation()}>
+                  <div
+                    className="pickup-locations-modal-overlay"
+                    onClick={() => setShowPickupLocations(false)}
+                  >
+                    <div
+                      className="pickup-locations-modal"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <div className="pickup-locations-modal-header">
                         <h3>Pickup Locations</h3>
                         <button
@@ -141,8 +149,12 @@ function Store() {
                       <div className="pickup-locations-list">
                         {pickupLocations.map((location, index) => (
                           <div key={index} className="pickup-location-item">
-                            <span className="location-name">{location.LOCATION}</span>
-                            <span className="location-details">{location.DATE} - {location.TIME}</span>
+                            <span className="location-name">
+                              {location.LOCATION}
+                            </span>
+                            <span className="location-details">
+                              {location.DATE} - {location.TIME}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -165,8 +177,9 @@ function Store() {
                   </span>
                   <div
                     ref={salesRef}
-                    className={`accordion-content ${activeSections.includes("sales") ? "open" : ""
-                      }`}
+                    className={`accordion-content ${
+                      activeSections.includes("sales") ? "open" : ""
+                    }`}
                     style={{
                       maxHeight:
                         activeSections.includes("sales") && salesRef.current
@@ -175,7 +188,9 @@ function Store() {
                     }}
                   >
                     <p>Input these coupon codes at checkout!</p>
-                    <ul>{renderAdvertisedCoupons()}</ul>
+                    <div className="advertised-coupon-list">
+                      {renderAdvertisedCoupons()}
+                    </div>
                   </div>
                 </div>
               )}
@@ -193,12 +208,13 @@ function Store() {
                 </span>
                 <div
                   ref={guaranteeRef}
-                  className={`accordion-content ${activeSections.includes("guarantee") ? "open" : ""
-                    }`}
+                  className={`accordion-content ${
+                    activeSections.includes("guarantee") ? "open" : ""
+                  }`}
                   style={{
                     maxHeight:
                       activeSections.includes("guarantee") &&
-                        guaranteeRef.current
+                      guaranteeRef.current
                         ? `${guaranteeRef.current.scrollHeight}px`
                         : "0",
                   }}
@@ -224,8 +240,9 @@ function Store() {
                 </span>
                 <div
                   ref={pickupRef}
-                  className={`accordion-content ${activeSections.includes("pickup") ? "open" : ""
-                    }`}
+                  className={`accordion-content ${
+                    activeSections.includes("pickup") ? "open" : ""
+                  }`}
                   style={{
                     maxHeight:
                       activeSections.includes("pickup") && pickupRef.current
@@ -264,7 +281,9 @@ function Store() {
                     <div className="pickup-locations-list">
                       {pickupLocations.map((location, index) => (
                         <div key={index} className="pickup-location-item">
-                          <span className="location-name">{location.LOCATION}</span>
+                          <span className="location-name">
+                            {location.LOCATION}
+                          </span>
                         </div>
                       ))}
                     </div>

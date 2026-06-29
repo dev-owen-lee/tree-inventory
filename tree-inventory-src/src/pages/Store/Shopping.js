@@ -15,7 +15,7 @@ const Shopping = ({ storeData }) => {
   const [activeProduct, setActiveProduct] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [sortType, setSortType] = useState("alphabetical");
-  const [showOnlyAvailable, setShowOnlyAvailable] = useState(false);
+  const [showOnlyAvailable, setShowOnlyAvailable] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const numItemsInCart = useSelector(
     (state) => state.storeSlice.numItemsInCart,
@@ -136,10 +136,12 @@ const Shopping = ({ storeData }) => {
 
   // Helper function to create product objects with multiple sizes
   const createProductObject = useCallback((variety, items) => {
-    let imagePath = `./store-images/${variety
+    const sanitizedVariety = variety
       .toLowerCase()
       .replace(/\s+/g, "-")
-      .replace(/[^a-z0-9-]/g, "")}.png`;
+      .replace(/[^a-z0-9-]/g, "");
+
+    let imagePath = `${process.env.PUBLIC_URL}/store-images/${sanitizedVariety}.png`;
 
     //!All haskaps have same image
     if (variety.toLowerCase().includes("haskap")) {

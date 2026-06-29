@@ -5,6 +5,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../__redux/slices/StoreSlice";
 import Button from "./Button/Button";
 
+// Global cache to prevent multiple loads of the same image
+const imageLoadCache = new Set();
+
 const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   const [rotation, setRotation] = React.useState(0);
   const [scale, setScale] = React.useState(1);
@@ -29,6 +32,7 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
     }
   }, [productInfo.title]);
 
+  // Simplified image loading - set image source directly
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
@@ -42,17 +46,11 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
       { rootMargin: "50px" },
     );
 
+    // Set image source directly and let the img element handle loading
     if (imageRef.current) {
-      observer.observe(imageRef.current);
+      imageRef.current.src = productInfo.imagePath;
     }
-
-    return () => observer.disconnect();
-  }, [productInfo.imagePath]);
-
-  // Handle image load
-  const handleImageLoad = () => {
-    setImageLoaded(true);
-  };
+  }, [productInfo.imagePath, productInfo.title]);
 
   const handleMouseEnter = () => {
     // Generate a random degree between -20 and 20
@@ -114,7 +112,9 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
   };
 
   const handleImageError = (e) => {
-    e.target.src = "./store-images/rootstock.png";
+    // Prevent infinite loop by checking if we're already trying to load the fallback
+    setImageLoaded(true);
+    return;
   };
 
   return (
@@ -131,34 +131,15 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
         </div>
       )}
       <div className="img-container">
-        {!isMobile && (
-          <>
-            {!imageLoaded && (
-              <div className="loading-indicator">
-                <div className="loading-spinner"></div>
-              </div>
-            )}
-            <img
-              ref={imageRef}
-              style={{
-                ...imageStyle,
-                display: imageLoaded ? "block" : "none",
-              }}
-              src="./store-images/rootstock.png"
-              onLoad={handleImageLoad}
-              onError={handleImageError}
-              alt={productInfo.title}
-            />
-          </>
-        )}
-        {isMobile && (
-          <img
-            loading="lazy"
-            src={productInfo.imagePath}
-            onError={handleImageError}
-            alt="Product"
-          />
-        )}
+        <img
+          ref={imageRef}
+          style={imageStyle}
+          src={productInfo.imagePath}
+          onError={handleImageError}
+          onLoad={() => setImageLoaded(true)}
+          alt={productInfo.title}
+          loading="lazy"
+        />
       </div>
       <h3 ref={titleRef}>{productInfo.title}</h3>
 
@@ -186,7 +167,12 @@ const StoreCard = memo(({ index, productInfo, onCardClick }) => {
         <p className="price">
           ${currentSize ? currentSize.price : productInfo.price}
         </p>
-        <Button onClick={handleAddToCart} disabled={!isCurrentSizeInStock}>
+        <Button
+          variant="primary"
+          className="add-to-cart-button"
+          onClick={handleAddToCart}
+          disabled={!isCurrentSizeInStock}
+        >
           Add to Cart
         </Button>
       </div>

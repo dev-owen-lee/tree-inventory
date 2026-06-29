@@ -1,13 +1,6 @@
 import React from "react";
 import "./button.scss";
-const Button = ({
-  children,
-  onClick,
-  variant,
-  className,
-  disabled,
-  type = "button",
-}) => {
+const Button = ({ children, onClick, variant, className, disabled, type }) => {
   return (
     <button
       type={type}

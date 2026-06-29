@@ -40,7 +40,8 @@
       margin-top: 3em;
       margin-left: 0em;
 
-      h2 {}
+      h2 {
+      }
 
       .store-title {
         font-size: 3rem;
@@ -196,9 +197,11 @@
         }
 
         .accordion-header {
-          background: linear-gradient(135deg,
-              var(--color-purple-200),
-              var(--color-purple-300));
+          background: linear-gradient(
+            135deg,
+            var(--color-purple-200),
+            var(--color-purple-300)
+          );
           padding: 1em 1.5em;
           cursor: pointer;
           color: white;
@@ -250,16 +253,58 @@
             }
           }
 
+          .advertised-coupon-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4em;
+            margin: 1em 0;
+          }
+
+          .advertised-coupon-card {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            column-gap: 0.5em;
+            row-gap: 0.15em;
+            padding: 0.3em 0.55em 0.3em 0.65em;
+            line-height: 1.5;
+            background-color: var(--color-light);
+            border-left: 3px solid var(--color-green-300);
+            border-radius: 0 6px 6px 0;
+
+            .coupon-code {
+              font-family: "Courier New", Courier, monospace;
+              font-size: 0.85em;
+              font-weight: 700;
+              letter-spacing: 0.05em;
+              color: var(--color-dark);
+              background-color: var(--color-green-100);
+              padding: 0.1em 0.45em;
+              border-radius: 4px;
+              white-space: nowrap;
+            }
+
+            .coupon-description {
+              font-family: "Plus Jakarta Sans", sans-serif;
+              font-size: 0.8rem;
+              font-weight: 500;
+              color: var(--color-dark);
+
+              &::before {
+                content: "·";
+                margin-right: 0.45em;
+                color: var(--color-green-300);
+                font-weight: 700;
+              }
+            }
+          }
+
           .bold {
             font-weight: 600;
             color: var(--color-purple-600);
           }
         }
-
-        .accordion-content.open {}
       }
-
-      p {}
     }
 
     // MOBILE store-hero-container
@@ -328,8 +373,6 @@
         width: 80%;
         margin-top: 0;
       }
-
-
     }
 
     .pickup-locations-button-container.mobile {
@@ -337,7 +380,6 @@
       display: flex;
       justify-content: center;
       margin-top: 1em;
-
 
       .pickup-locations-button {
         background-color: var(--color-green-200);
