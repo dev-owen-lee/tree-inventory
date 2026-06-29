@@ -15,6 +15,33 @@ import Button from "../../../components/Button/Button";
 
 import "./BookingModal.scss";
 
+function buildGiftEconomyQuoteFallback(cleaningFee, nights) {
+  if (!cleaningFee || cleaningFee <= 0) return null;
+  const subtotal = Math.round(cleaningFee * 100) / 100;
+  const hst = Math.round(cleaningFee * 0.14 * 100) / 100;
+  const preCreditTotal = Math.round((subtotal + hst) * 100) / 100;
+  const creditCardFee = Math.round(preCreditTotal * 0.03 * 100) / 100;
+  return {
+    nights,
+    pricingModel: "gift_economy",
+    cleaningFee,
+    nightlyRate: 0,
+    weekdayNightlyRate: null,
+    weekdayNights: 0,
+    weekendNights: 0,
+    weekdaySubtotal: 0,
+    weekendSubtotal: 0,
+    hasWeekdayRateOverride: false,
+    nightlySubtotal: 0,
+    subtotal,
+    hst,
+    creditCardFee,
+    etransferTotal: preCreditTotal,
+    creditCardTotal: Math.round((preCreditTotal + creditCardFee) * 100) / 100,
+    requiresPayment: preCreditTotal > 0,
+  };
+}
+
 const StripePaymentForm = ({
   onPaymentSuccess,
   onPaymentError,
@@ -111,9 +138,16 @@ const BookingModal = ({
   const pricingModel =
     quote?.pricingModel || propertyConfig?.pricingModel || "gift_economy";
   const isFixedNightly = pricingModel === "fixed_nightly";
-  const requiresPayment = quote?.requiresPayment ?? false;
-  const etransferTotal = quote?.etransferTotal ?? 0;
-  const creditCardTotal = quote?.creditCardTotal ?? 0;
+  const nights =
+    quote?.nights ?? Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
+  const effectiveQuote =
+    quote ??
+    (!isFixedNightly
+      ? buildGiftEconomyQuoteFallback(propertyConfig?.cleaningFee ?? 0, nights)
+      : null);
+  const requiresPayment = effectiveQuote?.requiresPayment ?? false;
+  const etransferTotal = effectiveQuote?.etransferTotal ?? 0;
+  const creditCardTotal = effectiveQuote?.creditCardTotal ?? 0;
   const displayTotal = payWithCreditCard ? creditCardTotal : etransferTotal;
 
   const paymentHeader =
@@ -324,9 +358,6 @@ const BookingModal = ({
     setError("");
   };
 
-  const nights =
-    quote?.nights ?? Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24));
-
   return (
     <div className="booking-modal-overlay" onClick={handleClose}>
       <div className="booking-modal" onClick={(e) => e.stopPropagation()}>
@@ -479,82 +510,97 @@ const BookingModal = ({
                   <p className="quote-loading">Calculating your total...</p>
                 )}
 
-                {!quoteLoading && requiresPayment && quote && (
+                {!quoteLoading && requiresPayment && effectiveQuote && (
                   <>
                     <div className="payment-summary">
                       <h4>Payment Summary</h4>
 
                       <div className="payment-breakdown">
-                        {isFixedNightly && quote.nightlySubtotal > 0 && (
-                          <>
-                            {quote.hasWeekdayRateOverride &&
-                              quote.weekdayNights > 0 &&
-                              quote.weekdayNightlyRate != null && (
-                                <div className="payment-line">
-                                  <span>
-                                    ${quote.weekdayNightlyRate.toFixed(2)} ×{" "}
-                                    {quote.weekdayNights} weekday night
-                                    {quote.weekdayNights !== 1 ? "s" : ""}:
-                                  </span>
+                        {isFixedNightly &&
+                          effectiveQuote.nightlySubtotal > 0 && (
+                            <>
+                              {effectiveQuote.hasWeekdayRateOverride &&
+                                effectiveQuote.weekdayNights > 0 &&
+                                effectiveQuote.weekdayNightlyRate != null && (
+                                  <div className="payment-line">
+                                    <span>
+                                      $
+                                      {effectiveQuote.weekdayNightlyRate.toFixed(
+                                        2,
+                                      )}{" "}
+                                      × {effectiveQuote.weekdayNights} weekday
+                                      night
+                                      {effectiveQuote.weekdayNights !== 1
+                                        ? "s"
+                                        : ""}
+                                      :
+                                    </span>
 
-                                  <span>
-                                    ${quote.weekdaySubtotal.toFixed(2)}
-                                  </span>
-                                </div>
-                              )}
+                                    <span>
+                                      $
+                                      {effectiveQuote.weekdaySubtotal.toFixed(
+                                        2,
+                                      )}
+                                    </span>
+                                  </div>
+                                )}
 
-                            {(!quote.hasWeekdayRateOverride ||
-                              quote.weekendNights > 0) &&
-                              quote.nightlyRate > 0 && (
-                                <div className="payment-line">
-                                  <span>
-                                    ${quote.nightlyRate.toFixed(2)} ×{" "}
-                                    {quote.hasWeekdayRateOverride
-                                      ? quote.weekendNights
-                                      : quote.nights}{" "}
-                                    {quote.hasWeekdayRateOverride
-                                      ? "weekend "
-                                      : ""}
-                                    night
-                                    {(quote.hasWeekdayRateOverride
-                                      ? quote.weekendNights
-                                      : quote.nights) !== 1
-                                      ? "s"
-                                      : ""}
-                                    :
-                                  </span>
+                              {(!effectiveQuote.hasWeekdayRateOverride ||
+                                effectiveQuote.weekendNights > 0) &&
+                                effectiveQuote.nightlyRate > 0 && (
+                                  <div className="payment-line">
+                                    <span>
+                                      ${effectiveQuote.nightlyRate.toFixed(2)} ×{" "}
+                                      {effectiveQuote.hasWeekdayRateOverride
+                                        ? effectiveQuote.weekendNights
+                                        : effectiveQuote.nights}{" "}
+                                      {effectiveQuote.hasWeekdayRateOverride
+                                        ? "weekend "
+                                        : ""}
+                                      night
+                                      {(effectiveQuote.hasWeekdayRateOverride
+                                        ? effectiveQuote.weekendNights
+                                        : effectiveQuote.nights) !== 1
+                                        ? "s"
+                                        : ""}
+                                      :
+                                    </span>
 
-                                  <span>
-                                    $
-                                    {(quote.hasWeekdayRateOverride
-                                      ? quote.weekendSubtotal
-                                      : quote.nightlySubtotal
-                                    ).toFixed(2)}
-                                  </span>
-                                </div>
-                              )}
-                          </>
-                        )}
+                                    <span>
+                                      $
+                                      {(effectiveQuote.hasWeekdayRateOverride
+                                        ? effectiveQuote.weekendSubtotal
+                                        : effectiveQuote.nightlySubtotal
+                                      ).toFixed(2)}
+                                    </span>
+                                  </div>
+                                )}
+                            </>
+                          )}
 
-                        {quote.cleaningFee > 0 && (
+                        {effectiveQuote.cleaningFee > 0 && (
                           <div className="payment-line">
                             <span>Cleaning Fee:</span>
 
-                            <span>${quote.cleaningFee.toFixed(2)}</span>
+                            <span>
+                              ${effectiveQuote.cleaningFee.toFixed(2)}
+                            </span>
                           </div>
                         )}
 
                         <div className="payment-line">
                           <span>HST (14%):</span>
 
-                          <span>${quote.hst.toFixed(2)}</span>
+                          <span>${effectiveQuote.hst.toFixed(2)}</span>
                         </div>
 
                         {payWithCreditCard && (
                           <div className="payment-line">
                             <span>Credit Card Fee (3%):</span>
 
-                            <span>${quote.creditCardFee.toFixed(2)}</span>
+                            <span>
+                              ${effectiveQuote.creditCardFee.toFixed(2)}
+                            </span>
                           </div>
                         )}
 

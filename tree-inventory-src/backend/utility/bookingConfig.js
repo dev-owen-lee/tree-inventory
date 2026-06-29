@@ -141,6 +141,30 @@ function resolveBookingBounds(globalBounds, property) {
   };
 }
 
+function enrichGiftEconomyCleaningFee(property, adminSettings) {
+  if (!property || property.pricingModel === "fixed_nightly") {
+    return property;
+  }
+  if (property.cleaningFee > 0) {
+    return property;
+  }
+
+  const globalCleaning =
+    parseFloat(getAdminSetting(adminSettings, "CLEANING FEE")) || 40;
+  const chargeKey =
+    property.propertyId === "dome"
+      ? "CHARGE_DOME_CLEANING_FEE"
+      : property.propertyId === "yurt"
+        ? "CHARGE_YURT_CLEANING_FEE"
+        : null;
+
+  if (chargeKey && getAdminSetting(adminSettings, chargeKey) === "YES") {
+    return { ...property, cleaningFee: globalCleaning };
+  }
+
+  return property;
+}
+
 function parseLocalDate(dateInput) {
   if (typeof dateInput === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
     const [year, month, day] = dateInput.split("-").map(Number);
@@ -253,16 +277,12 @@ function calculateBookingQuote(property, startDate, endDate) {
         hasWeekdayRateOverride: false,
       };
 
-  let subtotal = 0;
-  let hst = 0;
-
-  if (isFixedNightly) {
-    subtotal = roundMoney(cleaningFee + nightlyBreakdown.nightlySubtotal);
-    hst = roundMoney(subtotal * 0.14);
-  } else {
-    subtotal = roundMoney(cleaningFee);
-    hst = roundMoney(cleaningFee * 0.14);
-  }
+  // gift_economy: cleaning fee only (no nightly accommodation charge)
+  const accommodationSubtotal = isFixedNightly
+    ? nightlyBreakdown.nightlySubtotal
+    : 0;
+  const subtotal = roundMoney(cleaningFee + accommodationSubtotal);
+  const hst = roundMoney(subtotal * 0.14);
 
   const preCreditTotal = roundMoney(subtotal + hst);
   const creditCardFee = roundMoney(preCreditTotal * 0.03);
@@ -316,7 +336,7 @@ async function getProperties(auth, readDataFromSheet) {
     return buildFallbackProperties(adminSettings);
   }
 
-  return properties;
+  return properties.map((p) => enrichGiftEconomyCleaningFee(p, adminSettings));
 }
 
 async function getPropertyById(auth, readDataFromSheet, propertyId) {
