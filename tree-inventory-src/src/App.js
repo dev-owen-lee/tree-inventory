@@ -38,6 +38,20 @@ function App() {
     [selectedData.data, selectedData.status],
   );
 
+  const isLoading = loading || status === "loading";
+
+  // Keep the loader mounted for the length of its fade-out so it crossfades
+  // into the page rather than disappearing instantly.
+  const [loaderMounted, setLoaderMounted] = useState(true);
+  useEffect(() => {
+    if (isLoading) {
+      setLoaderMounted(true);
+      return;
+    }
+    const timeout = setTimeout(() => setLoaderMounted(false), 700);
+    return () => clearTimeout(timeout);
+  }, [isLoading]);
+
   const dispatch = useDispatch();
 
   useEffect(() => {
@@ -57,7 +71,9 @@ function App() {
     <div className="App">
       <Router>
         <AppContent loading={loading} setLoading={setLoading} status={status}>
-          {(loading || status === "loading") && <Loader hasHeader={true} />}
+          {loaderMounted && (
+            <Loader hasHeader={true} fadingOut={!isLoading} />
+          )}
           <ConditionalHeader />
           <Routes>
             <Route index element={<Hero />} />

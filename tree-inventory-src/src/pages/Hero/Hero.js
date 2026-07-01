@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./hero.scss";
 // import groveDome from "../../assets/images/grove-dome.png";
@@ -47,31 +47,42 @@ export function MGLogo({ logoPosition, handleClick = () => {} }) {
 }
 
 function Hero() {
-  // const [divHeight, setDivHeight] = useState("80vh"); // Default height
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  // useEffect(() => {
-  //   const handleResize = () => {
-  //     const screenWidth = window.innerWidth;
-  //     if (screenWidth <= 1000) {
-  //       setDivHeight("50vh");
-  //     } else {
-  //       const height = 50 + 30 * ((screenWidth - 1000) / 600);
-  //       setDivHeight(`${Math.min(height, 80)}vh`);
-  //     }
-  //   };
+  const heroImgRef = useRef(null);
 
-  //   // Set the initial height
-  //   handleResize();
+  // Always land at the top of the home page — on initial load, refresh, or
+  // navigating back here. Disabling the browser's scroll restoration stops it
+  // from re-applying a previous scroll position on refresh/back.
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    window.scrollTo(0, 0);
+  }, []);
 
-  //   // Add event listener
-  //   window.addEventListener("resize", handleResize);
+  // Subtle scroll parallax: the background drifts slower than the page.
+  useEffect(() => {
+    const el = heroImgRef.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  //   // Cleanup function
-  //   return () => {
-  //     window.removeEventListener("resize", handleResize);
-  //   };
-  // }, []);
+    let frame = null;
+    const update = () => {
+      const offset = window.scrollY * 0.1;
+      el.style.transform = `translate3d(0, ${offset}px, 0)`;
+      frame = null;
+    };
+    const onScroll = () => {
+      if (frame === null) frame = window.requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   const handleLinkClick = (linkName) => {
     dispatch(changeTab(linkName));
@@ -94,7 +105,12 @@ function Hero() {
   };
   return (
     <div className="Hero">
-      <img className="__hero" src={droveDrone} alt="hero"></img>
+      <img
+        className="__hero"
+        ref={heroImgRef}
+        src={droveDrone}
+        alt="hero"
+      ></img>
       <div className="hero-top">
         <div className="hero-content-container">
           <MGLogo logoPosition="stacked" />

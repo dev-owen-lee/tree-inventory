@@ -45,7 +45,7 @@ app.use(cors());
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 app.get("/about", (req, res) => {
-  res.json({ apiKey: process.env.STRIPE_SECRET_KEY });
+  res.json({ apiKey: process.env.GOOGLE_MAPS_EMBED_API_KEY || "" });
 });
 
 app.get("/google-sheets/store-data", async (req, res) => {
@@ -124,50 +124,59 @@ app.get("/google-sheets/properties", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/properties/create-payment-intent", async (req, res) => {
-  try {
-    const { propertyId, startDate, endDate } = req.body;
-    if (!propertyId || !startDate || !endDate) {
-      return res
-        .status(400)
-        .json({ error: "propertyId, startDate, and endDate are required" });
-    }
+app.post(
+  "/google-sheets/properties/create-payment-intent",
+  async (req, res) => {
+    try {
+      const { propertyId, startDate, endDate } = req.body;
+      if (!propertyId || !startDate || !endDate) {
+        return res
+          .status(400)
+          .json({ error: "propertyId, startDate, and endDate are required" });
+      }
 
-    const auth = await authorize();
-    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
-    if (!property) {
-      return res.status(404).json({ error: "Property not found" });
-    }
-
-    const quote = calculateBookingQuote(property, startDate, endDate);
-    if (!quote.requiresPayment || quote.creditCardTotal <= 0) {
-      return res.status(400).json({ error: "No payment required for this booking" });
-    }
-
-    const paymentIntent = await stripe.paymentIntents.create({
-      currency: "CAD",
-      amount: Math.round(quote.creditCardTotal * 100),
-      automatic_payment_methods: { enabled: true },
-      metadata: {
+      const auth = await authorize();
+      const property = await getPropertyById(
+        auth,
+        readDataFromSheet,
         propertyId,
-        startDate,
-        endDate,
-        bookingType: "property",
-      },
-    });
+      );
+      if (!property) {
+        return res.status(404).json({ error: "Property not found" });
+      }
 
-    res.json({
-      clientSecret: paymentIntent.client_secret,
-      quote,
-    });
-  } catch (error) {
-    console.error(
-      "server.js: Error creating property booking payment intent:",
-      error,
-    );
-    res.status(400).send({ error: { message: error.message } });
-  }
-});
+      const quote = calculateBookingQuote(property, startDate, endDate);
+      if (!quote.requiresPayment || quote.creditCardTotal <= 0) {
+        return res
+          .status(400)
+          .json({ error: "No payment required for this booking" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        currency: "CAD",
+        amount: Math.round(quote.creditCardTotal * 100),
+        automatic_payment_methods: { enabled: true },
+        metadata: {
+          propertyId,
+          startDate,
+          endDate,
+          bookingType: "property",
+        },
+      });
+
+      res.json({
+        clientSecret: paymentIntent.client_secret,
+        quote,
+      });
+    } catch (error) {
+      console.error(
+        "server.js: Error creating property booking payment intent:",
+        error,
+      );
+      res.status(400).send({ error: { message: error.message } });
+    }
+  },
+);
 
 app.get("/google-sheets/properties/:propertyId/quote", async (req, res) => {
   try {

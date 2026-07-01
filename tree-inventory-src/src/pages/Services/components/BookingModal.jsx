@@ -337,6 +337,9 @@ const BookingModal = ({
       email: email.trim(),
       etransferTotal,
       creditCardTotal,
+      startDate,
+      endDate,
+      nights,
     });
   };
 
@@ -381,14 +384,20 @@ const BookingModal = ({
                 <div className="selected-dates">
                   <p className="arrival-date">
                     <strong>Check In:</strong>
-                    <p>After 2pm, {format(startDate, "EEEE, MMMM d")}</p>
+                    <p>
+                      After 2pm,{" "}
+                      {format(bookingComplete.startDate, "EEEE, MMMM d")}
+                    </p>
                   </p>
                   <p className="departure-date">
                     <strong>Check Out:</strong>
-                    <p>Before 11am, {format(endDate, "EEEE, MMMM d")}</p>
+                    <p>
+                      Before 11am,{" "}
+                      {format(bookingComplete.endDate, "EEEE, MMMM d")}
+                    </p>
                   </p>
                   <p className="nights-count">
-                    <strong>Nights:</strong> {nights}
+                    <strong>Nights:</strong> {bookingComplete.nights}
                   </p>
                 </div>
               </div>
@@ -467,13 +476,6 @@ const BookingModal = ({
 
                   <p>{paymentBody}</p>
 
-                  <p className="important">
-                    <strong>Important:</strong> Your booking is confirmed once
-                    you receive a confirmation email. If you need to cancel
-                    please reach out asap.
-                    {(requiresPayment || isFixedNightly) &&
-                      " Refunds are available up to 24 hours before your 2pm check-in time."}
-                  </p>
                 </div>
               </div>
 

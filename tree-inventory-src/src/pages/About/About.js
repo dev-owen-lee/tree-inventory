@@ -6,13 +6,14 @@ import mgHero from "../../assets/images/grove-dome.png";
 import { useSelector } from "react-redux";
 import LazyImage from "../../components/LazyImage";
 function About() {
-  const [apiKey, setApiKey] = useState("");
+  const [mapsApiKey, setMapsApiKey] = useState("");
   useEffect(() => {
-    // Fetch the API key from the backend
     fetch(`${process.env.REACT_APP_BACKEND_URL}/about`)
       .then((response) => response.json())
-      .then((data) => setApiKey(data.apiKey))
-      .catch((error) => console.error("Error fetching API key:", error));
+      .then((data) => setMapsApiKey(data.apiKey || ""))
+      .catch((error) =>
+        console.error("Error fetching Google Maps API key:", error),
+      );
   }, []);
   const isMobile = useSelector((state) => state.appSlice.isMobile);
 
@@ -110,12 +111,14 @@ function About() {
       </section>
       <section className="google-maps-section">
         <div id="map-container">
-          <iframe
-            title="maps"
-            loading="lazy"
-            allowFullScreen
-            src={`https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=47+Lawrence+Rd,East+Hants,NS`}
-          ></iframe>
+          {mapsApiKey && (
+            <iframe
+              title="maps"
+              loading="lazy"
+              allowFullScreen
+              src={`https://www.google.com/maps/embed/v1/place?key=${mapsApiKey}&q=47+Lawrence+Rd,East+Hants,NS`}
+            ></iframe>
+          )}
         </div>
         <p>
           Google maps knows our location as 47 Lawrence rd, Upper Kennetcook.

@@ -2,9 +2,9 @@ import React from "react";
 import "./loader.scss";
 import { loaderImageBase64 } from "../assets/icons/BerriesBase64";
 import Header from "./Header";
-const Loader = ({ hasHeader = false }) => {
+const Loader = ({ hasHeader = false, fadingOut = false }) => {
   return (
-    <div className="loader">
+    <div className={`loader${fadingOut ? " loader--exit" : ""}`}>
       {hasHeader && <Header />}
       <img
         src={loaderImageBase64}
