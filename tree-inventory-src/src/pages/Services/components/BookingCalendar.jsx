@@ -90,16 +90,18 @@ export default function BookingCalendar({
 
       promises.push(googleCalendarPromise);
 
-      // iCal sources - configure based on property type
+      // Airbnb export feeds (read-only); blocks OTA bookings on the site calendar
       const icalUrls = [];
-
-      if (propertyType === "Yurt") {
-        icalUrls.push(
-          "https://calendar.google.com/calendar/ical/e9m22pj2r04p6q067ptr7pbh1pomtrse%40import.calendar.google.com/public/basic.ics",
-        );
-      } else if (propertyType === "Dome") {
-        icalUrls.push(
-          "https://www.airbnb.ca/calendar/ical/1041725069586524761.ics?s=fe70e9636431233fba486b4fd80c04dd",
+      const airbnbIcalByProperty = {
+        Dome: process.env.REACT_APP_DOME_AIRBNB_ICAL_URL,
+        Yurt: process.env.REACT_APP_YURT_AIRBNB_ICAL_URL,
+      };
+      const airbnbIcalUrl = airbnbIcalByProperty[propertyType];
+      if (airbnbIcalUrl) {
+        icalUrls.push(airbnbIcalUrl);
+      } else if (propertyType === "Dome" || propertyType === "Yurt") {
+        console.warn(
+          `[BookingCalendar] No Airbnb iCal URL configured for ${propertyType}`,
         );
       }
 
@@ -116,8 +118,23 @@ export default function BookingCalendar({
             }
             return res.json();
           })
+          .then((data) => {
+            const periods = data.bookingPeriods || [];
+            console.log(
+              `[BookingCalendar] Airbnb iCal blocked periods (${propertyType})`,
+              {
+                monthRange: `${startDateStr} to ${endDateStr}`,
+                periodCount: periods.length,
+                bookingPeriods: periods,
+              },
+            );
+            return data;
+          })
           .catch((error) => {
-            console.warn("iCal fetch failed:", error.message);
+            console.warn(
+              `[BookingCalendar] Airbnb iCal fetch failed (${propertyType}):`,
+              error.message,
+            );
             return { bookingPeriods: [] };
           });
         promises.push(icalPromise);
@@ -230,6 +247,18 @@ export default function BookingCalendar({
   };
 
   const handleCheckOutSelection = (date) => {
+    if (checkOutDate && isSameDay(date, checkOutDate)) {
+      setCheckOutDate(null);
+      setEndDate(null);
+      setStatus("Select your check-out date");
+      return;
+    }
+
+    if (checkInDate && isSameDay(date, checkInDate)) {
+      handleBackToCheckIn();
+      return;
+    }
+
     const dateStr = format(date, "yyyy-MM-dd");
 
     // Check if date is available for check-out
@@ -523,7 +552,11 @@ export default function BookingCalendar({
                 key={day.toString()}
                 onClick={() => handleDateClick(day)}
                 disabled={
-                  !isCurrentMonth || isBookedDate || isBeyondFutureLimit
+                  !isCurrentMonth ||
+                  isBeyondFutureLimit ||
+                  (isBookedDate &&
+                    !isCheckInDateSelected &&
+                    !isCheckOutDateSelected)
                 }
                 className={dayClasses}
               >
@@ -569,22 +602,8 @@ export default function BookingCalendar({
         </div> */}
 
         {/* Action Buttons */}
-        {(checkInDate || checkOutDate) && !isLoading && !hasError && (
+        {checkInDate && !isLoading && !hasError && (
           <div className="action-buttons">
-            <Button
-              className="clear-button"
-              onClick={() => {
-                setCheckInDate(null);
-                setCheckOutDate(null);
-                setStartDate(null);
-                setEndDate(null);
-                setSelectionPhase("checkin");
-                setStatus("Select your check-in date");
-              }}
-            >
-              Clear Selection
-            </Button>
-
             <Button
               className="book-button"
               onClick={handleBookClick}

@@ -11,6 +11,10 @@ Add these environment variables to your `.env` file:
 REACT_APP_DOME_CALENDAR_ID=your-dome-calendar-id@group.calendar.google.com
 REACT_APP_YURT_CALENDAR_ID=your-yurt-calendar-id@group.calendar.google.com
 REACT_APP_CALENDAR_ID=your-default-calendar-id@group.calendar.google.com
+
+# Airbnb export URLs (Availability → Export calendar on each listing)
+REACT_APP_DOME_AIRBNB_ICAL_URL=https://www.airbnb.ca/calendar/ical/LISTING_ID.ics?s=SECRET
+REACT_APP_YURT_AIRBNB_ICAL_URL=https://www.airbnb.ca/calendar/ical/LISTING_ID.ics?s=SECRET
 ```
 
 ### 2. How to Get Calendar IDs

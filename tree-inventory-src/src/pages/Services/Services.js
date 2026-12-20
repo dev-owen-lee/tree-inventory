@@ -136,7 +136,7 @@ function Services() {
       buttonProps: {
         onClick: () =>
           handleLinkClick(
-            "https://glampinghub.com/canada/novascotia/hantscounty/yurt-rental-weekend-getaway-in-nova-scotia-canada/",
+            "https://www.airbnb.ca/rooms/50215822?source_impression_id=p3_1797783088_P3UKYA6_fdJIm4bw",
           ),
         text: "Learn More",
       },
