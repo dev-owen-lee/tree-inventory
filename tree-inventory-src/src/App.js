@@ -19,6 +19,7 @@ import {
   fetchPickupLocations,
   fetchStoreData,
   fetchValidCoupons,
+  revalidateRestoredCoupons,
 } from "./__redux/slices/StoreSlice";
 import { setIsMobile } from "./__redux/slices/AppSlice";
 import ThankYou from "./pages/Store/ThankYou";
@@ -58,6 +59,7 @@ function App() {
     dispatch(fetchStoreData());
     dispatch(fetchPickupLocations());
     dispatch(fetchValidCoupons());
+    dispatch(revalidateRestoredCoupons());
 
     const handleResize = () => {
       dispatch(setIsMobile(window.innerWidth < 1000));

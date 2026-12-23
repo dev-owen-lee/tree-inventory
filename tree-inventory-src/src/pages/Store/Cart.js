@@ -16,31 +16,22 @@ import {
 } from "../../utility/UtilityFuncs";
 import { lookupCoupon } from "../../components/api/api";
 import { mapCouponFromSheet } from "../../__redux/slices/StoreSlice";
+import { isCouponValidForCart } from "../../utility/couponCart";
 
 const Cart = ({}) => {
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
+  const appliedCoupons = useSelector(
+    (state) => state.storeSlice.appliedCoupons,
+  );
   const { storeData } = useSelector((state) => ({
     storeData: state.storeSlice.googleSheetData,
   }));
   const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupons, setAppliedCoupons] = useState([]);
   const [couponMessage, setCouponMessage] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
   const [outOfStockItems, setOutOfStockItems] = useState([]);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    setAppliedCoupons([]);
-  }, [cartItems]);
-
-  useEffect(() => {
-    applyCoupon();
-  }, [cartItems]);
-
-  useEffect(() => {
-    dispatch(changeAppliedCoupon(appliedCoupons)); // Make sure the reducer accepts an array now
-  }, [appliedCoupons]);
 
   // avoid memory leaks or state updates on an unmounted component
   useEffect(() => {
@@ -113,49 +104,29 @@ const Cart = ({}) => {
     }
   };
 
-  // Iterates over each condition in whenBuying, when a condition is met then the item is removed from the cart
-  const isCouponValid = (cartItemTitles, whenBuying) => {
-    let remainingCartTitles = [...cartItemTitles];
-
-    return whenBuying.every((conditionGroup) => {
-      const conditionMet = conditionGroup.some((item) => {
-        const index = remainingCartTitles.indexOf(item);
-        if (index > -1) {
-          // Remove the used item from the remaining cart titles
-          remainingCartTitles.splice(index, 1);
-          return true;
-        }
-        return false;
-      });
-      return conditionMet;
-    });
-  };
-
   const applyCoupon = async () => {
     if (couponInput === "") {
       return;
     }
-    const couponData = await lookupCoupon(couponInput.trim());
-    const matchedCoupon = couponData ? mapCouponFromSheet(couponData) : null;
-    if (matchedCoupon) {
-      let cartItemTitles = cartItems.flatMap((item) =>
-        Array(item.numInCart).fill(item.title),
-      );
-      // check if the coupon is valid
-      if (isCouponValid(cartItemTitles, matchedCoupon.whenBuying)) {
-        // check if the coupon is already applied
-        if (
-          !appliedCoupons.find((coupon) => coupon.code === matchedCoupon.code)
-        ) {
-          setAppliedCoupons([...appliedCoupons, matchedCoupon]); // Add to the list of applied coupons
+    try {
+      const couponData = await lookupCoupon(couponInput.trim());
+      const matchedCoupon = couponData ? mapCouponFromSheet(couponData) : null;
+      if (matchedCoupon) {
+        if (isCouponValidForCart(cartItems, matchedCoupon.whenBuying)) {
+          if (
+            !appliedCoupons.find((coupon) => coupon.code === matchedCoupon.code)
+          ) {
+            dispatch(changeAppliedCoupon([...appliedCoupons, matchedCoupon]));
+          } else {
+            setCouponMessage("Coupon already applied.");
+          }
         } else {
-          setCouponMessage("Coupon already applied.");
+          setCouponMessage("Coupon conditions not met.");
         }
       } else {
-        setCouponMessage("Coupon conditions not met.");
+        setCouponMessage("No coupon found");
       }
-      // If coupon is not valid then display "Coupon Invalid"
-    } else {
+    } catch (error) {
       setCouponMessage("No coupon found");
     }
     setCouponInput(""); // Clear the input regardless of the outcome
@@ -173,7 +144,7 @@ const Cart = ({}) => {
   };
 
   const navigateToCheckout = () => {
-    navigate("/store/checkout", { state: { appliedCoupons } });
+    navigate("/store/checkout");
   };
 
   const handleQuantityChange = (title, size, value) => {
@@ -201,8 +172,10 @@ const Cart = ({}) => {
   };
 
   const removeCoupon = (couponCode) => {
-    setAppliedCoupons(
-      appliedCoupons.filter((coupon) => coupon.code !== couponCode),
+    dispatch(
+      changeAppliedCoupon(
+        appliedCoupons.filter((coupon) => coupon.code !== couponCode),
+      ),
     );
   };
 
@@ -276,14 +249,20 @@ const Cart = ({}) => {
                 <h3>{formatCurrency(getTotals().subtotal)}</h3>
               </span>
             </div>
-            {appliedCoupons.map((coupon, index) => (
-              <div key={index} className="conditional-coupon">
+            {appliedCoupons.map((coupon) => (
+              <div key={coupon.code} className="conditional-coupon">
                 <h3>{coupon.code}</h3>
                 {coupon.dollarsSaved > 0 && (
                   <span>
                     <h3>- {formatCurrency(coupon.dollarsSaved)}</h3>
                   </span>
                 )}
+                <Button
+                  variant="secondary"
+                  onClick={() => removeCoupon(coupon.code)}
+                >
+                  Remove
+                </Button>
               </div>
             ))}
             <div>

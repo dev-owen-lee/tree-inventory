@@ -44,7 +44,6 @@ function CheckoutForm({
   const [paymentError, setPaymentError] = useState(null);
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
-  const appliedCoupon = useSelector((state) => state.storeSlice.appliedCoupon);
 
   const stripe = useStripe();
   const elements = useElements();

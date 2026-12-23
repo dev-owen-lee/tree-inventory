@@ -2,6 +2,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import storeDataReducer from "./slices/StoreSlice";
 import appDataReducer from "./slices/AppSlice";
+import { saveCartState } from "../utility/cartStorage";
 
 //useSelector hook to access the values in the store
 // const count = useSelector((state) => state.counter.value);
@@ -14,4 +15,9 @@ export const store = configureStore({
     storeSlice: storeDataReducer,
     appSlice: appDataReducer,
   },
+});
+
+store.subscribe(() => {
+  const { cartContents, appliedCoupons } = store.getState().storeSlice;
+  saveCartState({ cartContents, appliedCoupons });
 });

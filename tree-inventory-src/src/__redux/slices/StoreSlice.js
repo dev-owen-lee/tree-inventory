@@ -1,5 +1,11 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { baseStoreData } from "../BaseStoreData";
+import { lookupCoupon } from "../../components/api/api";
+import { loadCartState } from "../../utility/cartStorage";
+import {
+  couponsValidForCart,
+  isCouponValidForCart,
+} from "../../utility/couponCart";
 export const fetchStoreData = createAsyncThunk(
   "storeData/fetchStoreData",
   async () => {
@@ -45,15 +51,57 @@ export const fetchValidCoupons = createAsyncThunk(
   },
 );
 
+const restoredCart = loadCartState();
+
+function dropInvalidCoupons(state) {
+  state.appliedCoupons = couponsValidForCart(
+    state.cartContents,
+    state.appliedCoupons,
+  );
+}
+
+export const revalidateRestoredCoupons = createAsyncThunk(
+  "storeData/revalidateRestoredCoupons",
+  async (_, { getState }) => {
+    const { appliedCoupons, cartContents } = getState().storeSlice;
+    const startingCodes = appliedCoupons.map((coupon) => coupon.code);
+
+    if (startingCodes.length === 0) {
+      return { startingCodes, kept: [], lookupFailed: false };
+    }
+
+    const kept = [];
+    try {
+      for (const coupon of appliedCoupons) {
+        const couponData = await lookupCoupon(coupon.code);
+        if (!couponData) {
+          continue;
+        }
+        const mapped = mapCouponFromSheet(couponData);
+        if (isCouponValidForCart(cartContents, mapped.whenBuying)) {
+          kept.push(mapped);
+        }
+      }
+    } catch (error) {
+      return { startingCodes, kept: [], lookupFailed: true };
+    }
+
+    return { startingCodes, kept, lookupFailed: false };
+  },
+);
+
 export const storeSlice = createSlice({
   name: "storeData",
   initialState: {
     googleSheetData: baseStoreData,
     pickupLocations: [],
     validCoupons: [],
-    cartContents: [],
-    appliedCoupons: [],
-    numItemsInCart: 0,
+    cartContents: restoredCart.cartContents,
+    appliedCoupons: couponsValidForCart(
+      restoredCart.cartContents,
+      restoredCart.appliedCoupons,
+    ),
+    numItemsInCart: restoredCart.numItemsInCart,
     status: "idle",
   },
   reducers: {
@@ -78,6 +126,7 @@ export const storeSlice = createSlice({
         state.numItemsInCart += action.payload.numInCart;
         state.cartContents.push(newItem);
       }
+      dropInvalidCoupons(state);
     },
     removeFromCart: (state, action) => {
       const originalLength = state.cartContents.reduce(
@@ -109,10 +158,12 @@ export const storeSlice = createSlice({
 
       let numItemsRemoved = originalLength - newLength;
       state.numItemsInCart -= numItemsRemoved;
+      dropInvalidCoupons(state);
     },
     clearCart: (state, action) => {
       state.cartContents = [];
       state.numItemsInCart = 0;
+      state.appliedCoupons = [];
     },
     updateCartItemQuantity: (state, action) => {
       const { title, size, newQuantity } = action.payload;
@@ -124,6 +175,7 @@ export const storeSlice = createSlice({
         product.numInCart = newQuantity;
         state.numItemsInCart = state.numItemsInCart - oldQuantity + newQuantity;
       }
+      dropInvalidCoupons(state);
     },
   },
   extraReducers: (builder) => {
@@ -160,6 +212,29 @@ export const storeSlice = createSlice({
       })
       .addCase(fetchValidCoupons.rejected, (state) => {
         state.status = "failed";
+      })
+      .addCase(revalidateRestoredCoupons.fulfilled, (state, action) => {
+        const { startingCodes, kept, lookupFailed } = action.payload;
+        const starting = new Set(startingCodes);
+
+        if (lookupFailed) {
+          state.appliedCoupons = state.appliedCoupons.filter(
+            (coupon) => !starting.has(coupon.code),
+          );
+          return;
+        }
+
+        const keptByCode = new Map(kept.map((coupon) => [coupon.code, coupon]));
+        state.appliedCoupons = state.appliedCoupons.flatMap((coupon) => {
+          if (!starting.has(coupon.code)) {
+            return [coupon];
+          }
+          const fresh = keptByCode.get(coupon.code);
+          return fresh &&
+            isCouponValidForCart(state.cartContents, fresh.whenBuying)
+            ? [fresh]
+            : [];
+        });
       });
   },
 });

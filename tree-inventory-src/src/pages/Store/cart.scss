@@ -210,6 +210,12 @@
 
       .conditional-coupon {
         color: $lightGreen;
+        align-items: center;
+
+        button {
+          padding: 0.2em 0.5em;
+          font-size: 0.85rem;
+        }
       }
 
       .coupon-container {
