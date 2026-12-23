@@ -14,11 +14,12 @@ import {
   formatCurrency,
   getInventoryForVariety,
 } from "../../utility/UtilityFuncs";
+import { lookupCoupon } from "../../components/api/api";
+import { mapCouponFromSheet } from "../../__redux/slices/StoreSlice";
 
 const Cart = ({}) => {
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
-  const validCoupons = useSelector((state) => state.storeSlice.validCoupons);
   const { storeData } = useSelector((state) => ({
     storeData: state.storeSlice.googleSheetData,
   }));
@@ -130,13 +131,12 @@ const Cart = ({}) => {
     });
   };
 
-  const applyCoupon = () => {
+  const applyCoupon = async () => {
     if (couponInput === "") {
       return;
     }
-    const matchedCoupon = validCoupons.find(
-      (coupon) => coupon.code === couponInput.trim(),
-    );
+    const couponData = await lookupCoupon(couponInput.trim());
+    const matchedCoupon = couponData ? mapCouponFromSheet(couponData) : null;
     if (matchedCoupon) {
       let cartItemTitles = cartItems.flatMap((item) =>
         Array(item.numInCart).fill(item.title),

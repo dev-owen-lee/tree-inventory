@@ -39,13 +39,7 @@ export const fetchValidCoupons = createAsyncThunk(
     const couponsRaw = await response.json();
     let coupons = [];
     couponsRaw.forEach((couponData) => {
-      coupons.push({
-        code: couponData["CODE"],
-        whenBuying: stringToArrayOfArrays(couponData["WHEN BUYING"]),
-        dollarsSaved: couponData["DOLLARS SAVED"],
-        description: couponData["DESCRIPTION"],
-        isAdvertised: couponData["ADVERTISED"],
-      });
+      coupons.push(mapCouponFromSheet(couponData));
     });
     return coupons;
   },
@@ -199,4 +193,14 @@ function stringToArrayOfArrays(str) {
   }
 
   return str.split("\nAND \n").map((group) => group.split(", "));
+}
+
+export function mapCouponFromSheet(couponData) {
+  return {
+    code: couponData["CODE"],
+    whenBuying: stringToArrayOfArrays(couponData["WHEN BUYING"]),
+    dollarsSaved: couponData["DOLLARS SAVED"],
+    description: couponData["DESCRIPTION"],
+    isAdvertised: couponData["ADVERTISED"],
+  };
 }
