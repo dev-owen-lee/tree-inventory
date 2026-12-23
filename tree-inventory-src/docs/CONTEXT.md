@@ -16,7 +16,7 @@ Public website for Maple Grove Permaculture: online store (pickup/e-transfer and
 
 - **Routing** — `src/App.js` wires Hero, Store, Services, Events, Donate, Admin.
 - **Server calls** — `src/components/api/api.js` (`adminFetch` with `credentials: "include"` for admin routes; public store/booking helpers elsewhere).
-- **Store state** — `src/__redux/slices/StoreSlice.js` loads catalog, pickup locations, and **advertised** coupons from the API. Initial state uses `BaseStoreData.js` as a placeholder until the first fetch succeeds; if the fetch fails, status is `failed` but that placeholder data can still render (see AUDIT).
+- **Store state** — `src/__redux/slices/StoreSlice.js` loads catalog, pickup locations, and **advertised** coupons from the API. Cart lines and applied coupons persist in browser `localStorage` and restore on load; checkout reads those same applied coupons. Initial state uses `BaseStoreData.js` as a placeholder until the first fetch succeeds; if the fetch fails, status is `failed` but that placeholder data can still render (see AUDIT).
 - **Booking UI** — `src/pages/Services/` (calendar, quotes, Stripe for rentals). Availability still uses some `REACT_APP_*` iCal URLs client-side today.
 - **Transactional email (browser)** — EmailJS (`REACT_APP_EMAILJS_*`) for some checkout/event/booking notifications from the client.
 - **Styling** — SCSS colocated with components; shared tokens in `src/assets/colors.scss`.
@@ -31,9 +31,9 @@ Public website for Maple Grove Permaculture: online store (pickup/e-transfer and
 
 ## Trust boundaries (current code)
 
-- **Public (no session)** — Store catalog, pickup locations, advertised coupons list, checkout/e-transfer submits, inventory updates from checkout, event registration, booking requests, coupon **lookup-by-code** for cart apply, Stripe amount from client (still trusted—see AUDIT).
+- **Public (no session)** — Store catalog, pickup locations, advertised coupons list, checkout/e-transfer submits, inventory updates from checkout, event registration, booking requests, coupon **lookup-by-code** for cart apply, store card PaymentIntent priced on the server from cart lines and coupon codes, donation Stripe amount from the donor.
 - **Admin (session cookie)** — Pending e-transfers, confirm/remove orders, full coupon list, add coupon, order details, private events list, event registrations, gratuity links, add event.
-- **Residual risks** — Payment/inventory trust on public writes, secrets in the frontend bundle (iCal URLs), dev/test HTTP routes, git history leaks: [AUDIT.md](./AUDIT.md).
+- **Residual risks** — Public order and inventory writes, donation/booking/event payment trust, secrets in the frontend bundle (iCal URLs), dev/test HTTP routes, git history leaks: [AUDIT.md](./AUDIT.md).
 
 ## Environment configuration
 

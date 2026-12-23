@@ -13,6 +13,8 @@ Use this folder for durable product and engineering context. Agents should read 
 Product requirements for scoped delivery. Naming: `prd-<short-kebab-name>.md`.
 
 - [prd-backend-admin-login.md](./prd/prd-backend-admin-login.md) — Server session auth, CORS, coupon exposure, admin UI seam. **Status:** implemented in code; see [AUDIT.md](./AUDIT.md) for the footer Admin link and deploy checklist leftovers.
+- [prd-store-stripe-charge.md](./prd/prd-store-stripe-charge.md) — Server prices store card checkout from the sheet. Client dollar amounts no longer set the Stripe charge. **Status:** implemented in code.
+- [prd-cart-coupon-persistence.md](./prd/prd-cart-coupon-persistence.md) — Cart and applied coupons survive refresh; checkout reads the same saved coupons. **Status:** implemented in code.
 
 Add new PRDs under `prd/`, then reference them from `AUDIT.md` when they address a checklist item.
 

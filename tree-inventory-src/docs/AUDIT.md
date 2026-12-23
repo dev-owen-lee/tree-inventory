@@ -4,7 +4,7 @@ Estimates assume AI-assisted implementation plus a local check. Not owner wait t
 
 PRDs live under `prd/` as `prd-<feature>.md`.
 
-**Last aligned with code:** admin session auth, CORS allowlist, coupon filtering/lookup, and gated admin routes are in `backend/server.js` and `backend/utility/adminAuth.js`.
+**Last aligned with code:** admin session auth, CORS allowlist, coupon filtering/lookup, gated admin routes, and server-priced store card PaymentIntents are in `backend/server.js`.
 
 ## Security
 
@@ -15,10 +15,11 @@ PRDs live under `prd/` as `prd-<feature>.md`.
 - [x] **CORS allowlist.** Production origins configured in `server.js` with `credentials: true`.
   - Confirm deploy hostnames stay in the list when Vercel preview/production URLs change.
 - [x] **Public coupon exposure.** `valid-coupons` filters to advertised; cart apply uses `lookup-coupon` on the server.
-  - Server-side checkout price math is still a separate item below.
 - [x] **Order details gated.** `POST /google-sheets/get-order-details` requires admin session.
-- [ ] **Store Stripe charges trust the browser.** Checkout sends the dollar amount from the client. Prices, coupons, and totals are not recomputed on the server against the sheet. — ~2h
-  - Later PRD. Reuse server coupon lookup when implementing.
+- [x] **Store Stripe charges trust the browser.** Card checkout sends cart lines and coupon codes. The server prices the cart from the Store and Coupons sheets, then creates the PaymentIntent. PRD: `prd-store-stripe-charge.md`.
+  - Residual: donations still post a chosen amount. Card order and inventory writes are the next item.
+- [ ] **Card checkout writes the order and reduces inventory from the browser.** After Stripe succeeds, the client calls public `add-report` and `update-inventory`. The server does not confirm the PaymentIntent first, so a direct client can skip the charge and still land an order and drain stock. — ~1.5–2h
+  - Move those writes onto the server. Confirm the PaymentIntent succeeded and matches the sheet-priced cart, then write the order and reduce inventory. Close the public checkout write routes. Admin cancel can still restore stock behind the session. Can share a PRD with the e-transfer item below.
 - [ ] **E-transfer checkout writes the order and reduces inventory immediately.** Payment is assumed later, so a fake checkout can drain stock and land a row in the sheet. — ~1h
   - Later PRD. Admin login does not close this.
 - [ ] **Bookings and event signups have the same gap.** `/book` puts a hold on the calendar with no payment check. Event registration accepts a client-supplied “amount paid.” — ~2h for both
@@ -29,7 +30,7 @@ PRDs live under `prd/` as `prd-<feature>.md`.
 
 ## Store / checkout
 
-- [ ] **Cart and coupons die on refresh.** Nothing is saved in `localStorage`, so a reload empties the cart. Coupons are also wiped whenever the cart changes, and checkout only sees them if you arrived from the cart with navigation state. — ~45m
+- [x] **Cart and coupons die on refresh.** Cart lines and applied coupons persist in `localStorage`. Cart edits recheck coupon conditions instead of wiping every code. Checkout reads applied coupons from shared store state, including after refresh. PRD: `prd-cart-coupon-persistence.md`.
 - [ ] **E-transfer still depends on Stripe loading.** Checkout waits for a card PaymentIntent, and submit bails if Stripe is not ready, even when the customer chose e-transfer. — ~45m
 - [ ] **You can add more than is in stock.** Inventory is only checked when you hit checkout, not when adding or bumping quantity in the product modal. — ~30m
 - [ ] **No shareable product pages, and empty search looks broken.** Products only open in a modal. Filtered-to-zero results just show a blank grid with no “no matches” message. — ~15m for empty state; ~1.5h if you also want product URLs
@@ -50,8 +51,9 @@ PRDs live under `prd/` as `prd-<feature>.md`.
 ## Later PRD order
 
 1. ~~Backend admin login~~ — **Mostly done.** Remaining from PRD: remove footer Admin link; confirm production `CORS_ORIGINS` / Vercel hostname. Owner deploy steps: [PRE_DEPLOY.md](./PRE_DEPLOY.md).
-2. Store Stripe charges trust the browser
-3. E-transfer inventory and order writes
-4. Bookings and event signups
-5. Remaining secrets, iCal proxy, test routes
-6. Store, mobile, and other non-auth items
+2. ~~Store Stripe charges trust the browser~~ — **Done.** PRD: `prd-store-stripe-charge.md`. Residual: donation amounts.
+3. Card checkout order and inventory writes, with PaymentIntent confirmation. Can share a PRD with item 4.
+4. E-transfer inventory and order writes
+5. Bookings and event signups
+6. Remaining secrets, iCal proxy, test routes
+7. Store, mobile, and other non-auth items
