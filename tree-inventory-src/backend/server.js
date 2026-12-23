@@ -17,7 +17,8 @@ const cors = require("cors");
 app.use(express.json());
 app.use(cookieParser());
 const port = process.env.PORT || 8080;
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const stripe = require("./utility/stripeClient");
+const { priceStoreCart } = require("./utility/storeCheckoutPricing");
 
 const { google } = require("googleapis");
 const path = require("path");
@@ -663,6 +664,37 @@ app.post("/stripe/create-payment-intent", async (req, res) => {
     });
 
     res.send({ clientSecret: paymentIntent.client_secret });
+  } catch (e) {
+    console.error(e);
+    res.status(400).send({ error: { message: e.message } });
+  }
+});
+
+app.post("/stripe/create-store-payment-intent", async (req, res) => {
+  try {
+    const auth = await sheetsApi.authorize();
+    const storeRows = await sheetsApi.readDataFromSheet(auth, "Store");
+    const coupons = await sheetsApi.readDataFromSheet(auth, "Coupons");
+    const priced = priceStoreCart({
+      items: req.body?.items,
+      couponCodes: req.body?.couponCodes,
+      storeRows: storeRows || [],
+      coupons: coupons || [],
+    });
+    if (priced.error) {
+      return res.status(400).json({ error: priced.error });
+    }
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      currency: "CAD",
+      amount: priced.amount,
+      automatic_payment_methods: { enabled: true },
+    });
+
+    res.send({
+      clientSecret: paymentIntent.client_secret,
+      amount: priced.amount,
+    });
   } catch (e) {
     console.error(e);
     res.status(400).send({ error: { message: e.message } });
