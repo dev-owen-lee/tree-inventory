@@ -35,6 +35,10 @@ function couponApplies(cartTitles, whenBuying) {
   );
 }
 
+function toCents(amount) {
+  return Math.round(parseFloat(Number(amount).toFixed(2)) * 100);
+}
+
 function priceStoreCart({ items, couponCodes, storeRows, coupons }) {
   if (!Array.isArray(items) || items.length === 0) {
     return { error: "Cart is empty" };
@@ -42,6 +46,7 @@ function priceStoreCart({ items, couponCodes, storeRows, coupons }) {
 
   let subtotal = 0;
   const cartTitles = [];
+  const lines = [];
   for (const item of items) {
     const quantity = Number(item.quantity);
     if (!Number.isInteger(quantity) || quantity < 1) {
@@ -61,6 +66,12 @@ function priceStoreCart({ items, couponCodes, storeRows, coupons }) {
     for (let i = 0; i < quantity; i += 1) {
       cartTitles.push(item.title);
     }
+    lines.push({
+      title: item.title,
+      size: item.size || "",
+      quantity,
+      inventory: parseInt(row.Inventory, 10) || 0,
+    });
   }
 
   let couponSavings = 0;
@@ -88,12 +99,24 @@ function priceStoreCart({ items, couponCodes, storeRows, coupons }) {
   const tax = afterCoupons * TAX_RATE;
   const credit = (afterCoupons + tax) * CARD_FEE_RATE;
   const total = afterCoupons + tax + credit;
-  const amount = Math.round(parseFloat(total.toFixed(2)) * 100);
+  const eTransferTotal = afterCoupons + tax;
+  const amount = toCents(total);
+  const eTransferAmount = toCents(eTransferTotal);
   if (amount <= 0) {
     return { error: "Invalid total" };
   }
 
-  return { amount };
+  return {
+    amount,
+    eTransferAmount,
+    subtotal,
+    couponSavings,
+    tax,
+    credit,
+    total,
+    eTransferTotal,
+    lines,
+  };
 }
 
-module.exports = { priceStoreCart };
+module.exports = { priceStoreCart, findStoreItem };
