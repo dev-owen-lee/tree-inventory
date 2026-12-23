@@ -4,7 +4,7 @@ Living master list of owner work to finish **once**, right before the next produ
 
 Commands are for cmd.
 
-Related: [AUDIT.md](./AUDIT.md), [prd/prd-backend-admin-login.md](./prd/prd-backend-admin-login.md).
+Related: [AUDIT.md](./AUDIT.md), [prd/prd-backend-admin-login.md](./prd/prd-backend-admin-login.md), [prd/prd-store-checkout-trust.md](./prd/prd-store-checkout-trust.md).
 
 ## How to keep this list
 
@@ -123,6 +123,8 @@ Add later tickets' new origins here when they appear.
 
 Deploy both close together. After the new backend is live, the old frontend admin page can still show a local login, but the API will reject it.
 
+Store checkout also depends on both deploys. The new backend closes the old public write routes. The old storefront still calls those routes, so checkout will fail until the new frontend is live. The new storefront calls the new complete and e-transfer routes, so it will fail until the new backend is live.
+
 Backend, from repo root `c:\Users\BrainBlast\Documents\GitHub\tree-inventory`:
 
 ```text
@@ -227,20 +229,40 @@ Use the live `www` site, still signed out of admin.
 - [ ] Open [https://www.maplegrovepermaculture.com/store](https://www.maplegrovepermaculture.com/store). The catalog should load from the sheet.
 - [ ] If you currently have advertised coupons, the Current Sales section should still show those codes.
 - [ ] Add an item, open Cart, and apply a known private coupon code. It should still apply.
-- [ ] Checkout should still reach the thank-you page. Use a real small order only if you are willing to refund it.
+- [ ] Open checkout with an item in the cart. The e-transfer form should appear without waiting on a card payment form.
+- [ ] Switch checkout to credit card. The card form should load.
+- [ ] Checkout should still reach the thank-you page. Use a real small order only if you are willing to refund it. Prefer e-transfer for that check so you can cancel it in admin afterward.
+- [ ] If you placed a pending e-transfer, sign in to `/admin`, cancel that order, and confirm the Store sheet inventory went back up for that item and size.
 - [ ] Open Events and confirm a public event still loads and signup still starts.
 - [ ] Open Services, pick a rental, and confirm availability still loads.
+- [ ] If you complete a paid rental booking, Order-Reports should still get a row. An e-transfer rental should also land in Pending-E-Transfers.
 
 ## 11. Footer check
 
 - [ ] After the frontend deploy, scroll to the bottom of the live homepage. The Admin link should be gone.
 - [ ] `/admin` should still work if you type the URL.
 
+## 12. Confirm the old public store write routes are closed
+
+After the backend deploy, these live API calls should fail. Use cmd.
+
+```text
+curl -s -o NUL -w %{http_code} -X POST https://backend-tree-inventory-49ff5a1c951a.herokuapp.com/google-sheets/add-report
+curl -s -o NUL -w %{http_code} -X POST https://backend-tree-inventory-49ff5a1c951a.herokuapp.com/google-sheets/update-inventory
+curl -s -o NUL -w %{http_code} -X POST https://backend-tree-inventory-49ff5a1c951a.herokuapp.com/google-sheets/add-pending-etransfer
+curl -s -o NUL -w %{http_code} -X POST https://backend-tree-inventory-49ff5a1c951a.herokuapp.com/google-sheets/admin/restock-inventory
+```
+
+- [ ] `add-report` returns `403`.
+- [ ] `update-inventory` returns `403`.
+- [ ] `add-pending-etransfer` returns `403`.
+- [ ] Signed-out `admin/restock-inventory` returns `401`.
+
 ## Checks added by later tickets
 
 Add new live checks here as tickets land. Keep the how-to with each check.
 
-- [ ] _(none yet)_
+- [ ] _(none beyond steps 5, 10, and 12)_
 
 ## If something fails
 
@@ -248,3 +270,5 @@ Add new live checks here as tickets land. Keep the how-to with each check.
 - **Sign in looks successful, then admin data does not load:** check step 7. The live origin is missing from CORS, or the cookie was not stored.
 - **Works on `www`, fails on the `.vercel.app` URL:** that Vercel origin is not on the allowlist yet.
 - **Store catalog fails after backend deploy:** hard-refresh, then check the Network tab for the `store-data` request. The public store routes should still return 200 without a cookie.
+- **Checkout fails after backend deploy:** confirm the new frontend is live too. The old storefront still posts to `add-report` and `update-inventory`, and those routes now return 403.
+- **Admin cancel does not restore stock:** confirm you are signed in, then check the Network tab for `admin/restock-inventory`. A 401 means the session cookie did not go with the request.

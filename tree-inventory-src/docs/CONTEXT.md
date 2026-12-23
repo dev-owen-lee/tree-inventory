@@ -31,9 +31,9 @@ Public website for Maple Grove Permaculture: online store (pickup/e-transfer and
 
 ## Trust boundaries (current code)
 
-- **Public (no session)** — Store catalog, pickup locations, advertised coupons list, checkout/e-transfer submits, inventory updates from checkout, event registration, booking requests, coupon **lookup-by-code** for cart apply, store card PaymentIntent priced on the server from cart lines and coupon codes, donation Stripe amount from the donor.
-- **Admin (session cookie)** — Pending e-transfers, confirm/remove orders, full coupon list, add coupon, order details, private events list, event registrations, gratuity links, add event.
-- **Residual risks** — Public order and inventory writes, donation/booking/event payment trust, secrets in the frontend bundle (iCal URLs), dev/test HTTP routes, git history leaks: [AUDIT.md](./AUDIT.md).
+- **Public (no session)** — Store catalog, pickup locations, advertised coupons list, server-priced store card complete and e-transfer submit, booking payment log, event registration, booking requests, coupon **lookup-by-code** for cart apply, store card PaymentIntent priced on the server from cart lines and coupon codes, donation Stripe amount from the donor. Legacy `add-report`, `update-inventory`, and `add-pending-etransfer` return 403.
+- **Admin (session cookie)** — Pending e-transfers, confirm/remove orders, restock inventory on cancel, full coupon list, add coupon, order details, private events list, event registrations, gratuity links, add event.
+- **Residual risks** — E-transfer stock griefing, donation/booking/event payment trust, secrets in the frontend bundle (iCal URLs), dev/test HTTP routes, git history leaks: [AUDIT.md](./AUDIT.md).
 
 ## Environment configuration
 
