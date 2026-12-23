@@ -1,0 +1,12 @@
+---
+description: React frontend conventions (tree-inventory-src)
+globs: tree-inventory-src/src/**/*
+alwaysApply: false
+---
+
+# Frontend
+
+- Functional React components; Redux Toolkit for shared store/server-backed state.
+- API calls go through `components/api/api.js` rather than ad-hoc fetch scattered in pages.
+- Colocate SCSS with components; reuse variables from `assets/colors.scss` where applicable.
+- Admin-only data loads only after `getAdminSession()` / `credentials: "include"`; use `adminFetch` patterns in `api.js` for new admin calls.

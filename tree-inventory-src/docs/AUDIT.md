@@ -2,15 +2,30 @@
 
 Estimates assume AI-assisted implementation plus a local check. Not owner wait time, deploy access, or Stripe/Google dashboard clicking unless noted.
 
+PRDs live under `prd/` as `prd-<feature>.md`.
+
+**Last aligned with code:** admin session auth, CORS allowlist, coupon filtering/lookup, and gated admin routes are in `backend/server.js` and `backend/utility/adminAuth.js`.
+
 ## Security
 
-- [ ] **Backend has no login.** Anyone who finds the Heroku API can read and write the Google Sheet: orders, inventory, coupons, event registrations, and pending e-transfers. There is no rate limiting either. — ~2–3h for a shared-secret/API-key on mutating + admin-read routes
-- [ ] **Admin page is a UI lock only.** Username/password live in the frontend bundle, `/admin` is linked in the footer, and the admin APIs work without that login. Pending orders and event PII are fetched even before sign-in. — ~1h once backend auth exists (move creds off `REACT_APP_`, hide the footer link)
-- [ ] **CORS is wide open.** The production allowlist is commented out, so any website can call the API from a browser. — ~15m
+- [x] **Backend admin login.** Shared admin account, server-checked password, HttpOnly session cookie, `requireAdmin` on admin reads/writes, login rate limit. PRD: `prd-backend-admin-login.md`.
+  - Residual: direct HTTP clients bypass CORS; public checkout/booking/inventory writes remain open until later PRDs.
+- [~] **Admin page and UI exposure.** Login goes through `POST /admin/login`; pending orders and event PII load only when `GET /admin/session` reports signed in; credentials are **not** in the frontend bundle.
+  - **Still open:** Footer links to `/admin` (`Footer.js`). PRD called for removing that link.
+- [x] **CORS allowlist.** Production origins configured in `server.js` with `credentials: true`.
+  - Confirm deploy hostnames stay in the list when Vercel preview/production URLs change.
+- [x] **Public coupon exposure.** `valid-coupons` filters to advertised; cart apply uses `lookup-coupon` on the server.
+  - Server-side checkout price math is still a separate item below.
+- [x] **Order details gated.** `POST /google-sheets/get-order-details` requires admin session.
 - [ ] **Store Stripe charges trust the browser.** Checkout sends the dollar amount from the client. Prices, coupons, and totals are not recomputed on the server against the sheet. — ~2h
+  - Later PRD. Reuse server coupon lookup when implementing.
 - [ ] **E-transfer checkout writes the order and reduces inventory immediately.** Payment is assumed later, so a fake checkout can drain stock and land a row in the sheet. — ~1h
+  - Later PRD. Admin login does not close this.
 - [ ] **Bookings and event signups have the same gap.** `/book` puts a hold on the calendar with no payment check. Event registration accepts a client-supplied “amount paid.” — ~2h for both
-- [ ] **Secrets have leaked into places they should not.** Old Google OAuth credentials were committed (still in git history). Admin password and Airbnb iCal URLs are `REACT_APP_` vars, so they ship in the public JS. Test calendar/iCal endpoints are still exposed and will fetch whatever URL they are given. — ~1h code (proxy iCal, strip test routes); ~30m of you rotating keys in dashboards
+  - Later PRD.
+- [ ] **Secrets in the wrong places.** Old Google OAuth credentials may remain in git history. Airbnb iCal URLs are still `REACT_APP_*` (public bundle). Test calendar/iCal routes (`/test-ical-dates`, `/test-multiple-ical`, `/test-calendar`, `/get-ical-dates`, etc.) remain on the API. — ~1h code + dashboard rotation
+  - Admin password belongs only in backend env today; finish iCal proxy and strip test routes under this item.
+- [ ] **No other clients call the API.** Auth assumes the Maple Grove frontend is the only browser caller.
 
 ## Store / checkout
 
@@ -28,6 +43,15 @@ Estimates assume AI-assisted implementation plus a local check. Not owner wait t
 
 ## Elsewhere on the site
 
-- [ ] **If the sheet fetch fails, the store silently falls back to bundled sample data.** Shoppers would not know they are looking at stale/wrong inventory. — ~20m
+- [ ] **If the sheet fetch fails, the store silently falls back to bundled sample data.** `StoreSlice` keeps `BaseStoreData` when fetch fails (`status: failed`). Shoppers may not know inventory is wrong. — ~20m
 - [ ] **Donate can get stuck on the global loader.** That route is not wrapped like the others, so a refresh on `/donate` may never clear the overlay. — ~10m
 - [ ] **Header/footer assume events always come back as an array.** If that request fails, `events.length` can throw and take down nav. — ~10m
+
+## Later PRD order
+
+1. ~~Backend admin login~~ — **Mostly done.** Remaining from PRD: remove footer Admin link; confirm production `CORS_ORIGINS` / Vercel hostname. Owner deploy steps: [PRE_DEPLOY.md](./PRE_DEPLOY.md).
+2. Store Stripe charges trust the browser
+3. E-transfer inventory and order writes
+4. Bookings and event signups
+5. Remaining secrets, iCal proxy, test routes
+6. Store, mobile, and other non-auth items

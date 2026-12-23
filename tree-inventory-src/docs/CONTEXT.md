@@ -1,0 +1,56 @@
+# Project context (Maple Grove portal)
+
+Living summary for humans and agents. Update when architecture or domain language shifts.
+
+## Purpose
+
+Public website for Maple Grove Permaculture: online store (pickup/e-transfer and card checkout), events, donations, and rental/booking requests. **`/admin`** is a separate farm-only surface (session login) for confirming e-transfers, coupons, events, and registrations. It is not in the main header nav, but the **footer still links to `/admin`** until that link is removed (see [AUDIT.md](./AUDIT.md)).
+
+## Runtime topology
+
+- **Browser app** — React 18, Redux Toolkit, React Router. Built with CRaco; static deploy on Vercel.
+- **API** — Express in `backend/server.js`, deploy on Heroku (also runnable via repo-root `npm start`).
+- **System of record (store)** — Google Sheets via backend utilities (`backend/utility/GoogleSheetsAPI.js`). Catalog, inventory, coupons, orders, events, and bookings read/write through the API—not `src/assets/store-data.json` (legacy).
+
+## Frontend landmarks
+
+- **Routing** — `src/App.js` wires Hero, Store, Services, Events, Donate, Admin.
+- **Server calls** — `src/components/api/api.js` (`adminFetch` with `credentials: "include"` for admin routes; public store/booking helpers elsewhere).
+- **Store state** — `src/__redux/slices/StoreSlice.js` loads catalog, pickup locations, and **advertised** coupons from the API. Initial state uses `BaseStoreData.js` as a placeholder until the first fetch succeeds; if the fetch fails, status is `failed` but that placeholder data can still render (see AUDIT).
+- **Booking UI** — `src/pages/Services/` (calendar, quotes, Stripe for rentals). Availability still uses some `REACT_APP_*` iCal URLs client-side today.
+- **Transactional email (browser)** — EmailJS (`REACT_APP_EMAILJS_*`) for some checkout/event/booking notifications from the client.
+- **Styling** — SCSS colocated with components; shared tokens in `src/assets/colors.scss`.
+
+## Backend landmarks
+
+- **HTTP surface** — Routes in `backend/server.js`: Google Sheets CRUD, Stripe payment intents, rental/booking (`/book`, property quotes), iCal/calendar helpers, admin auth.
+- **Sheets** — `backend/utility/GoogleSheetsAPI.js`.
+- **Bookings config** — `backend/utility/bookingConfig.js` (properties, bounds, quotes).
+- **Admin auth** — `backend/utility/adminAuth.js`: `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `SESSION_SECRET` on the server; signed HttpOnly cookie; `requireAdmin` / `requireAdminForPrivateEvents`. Routes: `POST /admin/login` (rate-limited), `POST /admin/logout`, `GET /admin/session`.
+- **CORS** — Allowlist in `server.js` (`maplegrovepermaculture.com`, `www`, a Vercel preview host, `localhost:3000`, plus optional `CORS_ORIGINS`); `credentials: true` for cookies.
+
+## Trust boundaries (current code)
+
+- **Public (no session)** — Store catalog, pickup locations, advertised coupons list, checkout/e-transfer submits, inventory updates from checkout, event registration, booking requests, coupon **lookup-by-code** for cart apply, Stripe amount from client (still trusted—see AUDIT).
+- **Admin (session cookie)** — Pending e-transfers, confirm/remove orders, full coupon list, add coupon, order details, private events list, event registrations, gratuity links, add event.
+- **Residual risks** — Payment/inventory trust on public writes, secrets in the frontend bundle (iCal URLs), dev/test HTTP routes, git history leaks: [AUDIT.md](./AUDIT.md).
+
+## Environment configuration
+
+- **Frontend** — `tree-inventory-src/.env*`: `REACT_APP_BACKEND_URL`, Stripe publishable key, EmailJS, Maps-related keys, calendar/iCal URLs. Only intentionally public values belong here.
+- **Backend** — `tree-inventory-src/backend/.env`: Google service account, Stripe secret, admin credentials, `SESSION_SECRET`, optional `CORS_ORIGINS`, `ADMIN_SESSION_MS`.
+- Never commit `.env`, `credentials.json`, or `service-account.json` (gitignored).
+
+## Naming habits in code
+
+- **Pickup locations** — Fulfillment options for the store.
+- **E-transfer orders** — Pending payment path; admin confirms before treating as paid.
+- **Coupons** — Sheet column `ADVERTISED`; public `GET /google-sheets/valid-coupons` returns advertised only; cart uses `POST /google-sheets/lookup-coupon`; admin sees all via `GET /google-sheets/coupons`.
+- **Events** — Public routes hide private events; `includePrivate=true` (with session) for admin.
+
+## Related docs
+
+- Security and backlog: [AUDIT.md](./AUDIT.md)
+- Owner pre-deploy checklist: [PRE_DEPLOY.md](./PRE_DEPLOY.md)
+- Admin login PRD (mostly implemented): [prd/prd-backend-admin-login.md](./prd/prd-backend-admin-login.md)
+- Doc index: [README.md](./README.md)

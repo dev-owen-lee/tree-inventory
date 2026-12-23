@@ -1,0 +1,13 @@
+---
+description: Express API conventions (Heroku backend)
+globs: tree-inventory-src/backend/**/*
+alwaysApply: false
+---
+
+# Backend
+
+- Entry point: `server.js`; prefer extending existing route patterns over new frameworks.
+- Google Sheets access stays in utility modules; avoid duplicating sheet column logic in routes.
+- Admin routes use session middleware (`adminAuth`); public routes stay separate.
+- Run tests with `npm test` in `tree-inventory-src/backend` after auth, payment, or sheet mutation changes.
+- Do not log secrets or full customer PII.
