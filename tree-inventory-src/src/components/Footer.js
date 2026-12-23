@@ -8,7 +8,6 @@ import "./footer.scss";
 import phoneIcon from "../assets/icons/phone.png";
 import emailIcon from "../assets/icons/email.png";
 import FBIcon from "../assets/icons/facebook.svg";
-import adminIcon from "../assets/icons/admin-icon.png";
 
 const TAB_NAMES = {
   Store: "Store",
@@ -108,10 +107,6 @@ const Footer = () => {
               <Link to="/donate" className="footer-btn footer-btn--accent">
                 Donate
               </Link>
-              <Link to="/admin" className="footer-btn footer-btn--subtle">
-                <img src={adminIcon} alt="" aria-hidden="true" />
-                <span>Admin</span>
-              </Link>
             </div>
           </div>
         </div>
@@ -121,6 +116,9 @@ const Footer = () => {
             &copy; {new Date().getFullYear()} Maple Grove Permaculture. All
             rights reserved.
           </p>
+          <Link to="/admin" className="footer-admin-link">
+            Admin
+          </Link>
         </div>
       </div>
     </footer>

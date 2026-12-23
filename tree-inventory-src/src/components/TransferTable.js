@@ -97,6 +97,7 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
         `${process.env.REACT_APP_BACKEND_URL}/google-sheets/remove-order`,
         {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ orderId: orderId }),
         },

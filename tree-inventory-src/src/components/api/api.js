@@ -8,12 +8,62 @@ const formatCurrency = (value) => {
   }).format(value);
 };
 
+const adminFetch = (path, options = {}) =>
+  fetch(`${process.env.REACT_APP_BACKEND_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+
+export const getAdminSession = async () => {
+  try {
+    const response = await adminFetch("/admin/session");
+    if (!response.ok) return false;
+    const data = await response.json();
+    return Boolean(data.isAdmin);
+  } catch (error) {
+    console.error("api.js: Error checking admin session:", error);
+    return false;
+  }
+};
+
+export const loginAdmin = async (username, password) => {
+  const response = await adminFetch("/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+  return response.ok;
+};
+
+export const logoutAdmin = async () => {
+  await adminFetch("/admin/logout", { method: "POST" });
+};
+
+export const lookupCoupon = async (code) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/lookup-coupon`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    },
+  );
+  if (!response.ok) return null;
+  return response.json();
+};
+
 export const getEvents = async (includePrivate = false) => {
   try {
     const url = includePrivate
       ? `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events?includePrivate=true`
       : `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events`;
-    const response = await fetch(url);
+    const response = await fetch(
+      url,
+      includePrivate ? { credentials: "include" } : undefined,
+    );
     const data = await response.json();
     return data;
   } catch (error) {
@@ -93,11 +143,10 @@ export const createDonationPaymentIntent = async (amountCents) => {
 };
 
 export const createGratuityPaymentLink = async (eventName, name, email) => {
-  const response = await fetch(
-    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/create-gratuity-link`,
+  const response = await adminFetch(
+    "/google-sheets/events/create-gratuity-link",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eventName, name, email }),
     },
   );
@@ -107,8 +156,8 @@ export const createGratuityPaymentLink = async (eventName, name, email) => {
 };
 
 export const getEventRegistrations = async (eventName) => {
-  const response = await fetch(
-    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/${encodeURIComponent(eventName)}/registrations`,
+  const response = await adminFetch(
+    `/google-sheets/events/${encodeURIComponent(eventName)}/registrations`,
   );
   if (!response.ok) return [];
   return response.json();
@@ -172,16 +221,10 @@ export const sendEventConfirmationEmail = async ({
 
 export const addEvent = async (eventData) => {
   try {
-    const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/add-event`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(eventData),
-      },
-    );
+    const response = await adminFetch("/google-sheets/add-event", {
+      method: "POST",
+      body: JSON.stringify(eventData),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -411,18 +454,12 @@ export const logBookingPayment = async ({
 
 export const getOrderDetails = async (orderId) => {
   try {
-    const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/get-order-details`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderId: orderId,
-        }),
-      },
-    );
+    const response = await adminFetch("/google-sheets/get-order-details", {
+      method: "POST",
+      body: JSON.stringify({
+        orderId: orderId,
+      }),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
