@@ -19,6 +19,17 @@ app.use(cookieParser());
 const port = process.env.PORT || 8080;
 const stripe = require("./utility/stripeClient");
 const { priceStoreCart } = require("./utility/storeCheckoutPricing");
+const {
+  cartItemsToInventoryMap,
+  checkStock,
+  newOrderId,
+  buildStoreOrderRow,
+  requireCheckoutFields,
+  loadPricedCart,
+  compactMetadataValue,
+  parseItemsPurchased,
+  formatCurrency,
+} = require("./utility/storeCheckoutFulfillment");
 
 const { google } = require("googleapis");
 const path = require("path");
@@ -376,51 +387,173 @@ app.post("/google-sheets/remove-order", requireAdmin, async (req, res) => {
   }
 });
 
-app.post("/google-sheets/add-report", async (req, res) => {
+app.post("/google-sheets/add-report", (_req, res) => {
+  res.status(403).json({ error: "This route is closed" });
+});
+
+app.post("/google-sheets/update-inventory", (_req, res) => {
+  res.status(403).json({ error: "This route is closed" });
+});
+
+app.post("/google-sheets/add-pending-etransfer", (_req, res) => {
+  res.status(403).json({ error: "This route is closed" });
+});
+
+app.post("/google-sheets/submit-store-etransfer", async (req, res) => {
   try {
-    const reportData = Object.values(req.body);
-    const auth = await sheetsApi.authorize();
-    await sheetsApi.appendData(auth, "Order-Reports", reportData);
-    res.json(reportData);
-  } catch (error) {
-    console.error(
-      "server.js: The API returned an error when adding a report: " + error,
+    const fields = requireCheckoutFields(req.body || {});
+    if (fields.error) {
+      return res.status(400).json({ error: fields.error });
+    }
+
+    const { auth, priced } = await loadPricedCart(sheetsApi, req.body || {});
+    if (priced.error) {
+      return res.status(400).json({ error: priced.error });
+    }
+    const stock = checkStock(priced.lines);
+    if (stock.error) {
+      return res.status(400).json({ error: stock.error });
+    }
+
+    const orderId = newOrderId();
+    const row = buildStoreOrderRow({
+      ...req.body,
+      items: req.body.items,
+      total: priced.eTransferTotal,
+      paidWith: "Debit",
+      orderId,
+    });
+    await sheetsApi.appendData(auth, "Pending-E-Transfers", row);
+    await sheetsApi.appendData(auth, "Order-Reports", row);
+    await sheetsApi.updateInventory(
+      auth,
+      cartItemsToInventoryMap(req.body.items),
+      true,
     );
-    res.status(500).send("Error retrieving report data");
+
+    res.json({
+      orderId,
+      total: priced.eTransferTotal,
+      subtotal: priced.subtotal,
+      tax: priced.tax,
+      couponSavings: priced.couponSavings,
+      credit: 0,
+    });
+  } catch (error) {
+    console.error("server.js: store e-transfer submit failed:", error);
+    res.status(500).json({ error: "Could not submit e-transfer order" });
   }
 });
 
-app.post("/google-sheets/update-inventory", async (req, res) => {
-  try {
-    const itemsPurchased = req.body.itemsPurchased;
-    const reduceInventory = req.body.reduceInventory;
+app.post(
+  "/google-sheets/admin/restock-inventory",
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const auth = await sheetsApi.authorize();
+      let itemsPurchased = req.body?.itemsPurchased;
+      if (req.body?.orderId) {
+        const order = await sheetsApi.getOrderDetails(auth, req.body.orderId);
+        if (!order) {
+          return res.status(404).json({ error: "Order not found" });
+        }
+        itemsPurchased = parseItemsPurchased(order["Items Purchased"]);
+      }
+      if (!itemsPurchased || Object.keys(itemsPurchased).length === 0) {
+        return res.status(400).json({ error: "No items to restock" });
+      }
+      await sheetsApi.updateInventory(auth, itemsPurchased, false);
+      res.json({ message: "Inventory updated successfully" });
+    } catch (error) {
+      console.error("server.js: admin restock failed:", error);
+      res.status(500).json({ error: "Could not restock inventory" });
+    }
+  },
+);
 
-    if (!itemsPurchased || reduceInventory === undefined) {
-      return res.status(400).send("Missing required parameters");
+function parseDateOnly(value) {
+  const [year, month, day] = String(value || "")
+    .slice(0, 10)
+    .split("-")
+    .map(Number);
+  if (!year || !month || !day) {
+    return null;
+  }
+  return new Date(year, month - 1, day);
+}
+
+function formatBookingItemsPurchased(displayName, startDate, endDate) {
+  const start = parseDateOnly(startDate);
+  const end = parseDateOnly(endDate);
+  const nights = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+  const dateFormatter = new Intl.DateTimeFormat("en-CA", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  return `${displayName} — ${dateFormatter.format(start)} to ${dateFormatter.format(end)} (${nights} night${nights !== 1 ? "s" : ""})`;
+}
+
+app.post("/google-sheets/log-booking-payment", async (req, res) => {
+  try {
+    const { propertyId, startDate, endDate, name, email, paymentMethod } =
+      req.body || {};
+    if (req.body?.items || req.body?.itemsPurchased || req.body?.total) {
+      return res.status(400).json({ error: "Invalid booking log payload" });
+    }
+    if (
+      !propertyId ||
+      !startDate ||
+      !endDate ||
+      !String(name || "").trim() ||
+      !String(email || "").trim() ||
+      !["credit", "etransfer", "none"].includes(paymentMethod)
+    ) {
+      return res.status(400).json({ error: "Missing booking log fields" });
     }
 
     const auth = await sheetsApi.authorize();
-    await sheetsApi.updateInventory(auth, itemsPurchased, reduceInventory);
-
-    res.json({ message: "Inventory updated successfully" });
-  } catch (error) {
-    console.error("Error:", error);
-    res.status(500).send("Internal Server Error");
-  }
-});
-
-app.post("/google-sheets/add-pending-etransfer", async (req, res) => {
-  try {
-    const reportData = Object.values(req.body);
-    const auth = await sheetsApi.authorize();
-    await sheetsApi.appendData(auth, "Pending-E-Transfers", reportData);
-    res.status(200).json({ success: true });
-  } catch (error) {
-    console.error(
-      "server.js: The API returned an error when adding a pending E-transfer: " +
-        error,
+    const property = await getPropertyById(
+      auth,
+      sheetsApi.readDataFromSheet,
+      propertyId,
     );
-    res.status(500).send("Error retrieving report data");
+    if (!property) {
+      return res.status(404).json({ error: "Property not found" });
+    }
+
+    const quote = calculateBookingQuote(property, startDate, endDate);
+    if (paymentMethod === "none" || !quote.requiresPayment) {
+      return res.json({ logged: false });
+    }
+
+    const total =
+      paymentMethod === "credit" ? quote.creditCardTotal : quote.etransferTotal;
+    const orderId = newOrderId();
+    const row = [
+      new Date().toLocaleDateString("en-CA"),
+      String(name).trim(),
+      String(email).trim(),
+      "",
+      formatCurrency(total),
+      "N/A",
+      formatBookingItemsPurchased(
+        property.displayName || propertyId,
+        startDate,
+        endDate,
+      ),
+      orderId,
+      paymentMethod === "credit" ? "Credit" : "Debit",
+    ];
+
+    if (paymentMethod === "etransfer") {
+      await sheetsApi.appendData(auth, "Pending-E-Transfers", row);
+    }
+    await sheetsApi.appendData(auth, "Order-Reports", row);
+    res.json({ logged: true, orderId, total });
+  } catch (error) {
+    console.error("server.js: booking payment log failed:", error);
+    res.status(500).json({ error: "Could not log booking payment" });
   }
 });
 
@@ -685,10 +818,17 @@ app.post("/stripe/create-store-payment-intent", async (req, res) => {
       return res.status(400).json({ error: priced.error });
     }
 
+    const metadata = { checkoutType: "store" };
+    const itemsMetadata = compactMetadataValue(req.body?.items || []);
+    const couponMetadata = compactMetadataValue(req.body?.couponCodes || []);
+    if (itemsMetadata) metadata.items = itemsMetadata;
+    if (couponMetadata) metadata.couponCodes = couponMetadata;
+
     const paymentIntent = await stripe.paymentIntents.create({
       currency: "CAD",
       amount: priced.amount,
       automatic_payment_methods: { enabled: true },
+      metadata,
     });
 
     res.send({
@@ -698,6 +838,63 @@ app.post("/stripe/create-store-payment-intent", async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(400).send({ error: { message: e.message } });
+  }
+});
+
+app.post("/stripe/complete-store-card-checkout", async (req, res) => {
+  try {
+    const { paymentIntentId } = req.body || {};
+    if (!paymentIntentId) {
+      return res.status(400).json({ error: "paymentIntentId is required" });
+    }
+    const fields = requireCheckoutFields(req.body || {});
+    if (fields.error) {
+      return res.status(400).json({ error: fields.error });
+    }
+
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    if (!paymentIntent || paymentIntent.status !== "succeeded") {
+      return res.status(400).json({ error: "Payment has not succeeded" });
+    }
+
+    const { auth, priced } = await loadPricedCart(sheetsApi, req.body || {});
+    if (priced.error) {
+      return res.status(400).json({ error: priced.error });
+    }
+    if (paymentIntent.amount !== priced.amount) {
+      return res.status(400).json({ error: "Payment amount does not match cart" });
+    }
+    const stock = checkStock(priced.lines);
+    if (stock.error) {
+      return res.status(400).json({ error: stock.error });
+    }
+
+    const orderId = newOrderId();
+    const row = buildStoreOrderRow({
+      ...req.body,
+      items: req.body.items,
+      total: priced.total,
+      paidWith: "Credit",
+      orderId,
+    });
+    await sheetsApi.appendData(auth, "Order-Reports", row);
+    await sheetsApi.updateInventory(
+      auth,
+      cartItemsToInventoryMap(req.body.items),
+      true,
+    );
+
+    res.json({
+      orderId,
+      total: priced.total,
+      subtotal: priced.subtotal,
+      tax: priced.tax,
+      couponSavings: priced.couponSavings,
+      credit: priced.credit,
+    });
+  } catch (error) {
+    console.error("server.js: store card checkout failed:", error);
+    res.status(500).json({ error: "Could not complete card checkout" });
   }
 });
 

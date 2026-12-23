@@ -223,11 +223,11 @@ describe("public store access", () => {
     assert.equal(response.body.NAME, "Public Walk");
   });
 
-  test("still accepts a public inventory update without a session", async () => {
+  test("rejects a public inventory update without a session", async () => {
     const response = await request(app)
       .post("/google-sheets/update-inventory")
       .send({ itemsPurchased: { Apple: 1 }, reduceInventory: true });
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 403);
   });
 });
 
