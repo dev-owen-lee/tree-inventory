@@ -1,19 +1,21 @@
 require("dotenv").config();
 const express = require("express");
 const process = require("process");
+const cookieParser = require("cookie-parser");
+const { rateLimit } = require("express-rate-limit");
+const sheetsApi = require("./utility/GoogleSheetsAPI");
 const {
-  authorize,
-  readStore,
-  readDataFromSheet,
-  getOrderDetails,
-  updateInventory,
-  appendData,
-  confirmOrders,
-  removeOrder,
-} = require("./utility/GoogleSheetsAPI");
+  credentialsMatch,
+  isAdminRequest,
+  requireAdmin,
+  requireAdminForPrivateEvents,
+  setSessionCookie,
+  clearSessionCookie,
+} = require("./utility/adminAuth");
 const app = express();
 const cors = require("cors");
 app.use(express.json());
+app.use(cookieParser());
 const port = process.env.PORT || 8080;
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
 
@@ -27,19 +29,64 @@ const {
   getResolvedBookingBounds,
   calculateBookingQuote,
 } = require("./utility/bookingConfig");
-// const corsOptions = {
-//   origin: [
-//     "https://maplegrovepermaculture.com",
-//     "https://maple-grove-permaculture-jqm8i27p9-owenlee-dev.vercel.app/",
-//   ],
-//   optionsSuccessStatus: 200,
-// };
 
-//prod
-// app.use(cors( corsOptions));
+const allowedOrigins = [
+  "https://maplegrovepermaculture.com",
+  "https://www.maplegrovepermaculture.com",
+  "https://maple-grove-permaculture-jqm8i27p9-owenlee-dev.vercel.app",
+  "http://localhost:3000",
+  ...(process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+];
 
-//dev
-app.use(cors());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+  }),
+);
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === "test" ? 1000 : 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.post("/admin/login", loginLimiter, (req, res) => {
+  const { username, password } = req.body || {};
+  if (!credentialsMatch(username, password) || !process.env.SESSION_SECRET) {
+    return res.status(401).json({ error: "Invalid username or password" });
+  }
+  setSessionCookie(res);
+  res.json({ success: true });
+});
+
+app.post("/admin/logout", (req, res) => {
+  clearSessionCookie(res);
+  res.json({ success: true });
+});
+
+app.get("/admin/session", (req, res) => {
+  res.json({ isAdmin: isAdminRequest(req) });
+});
+
+function isAdvertisedCoupon(coupon) {
+  return (
+    String(coupon.ADVERTISED || coupon.advertised || "").toUpperCase() === "TRUE"
+  );
+}
+
+function couponCode(coupon) {
+  return String(coupon.CODE || coupon.code || "").trim();
+}
 
 //GOOGLE SHEETS
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -51,8 +98,8 @@ app.get("/about", (req, res) => {
 app.get("/google-sheets/store-data", async (req, res) => {
   try {
     //error in authorize
-    const auth = await authorize();
-    const data = await readStore(auth, "Store");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readStore(auth, "Store");
     res.json(data);
   } catch (error) {
     console.error(
@@ -64,8 +111,8 @@ app.get("/google-sheets/store-data", async (req, res) => {
 });
 app.get("/google-sheets/pickup-locations", async (req, res) => {
   try {
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Pickup-Locations");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Pickup-Locations");
     res.json(data || []);
   } catch (error) {
     console.error(
@@ -76,15 +123,15 @@ app.get("/google-sheets/pickup-locations", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/get-order-details", async (req, res) => {
+app.post("/google-sheets/get-order-details", requireAdmin, async (req, res) => {
   try {
     const orderId = req.body.orderId;
     if (!orderId) {
       return res.status(400).send("OrderID is required");
     }
 
-    const auth = await authorize();
-    const orderDetails = await getOrderDetails(auth, orderId);
+    const auth = await sheetsApi.authorize();
+    const orderDetails = await sheetsApi.getOrderDetails(auth, orderId);
 
     if (orderDetails) {
       res.json(orderDetails);
@@ -97,10 +144,10 @@ app.post("/google-sheets/get-order-details", async (req, res) => {
   }
 });
 
-app.get("/google-sheets/pending-etransfers", async (req, res) => {
+app.get("/google-sheets/pending-etransfers", requireAdmin, async (req, res) => {
   try {
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Pending-E-Transfers");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Pending-E-Transfers");
     res.json(data || []);
   } catch (error) {
     console.error(
@@ -113,8 +160,8 @@ app.get("/google-sheets/pending-etransfers", async (req, res) => {
 
 app.get("/google-sheets/properties", async (req, res) => {
   try {
-    const auth = await authorize();
-    const properties = await getProperties(auth, readDataFromSheet);
+    const auth = await sheetsApi.authorize();
+    const properties = await getProperties(auth, sheetsApi.readDataFromSheet);
     res.json(properties);
   } catch (error) {
     console.error(
@@ -135,10 +182,10 @@ app.post(
           .json({ error: "propertyId, startDate, and endDate are required" });
       }
 
-      const auth = await authorize();
+      const auth = await sheetsApi.authorize();
       const property = await getPropertyById(
         auth,
-        readDataFromSheet,
+        sheetsApi.readDataFromSheet,
         propertyId,
       );
       if (!property) {
@@ -188,8 +235,8 @@ app.get("/google-sheets/properties/:propertyId/quote", async (req, res) => {
         .json({ error: "startDate and endDate are required" });
     }
 
-    const auth = await authorize();
-    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
+    const auth = await sheetsApi.authorize();
+    const property = await getPropertyById(auth, sheetsApi.readDataFromSheet, propertyId);
     if (!property) {
       return res.status(404).json({ error: "Property not found" });
     }
@@ -208,8 +255,8 @@ app.get("/google-sheets/properties/:propertyId/quote", async (req, res) => {
 app.get("/google-sheets/properties/:propertyId", async (req, res) => {
   try {
     const propertyId = decodeURIComponent(req.params.propertyId);
-    const auth = await authorize();
-    const property = await getPropertyById(auth, readDataFromSheet, propertyId);
+    const auth = await sheetsApi.authorize();
+    const property = await getPropertyById(auth, sheetsApi.readDataFromSheet, propertyId);
     if (!property) {
       return res.status(404).json({ error: "Property not found" });
     }
@@ -225,10 +272,10 @@ app.get("/google-sheets/properties/:propertyId", async (req, res) => {
 app.get("/google-sheets/booking-bounds", async (req, res) => {
   try {
     const { propertyId } = req.query;
-    const auth = await authorize();
+    const auth = await sheetsApi.authorize();
     const bounds = await getResolvedBookingBounds(
       auth,
-      readDataFromSheet,
+      sheetsApi.readDataFromSheet,
       propertyId,
     );
     res.json(bounds);
@@ -243,9 +290,9 @@ app.get("/google-sheets/booking-bounds", async (req, res) => {
 
 app.get("/google-sheets/valid-coupons", async (req, res) => {
   try {
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Coupons");
-    res.json(data || []);
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Coupons");
+    res.json((data || []).filter(isAdvertisedCoupon));
   } catch (error) {
     console.error(
       "server.js: The API returned an error when fetching valid coupons: " +
@@ -255,10 +302,46 @@ app.get("/google-sheets/valid-coupons", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/add-coupon", async (req, res) => {
+app.get("/google-sheets/coupons", requireAdmin, async (req, res) => {
   try {
-    const auth = await authorize();
-    await appendData(auth, "Coupons", Object.values(req.body));
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Coupons");
+    res.json(data || []);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when fetching coupons: " + error,
+    );
+    res.status(500).send("Error retrieving coupons");
+  }
+});
+
+app.post("/google-sheets/lookup-coupon", async (req, res) => {
+  try {
+    const code = String(req.body?.code || "").trim();
+    if (!code) {
+      return res.status(400).json({ error: "code is required" });
+    }
+
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Coupons");
+    const coupon = (data || []).find((entry) => couponCode(entry) === code);
+    if (!coupon) {
+      return res.status(404).json({ error: "Coupon not found" });
+    }
+    res.json(coupon);
+  } catch (error) {
+    console.error(
+      "server.js: The API returned an error when looking up a coupon: " + error,
+    );
+    res.status(500).send("Error looking up coupon");
+  }
+});
+
+app.post("/google-sheets/add-coupon", requireAdmin, async (req, res) => {
+  try {
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.appendData(auth, "Coupons", Object.values(req.body));
+    res.status(200).json({ success: true });
   } catch (error) {
     console.error(
       "server.js: The API returned an error when adding a coupon: " + error,
@@ -267,10 +350,10 @@ app.post("/google-sheets/add-coupon", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/confirm-orders", async (req, res) => {
+app.post("/google-sheets/confirm-orders", requireAdmin, async (req, res) => {
   try {
-    const auth = await authorize();
-    await confirmOrders(auth, "Pending-E-Transfers", req.body);
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.confirmOrders(auth, "Pending-E-Transfers", req.body);
     res.status(200).json({ message: "Orders confirmed successfully." });
   } catch (error) {
     console.error(
@@ -280,10 +363,10 @@ app.post("/google-sheets/confirm-orders", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/remove-order", async (req, res) => {
+app.post("/google-sheets/remove-order", requireAdmin, async (req, res) => {
   try {
-    const auth = await authorize();
-    await removeOrder(auth, "Pending-E-Transfers", req.body.orderId);
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.removeOrder(auth, "Pending-E-Transfers", req.body.orderId);
     res.status(200).json({ message: "Order Removed Successfully." });
   } catch (error) {
     console.error(
@@ -295,8 +378,8 @@ app.post("/google-sheets/remove-order", async (req, res) => {
 app.post("/google-sheets/add-report", async (req, res) => {
   try {
     const reportData = Object.values(req.body);
-    const auth = await authorize();
-    await appendData(auth, "Order-Reports", reportData);
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.appendData(auth, "Order-Reports", reportData);
     res.json(reportData);
   } catch (error) {
     console.error(
@@ -315,8 +398,8 @@ app.post("/google-sheets/update-inventory", async (req, res) => {
       return res.status(400).send("Missing required parameters");
     }
 
-    const auth = await authorize();
-    await updateInventory(auth, itemsPurchased, reduceInventory);
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.updateInventory(auth, itemsPurchased, reduceInventory);
 
     res.json({ message: "Inventory updated successfully" });
   } catch (error) {
@@ -328,8 +411,8 @@ app.post("/google-sheets/update-inventory", async (req, res) => {
 app.post("/google-sheets/add-pending-etransfer", async (req, res) => {
   try {
     const reportData = Object.values(req.body);
-    const auth = await authorize();
-    await appendData(auth, "Pending-E-Transfers", reportData);
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.appendData(auth, "Pending-E-Transfers", reportData);
     res.status(200).json({ success: true });
   } catch (error) {
     console.error(
@@ -377,10 +460,10 @@ app.get("/api/image-proxy", async (req, res) => {
 //EVENTS
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-app.get("/google-sheets/events", async (req, res) => {
+app.get("/google-sheets/events", requireAdminForPrivateEvents, async (req, res) => {
   try {
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Events");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Events");
     const includePrivate = req.query.includePrivate === "true";
     const events = includePrivate
       ? data || []
@@ -400,12 +483,17 @@ app.get("/google-sheets/events", async (req, res) => {
 app.get("/google-sheets/events/:eventName", async (req, res) => {
   try {
     const eventName = decodeURIComponent(req.params.eventName);
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Events");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Events");
     const event = (data || []).find(
       (e) => (e.NAME || e.name || "").toString().trim() === eventName,
     );
-    if (!event) return res.status(404).json({ error: "Event not found" });
+    const isPublic =
+      (event?.PUBLIC || event?.public || "").toString().toLowerCase() ===
+      "true";
+    if (!event || (!isPublic && !isAdminRequest(req))) {
+      return res.status(404).json({ error: "Event not found" });
+    }
     res.json(event);
   } catch (error) {
     console.error(
@@ -420,8 +508,8 @@ app.post("/google-sheets/events/create-payment-intent", async (req, res) => {
     const { eventName } = req.body;
     if (!eventName)
       return res.status(400).json({ error: "eventName required" });
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Events");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Events");
     const event = (data || []).find(
       (e) => (e.NAME || e.name || "").toString().trim() === eventName,
     );
@@ -465,7 +553,7 @@ app.post("/google-sheets/events/register", async (req, res) => {
     } = req.body;
     if (!eventName || !name || !email)
       return res.status(400).json({ error: "eventName, name, email required" });
-    const auth = await authorize();
+    const auth = await sheetsApi.authorize();
 
     const rowValues = [
       eventName,
@@ -476,9 +564,9 @@ app.post("/google-sheets/events/register", async (req, res) => {
       paidWith,
       dietaryRestrictions || "",
     ];
-    await appendData(auth, "Event Registration", rowValues);
-    const authForEvent = await authorize();
-    const eventsData = await readDataFromSheet(authForEvent, "Events");
+    await sheetsApi.appendData(auth, "Event Registration", rowValues);
+    const authForEvent = await sheetsApi.authorize();
+    const eventsData = await sheetsApi.readDataFromSheet(authForEvent, "Events");
     const event = (eventsData || []).find(
       (e) => (e.NAME || e.name || "").toString().trim() === eventName,
     );
@@ -492,11 +580,14 @@ app.post("/google-sheets/events/register", async (req, res) => {
   }
 });
 
-app.get("/google-sheets/events/:eventName/registrations", async (req, res) => {
+app.get(
+  "/google-sheets/events/:eventName/registrations",
+  requireAdmin,
+  async (req, res) => {
   try {
     const eventName = decodeURIComponent(req.params.eventName);
-    const auth = await authorize();
-    const data = await readDataFromSheet(auth, "Event Registration");
+    const auth = await sheetsApi.authorize();
+    const data = await sheetsApi.readDataFromSheet(auth, "Event Registration");
     const registrations = (data || []).filter(
       (r) => (r.EVENT || r.event || "").toString().trim() === eventName,
     );
@@ -507,7 +598,7 @@ app.get("/google-sheets/events/:eventName/registrations", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/events/create-gratuity-link", async (req, res) => {
+app.post("/google-sheets/events/create-gratuity-link", requireAdmin, async (req, res) => {
   try {
     const { eventName, name, email } = req.body;
     if (!eventName || !name || !email)
@@ -536,11 +627,12 @@ app.post("/google-sheets/events/create-gratuity-link", async (req, res) => {
   }
 });
 
-app.post("/google-sheets/add-event", async (req, res) => {
+app.post("/google-sheets/add-event", requireAdmin, async (req, res) => {
   try {
     const eventData = Object.values(req.body);
-    const auth = await authorize();
-    await appendData(auth, "Events", eventData);
+    const auth = await sheetsApi.authorize();
+    await sheetsApi.appendData(auth, "Events", eventData);
+    res.status(200).json({ success: true });
   } catch (error) {
     console.error(
       "server.js: The API returned an error when adding an event: " + error,
@@ -1007,10 +1099,10 @@ app.post("/book", async (req, res) => {
     if (!date || !name || !email)
       return res.status(400).json({ error: "Missing fields" });
 
-    const auth = await authorize();
+    const auth = await sheetsApi.authorize();
     const bookingBounds = await getResolvedBookingBounds(
       auth,
-      readDataFromSheet,
+      sheetsApi.readDataFromSheet,
       propertyId,
     );
 
@@ -1133,4 +1225,8 @@ app.post("/book", async (req, res) => {
   }
 });
 
-app.listen(port, () => console.log(`Node server listening at ${port}`));
+if (require.main === module) {
+  app.listen(port, () => console.log(`Node server listening at ${port}`));
+}
+
+module.exports = app;
