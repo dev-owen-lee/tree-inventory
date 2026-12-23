@@ -5,7 +5,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import CheckoutForm from "./CheckoutForm";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { createPaymentIntent } from "../../components/api/api";
+import { createStorePaymentIntent } from "../../components/api/api";
 import Button from "../../components/Button/Button";
 //Thoughts on an etransfer checkout process
 const Checkout = () => {
@@ -15,9 +15,9 @@ const Checkout = () => {
   const location = useLocation();
   const [clientSecret, setClientSecret] = useState("");
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
-  // const appliedCoupon = useSelector((state) => state.storeSlice.appliedCoupons);
-  const { state } = useLocation(); // Assuming navigation state is used
-  const appliedCoupons = state?.appliedCoupons || [];
+  const appliedCoupons = useSelector(
+    (state) => state.storeSlice.appliedCoupons,
+  );
   const { data } = useSelector((state) => ({
     data: state.storeSlice.pickupLocations,
   }));
@@ -71,9 +71,19 @@ const Checkout = () => {
       return;
     }
 
-    createPaymentIntent(totalInCents).then((res) => {
+    createStorePaymentIntent({
+      items: cartItems.map((item) => ({
+        title: item.title,
+        size: item.size,
+        quantity: item.numInCart,
+      })),
+      couponCodes: appliedCoupons.map((coupon) => coupon.code),
+    }).then((res) => {
       if (!res) {
         console.error("Failed to create payment intent");
+        alert(
+          "Checkout could not price this cart. Please return to the cart and try again.",
+        );
         navigate("/store/review-cart");
         return;
       }

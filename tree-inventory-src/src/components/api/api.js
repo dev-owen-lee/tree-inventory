@@ -51,7 +51,10 @@ export const lookupCoupon = async (code) => {
       body: JSON.stringify({ code }),
     },
   );
-  if (!response.ok) return null;
+  if (response.status === 404 || response.status === 400) return null;
+  if (!response.ok) {
+    throw new Error("Coupon lookup failed");
+  }
   return response.json();
 };
 
@@ -479,13 +482,13 @@ export const getStripeReceiptUrl = async (paymentIntentId) => {
   return data.receiptUrl;
 };
 
-export const createPaymentIntent = async (totalInCents) => {
+export const createStorePaymentIntent = async ({ items, couponCodes }) => {
   const response = await fetch(
-    `${process.env.REACT_APP_BACKEND_URL}/stripe/create-payment-intent`,
+    `${process.env.REACT_APP_BACKEND_URL}/stripe/create-store-payment-intent`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: totalInCents }),
+      body: JSON.stringify({ items, couponCodes }),
     },
   );
   if (!response.ok) {
