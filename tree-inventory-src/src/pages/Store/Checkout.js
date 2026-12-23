@@ -1,19 +1,19 @@
 import { useState, useEffect, useRef } from "react";
 import "./checkout.scss";
 import { useSelector } from "react-redux";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import CheckoutForm from "./CheckoutForm";
-import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { createStorePaymentIntent } from "../../components/api/api";
 import Button from "../../components/Button/Button";
-//Thoughts on an etransfer checkout process
+
 const Checkout = () => {
   const [stripePublishableKey, setStripePublishableKey] = useState("");
   const [stripePromise, setStripePromise] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
   const [clientSecret, setClientSecret] = useState("");
+  const [payWithCreditCard, setPayWithCreditCard] = useState(false);
   const cartItems = useSelector((state) => state.storeSlice.cartContents);
   const appliedCoupons = useSelector(
     (state) => state.storeSlice.appliedCoupons,
@@ -41,30 +41,21 @@ const Checkout = () => {
   }, [stripePublishableKey]);
 
   useEffect(() => {
-    // Don't redirect if we're already navigating away (e.g., to thank-you page)
-    // Check if we're still on the checkout page
-    if (isNavigatingAway.current || !location.pathname.includes('/checkout')) {
+    if (isNavigatingAway.current || !location.pathname.includes("/checkout")) {
       return;
     }
 
-    const totals = getTotals();
-    const totalInCents = Math.round(
-      parseFloat(totals.total.toFixed(2)) * 100,
-    );
-    
-    // Only redirect if cart is empty AND we're still on checkout page
-    // This prevents redirecting after successful order completion
-    if (totalInCents <= 0 && cartItems.length === 0 && location.pathname.includes('/checkout')) {
+    if (cartItems.length === 0 && location.pathname.includes("/checkout")) {
       navigate("/store/review-cart");
       return;
     }
 
-    // Don't create payment intent if cart is empty (likely after order completion)
-    if (cartItems.length === 0) {
+    if (!payWithCreditCard || cartItems.length === 0) {
+      setClientSecret("");
       return;
     }
 
-    // Validate totals before creating payment intent
+    const totals = getTotals();
     if (totals.total < 0 || totals.subtotal < 0) {
       console.error("Invalid totals detected:", totals);
       navigate("/store/review-cart");
@@ -90,38 +81,27 @@ const Checkout = () => {
       setClientSecret(res);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartItems, appliedCoupons, location.pathname]);
+  }, [cartItems, appliedCoupons, location.pathname, payWithCreditCard]);
 
   const getTotals = () => {
     let totals = { subtotal: 0, tax: 0, credit: 0, couponSavings: 0, total: 0 };
 
-    // Calculate the subtotal
     cartItems.forEach((item) => {
       totals.subtotal += parseFloat(item.price) * item.numInCart;
     });
 
-    // Calculate the total coupon savings
     appliedCoupons.forEach((coupon) => {
       totals.couponSavings += parseFloat(coupon.dollarsSaved);
     });
 
-    // Calculate tax (14% on subtotal after coupons)
     let subtotalAfterCoupons = totals.subtotal - totals.couponSavings;
-    totals.tax = subtotalAfterCoupons * 0.14; // 14% tax rate for Nova Scotia
-
-    // Calculate the credit card fee (3% on subtotal after coupons + tax)
+    totals.tax = subtotalAfterCoupons * 0.14;
     totals.credit = (subtotalAfterCoupons + totals.tax) * 0.03;
-
-    // Calculate the grand total for credit card
     totals.total = subtotalAfterCoupons + totals.tax + totals.credit;
     return totals;
   };
 
-  const options = {
-    clientSecret: clientSecret,
-  };
-
-  if (!clientSecret || !stripePromise)
+  if (cartItems.length === 0) {
     return (
       <div className="checkout-container">
         <div className="checkout-title-container">
@@ -133,6 +113,8 @@ const Checkout = () => {
         </div>
       </div>
     );
+  }
+
   return (
     <div className="checkout-container">
       <div className="checkout-title-container">
@@ -140,16 +122,18 @@ const Checkout = () => {
         <h1>Let's Get You Checked Out</h1>
       </div>
       <div className="checkout-form-container">
-        <Elements stripe={stripePromise} options={options}>
-          <CheckoutForm
-            getTotals={getTotals}
-            pickupLocations={data}
-            appliedCoupons={appliedCoupons}
-            onOrderComplete={() => {
-              isNavigatingAway.current = true;
-            }}
-          />
-        </Elements>
+        <CheckoutForm
+          getTotals={getTotals}
+          pickupLocations={data}
+          appliedCoupons={appliedCoupons}
+          payWithCreditCard={payWithCreditCard}
+          onPaymentMethodChange={setPayWithCreditCard}
+          stripePromise={stripePromise}
+          clientSecret={clientSecret}
+          onOrderComplete={() => {
+            isNavigatingAway.current = true;
+          }}
+        />
       </div>
     </div>
   );

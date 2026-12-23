@@ -287,6 +287,52 @@ export const postPendingEtransfer = async (formData) => {
   }
 };
 
+export const restockInventory = async ({ orderId, itemsPurchased }) => {
+  const response = await adminFetch(
+    "/google-sheets/admin/restock-inventory",
+    {
+      method: "POST",
+      body: JSON.stringify({ orderId, itemsPurchased }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+  return response.json();
+};
+
+export const submitStoreEtransfer = async (payload) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/submit-store-etransfer`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `HTTP error! status: ${response.status}`);
+  }
+  return data;
+};
+
+export const completeStoreCardCheckout = async (payload) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/stripe/complete-store-card-checkout`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `HTTP error! status: ${response.status}`);
+  }
+  return data;
+};
+
 export const updateInventory = async (itemsPurchased, reduceInventory) => {
   try {
     const response = await fetch(
@@ -425,7 +471,7 @@ export const buildBookingReportData = ({
 export const logBookingPayment = async ({
   name,
   email,
-  propertyDisplayName,
+  propertyId,
   rentalStart,
   rentalEnd,
   totalAmount,
@@ -435,21 +481,35 @@ export const logBookingPayment = async ({
     return;
   }
 
-  const reportData = buildBookingReportData({
-    name,
-    email,
-    propertyDisplayName,
-    rentalStart,
-    rentalEnd,
-    totalAmount,
-    paymentMethod,
-  });
+  const startDate =
+    rentalStart instanceof Date
+      ? rentalStart.toISOString().slice(0, 10)
+      : String(rentalStart).slice(0, 10);
+  const endDate =
+    rentalEnd instanceof Date
+      ? rentalEnd.toISOString().slice(0, 10)
+      : String(rentalEnd).slice(0, 10);
 
   try {
-    if (paymentMethod === "etransfer") {
-      await postPendingEtransfer(reportData);
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/log-booking-payment`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId,
+          startDate,
+          endDate,
+          name,
+          email,
+          paymentMethod,
+        }),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
-    await postFormData(reportData);
+    return await response.json();
   } catch (error) {
     console.error("api.js: Error logging booking payment:", error);
   }

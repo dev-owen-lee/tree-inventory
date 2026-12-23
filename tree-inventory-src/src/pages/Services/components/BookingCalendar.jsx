@@ -367,9 +367,9 @@ export default function BookingCalendar({
       await logBookingPayment({
         name: bookingData.name,
         email: bookingData.email,
-        propertyDisplayName: propertyConfig?.displayName || propertyType,
-        rentalStart: startDate,
-        rentalEnd: endDate,
+        propertyId,
+        rentalStart: startDateStr,
+        rentalEnd: endDateStr,
         totalAmount: bookingData.totalAmount,
         paymentMethod: bookingData.paymentMethod,
       });
