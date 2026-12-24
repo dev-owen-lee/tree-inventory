@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
 import { changeTab } from "../__redux/slices/AppSlice";
 import { MGLogo } from "../pages/Hero/Hero";
-import { getEvents } from "./api/api";
+import { getEvents, peekPublicEvents } from "./api/api";
 import "./footer.scss";
 import phoneIcon from "../assets/icons/phone.png";
 import emailIcon from "../assets/icons/email.png";
@@ -25,12 +25,15 @@ const NAV_LINKS = [
 
 const Footer = () => {
   const dispatch = useDispatch();
-  const [showEvents, setShowEvents] = useState(false);
+  const [showEvents, setShowEvents] = useState(() => {
+    const cached = peekPublicEvents();
+    return cached !== undefined && cached.length > 0;
+  });
 
   useEffect(() => {
     const checkForEvents = async () => {
       const events = await getEvents();
-      setShowEvents(events.length !== 0);
+      setShowEvents(Array.isArray(events) && events.length > 0);
     };
     checkForEvents();
   }, []);

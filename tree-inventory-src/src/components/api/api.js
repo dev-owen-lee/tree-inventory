@@ -58,14 +58,44 @@ export const lookupCoupon = async (code) => {
   return response.json();
 };
 
+/** Set after the first successful public events fetch; reused by Header on remount. */
+let publicEventsCache;
+
+export const peekPublicEvents = () => publicEventsCache;
+
+let publicEventsFetchPromise;
+
 export const getEvents = async (includePrivate = false) => {
+  if (!includePrivate) {
+    if (publicEventsCache !== undefined) {
+      return publicEventsCache;
+    }
+    if (publicEventsFetchPromise) {
+      return publicEventsFetchPromise;
+    }
+    publicEventsFetchPromise = (async () => {
+      try {
+        const response = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events`,
+        );
+        const data = await response.json();
+        publicEventsCache = Array.isArray(data) ? data : [];
+        return publicEventsCache;
+      } catch (error) {
+        console.error("api.js: Error retrieving events:", error);
+        publicEventsCache = [];
+        return null;
+      } finally {
+        publicEventsFetchPromise = undefined;
+      }
+    })();
+    return publicEventsFetchPromise;
+  }
+
   try {
-    const url = includePrivate
-      ? `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events?includePrivate=true`
-      : `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events`;
     const response = await fetch(
-      url,
-      includePrivate ? { credentials: "include" } : undefined,
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events?includePrivate=true`,
+      { credentials: "include" },
     );
     const data = await response.json();
     return data;

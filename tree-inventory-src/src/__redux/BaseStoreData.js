@@ -690,3 +690,20 @@ export const baseStoreData = {
     },
   ],
 };
+
+/** Safe initial / error shape for Redux; never ship sample varieties to shoppers. */
+export const emptyStoreData = {
+  "fruit trees": {
+    apple: [],
+    pear: [],
+    peach: [],
+    "sour cherry": [],
+    "sweet cherry": [],
+    apricot: [],
+    plum: [],
+  },
+  "nut & other trees": [],
+  "perennials berries & bushes": [],
+  rootstock: [],
+  supplies: [],
+};

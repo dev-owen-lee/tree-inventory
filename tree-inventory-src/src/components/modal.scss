@@ -279,12 +279,22 @@
       height: auto;
     }
 
-    .product-detail-container {
+      .product-detail-container {
       display: flex;
       flex-direction: column;
       gap: 1em;
       font-size: 12px;
       width: 100%;
+
+      .product-fact-hint {
+        display: none;
+        margin: 0.35em 0 0;
+        padding: 0 0.2em;
+        color: var(--color-dark);
+        font-size: 0.85rem;
+        line-height: 1.4;
+        text-align: left;
+      }
 
       .product-detail {
         display: flex;
@@ -329,6 +339,10 @@
   }
 }
 
+.desktop-product-img {
+  display: block;
+}
+
 .mobile-product-img {
   display: none;
   align-items: center;
@@ -368,6 +382,20 @@
   }
 }
 
+@media screen and (max-width: 1100px) {
+  .desktop-product-img {
+    display: none;
+  }
+
+  .mobile-product-img {
+    display: flex;
+  }
+
+  .modal .modal-right .product-detail-container .product-fact-hint {
+    display: block;
+  }
+}
+
 // Mobile Responsiveness
 @media screen and (max-width: 768px) {
   .modal-backdrop {
@@ -376,66 +404,106 @@
 
   .mobile-product-img {
     img {
-      width: 60%;
+      width: auto;
+      max-width: 8.5rem;
+      max-height: 8.5rem;
       height: auto;
+      padding: 0.15em;
     }
   }
 
   .modal {
     flex-direction: column;
-    align-items: center;
-    padding: 2em 1.5em;
-    max-height: 90vh;
-    gap: 2em;
+    align-items: stretch;
+    padding: 1.15em 1em 1.2em;
+    max-height: 92vh;
+    gap: 0.9em;
+
+    .close-button {
+      top: 0.55rem;
+      right: 0.6rem;
+      width: 2.1rem;
+      height: 2.1rem;
+    }
 
     .modal-left {
       width: 100%;
       order: 1;
+      gap: 0.65em;
 
       h2 {
         padding-right: 2em;
+        font-size: 1.45rem;
+        line-height: 1.2;
       }
 
       .price {
-        font-size: 1.5rem;
+        font-size: 1.25rem;
       }
 
       .available,
-      .unavailable {}
+      .unavailable {
+        font-size: 0.86rem;
+        padding: 0.28em 0.7em;
+      }
+
+      .modal-size-selector {
+        gap: 0.3em;
+
+        label {
+          font-size: 0.86rem;
+        }
+
+        .size-dropdown {
+          padding: 0.45em 0.6em;
+          font-size: 0.9rem;
+        }
+      }
 
       .product-description-container {
         overflow: hidden;
         max-height: 100%;
+        padding: 0.15em 0 0;
+
+        p {
+          font-size: 0.92rem;
+          line-height: 1.45;
+        }
       }
 
       .quantity-input-container {
-        flex-direction: column;
+        flex-direction: row;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 1.5em;
+        justify-content: space-between;
+        gap: 0.55em;
+        padding: 0.65em 0.7em;
 
         .quantity-controls {
           display: flex;
           align-items: center;
-          gap: 0.8em;
+          gap: 0.4em;
 
           .quantity-btn {
-            width: 3em;
-            height: 3em;
-            font-size: 1.4rem;
+            width: 2.5em;
+            height: 2.5em;
+            font-size: 1.05rem;
           }
         }
 
         input {
-          width: 8em;
-          height: 3.5em;
-          font-size: 1.2rem;
+          width: 3.4em;
+          height: 2.5em;
+          font-size: 1rem;
         }
 
         .add-to-cart-btn {
-          width: 100%;
-          min-width: auto;
-          height: 3.5em;
-          font-size: 1.1rem;
+          width: auto;
+          flex: 1 1 8.5rem;
+          min-width: 8.5rem;
+          height: 2.55em;
+          padding: 0.45em 0.8em;
+          font-size: 1rem;
         }
       }
     }
@@ -443,7 +511,8 @@
     .modal-right {
       width: 100%;
       order: 2;
-      align-items: center;
+      align-items: stretch;
+      gap: 0.7em;
 
       img {
         width: 200px;
@@ -451,19 +520,37 @@
 
       .product-detail-container {
         width: 100%;
+        gap: 0.65em;
+
+        .product-fact-hint {
+          display: block;
+          font-size: 0.8rem;
+          line-height: 1.35;
+        }
 
         .product-detail {
-          text-align: center;
+          text-align: left;
           width: 100%;
-          align-items: center;
+          align-items: flex-start;
+          gap: 0.5em;
+          padding: 0.6em 0.7em;
+          line-height: 1.3;
 
-          line-height: 1;
+          .__tooltip {
+            width: 1.35rem;
+            height: 1.35rem;
+            margin-top: 0.1em;
+          }
 
           span.bold {
             font-family: var(--display-font);
             font-weight: 200;
-            letter-spacing: 1px;
-            align-self: center;
+            letter-spacing: 0.04em;
+            align-self: flex-start;
+          }
+
+          span:not(.bold) {
+            white-space: normal;
           }
         }
       }

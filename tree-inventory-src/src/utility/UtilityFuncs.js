@@ -42,3 +42,20 @@ export const formatCurrency = (value) => {
     currency: "CAD",
   }).format(value);
 };
+
+const PICKUP_PLACEHOLDER = /^(tba|tbd|na|n\/a|-)$/i;
+
+export function formatPickupSchedule(date, time) {
+  const clean = (value) => {
+    const text = String(value || "")
+      .trim()
+      .replace(/\s+-\s*$/, "")
+      .trim();
+    if (!text || PICKUP_PLACEHOLDER.test(text)) {
+      return "";
+    }
+    return text;
+  };
+
+  return [clean(date), clean(time)].filter(Boolean).join(", ");
+}

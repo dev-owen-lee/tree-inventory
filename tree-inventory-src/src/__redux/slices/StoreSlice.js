@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import { baseStoreData } from "../BaseStoreData";
+import { emptyStoreData } from "../BaseStoreData";
 import { lookupCoupon } from "../../components/api/api";
 import { loadCartState } from "../../utility/cartStorage";
 import {
@@ -93,7 +93,7 @@ export const revalidateRestoredCoupons = createAsyncThunk(
 export const storeSlice = createSlice({
   name: "storeData",
   initialState: {
-    googleSheetData: baseStoreData,
+    googleSheetData: emptyStoreData,
     pickupLocations: [],
     validCoupons: [],
     cartContents: restoredCart.cartContents,
@@ -103,6 +103,7 @@ export const storeSlice = createSlice({
     ),
     numItemsInCart: restoredCart.numItemsInCart,
     status: "idle",
+    storeDataStatus: "idle",
   },
   reducers: {
     changeAppliedCoupon: (state, action) => {
@@ -183,13 +184,17 @@ export const storeSlice = createSlice({
       // STORE DATA
       .addCase(fetchStoreData.pending, (state) => {
         state.status = "loading";
+        state.storeDataStatus = "loading";
       })
       .addCase(fetchStoreData.fulfilled, (state, action) => {
         state.googleSheetData = action.payload;
         state.status = "succeeded";
+        state.storeDataStatus = "succeeded";
       })
       .addCase(fetchStoreData.rejected, (state) => {
+        state.googleSheetData = emptyStoreData;
         state.status = "failed";
+        state.storeDataStatus = "failed";
       })
       // PICKUP LOCATIONS
       .addCase(fetchPickupLocations.pending, (state) => {
