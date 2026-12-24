@@ -9,4 +9,5 @@ alwaysApply: false
 - Functional React components; Redux Toolkit for shared store/server-backed state.
 - API calls go through `components/api/api.js` rather than ad-hoc fetch scattered in pages.
 - Colocate SCSS with components; reuse variables from `assets/colors.scss` where applicable.
+- Nest SCSS under the block root (max two levels); avoid repeating the parent in chained selectors like `.block .child`.
 - Admin-only data loads only after `getAdminSession()` / `credentials: "include"`; use `adminFetch` patterns in `api.js` for new admin calls.

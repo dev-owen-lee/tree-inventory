@@ -22,6 +22,9 @@ Human-oriented setup and deploy steps: [README.md](./README.md) and [tree-invent
 ## Change discipline
 
 - **Minimal diff** — Fix the requested problem; avoid drive-by refactors and unrelated formatting.
+- **Spacing and type scale** — Do not invent one-off padding, margin, gap, or font-size values (for example `0.62em`, `13px`, `1.18rem`) unless the user asks for a deliberate exception. Build from a small consistent basis: reuse variables and patterns already in scope (`$borderRadius` and other tokens in `tree-inventory-src/src/assets/colors.scss`, `em`/`rem` steps that match the parent or sibling you're editing, existing toolbar/card/control spacing in the same page). When a page needs a new step on the scale, add a named token or shared class there instead of another magic number in a leaf file.
+- **SCSS nesting** — Colocated page and component SCSS should nest selectors under the block root (for example `.store-header { h1 { … } }`), not repeat the parent in a separate rule (avoid `.store-header h1`). Keep nesting depth to at most two levels below the block; use a flatter selector when a third level would be required.
+- **Repeated UI clusters** — If the same markup and styling cluster appears in more than one place (for example a disclosure bar, sales row, or cart line layout), extract a dedicated component and colocate its SCSS with the rest of the frontend. Wire existing call sites to the shared component; do not copy-paste the cluster for a second or third use.
 - **Secrets** — Never commit `.env`, service accounts, or credentials. Do not add admin passwords or private URLs to `REACT_APP_*` (they ship in the public bundle).
 - **Trust boundaries** — Admin reads/writes belong on the server behind session auth. Public storefront flows stay unauthenticated unless a PRD says otherwise.
 - **Data source** — Live store catalog and inventory come from Google Sheets via the backend, not `store-data.json`.

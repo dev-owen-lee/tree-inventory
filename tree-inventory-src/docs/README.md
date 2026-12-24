@@ -16,6 +16,7 @@ Product requirements for scoped delivery. Naming: `prd-<short-kebab-name>.md`.
 - [prd-store-stripe-charge.md](./prd/prd-store-stripe-charge.md) — Server prices store card checkout from the sheet. Client dollar amounts no longer set the Stripe charge. **Status:** implemented in code.
 - [prd-cart-coupon-persistence.md](./prd/prd-cart-coupon-persistence.md) — Cart and applied coupons survive refresh; checkout reads the same saved coupons. **Status:** implemented in code.
 - [prd-store-checkout-trust.md](./prd/prd-store-checkout-trust.md) — Server completes store card checkout after Stripe; server-priced e-transfer submit; 403 legacy write routes; booking-only log endpoint. **Status:** implemented in code.
+- [prd-storefront-layout.md](./prd/prd-storefront-layout.md) — Catalog-first store, page scroll, header cart, separate cart/checkout pages; sales, guarantee, and pickup details stay available. **Status:** implemented in code.
 
 Add new PRDs under `prd/`, then reference them from `AUDIT.md` when they address a checklist item.
 
