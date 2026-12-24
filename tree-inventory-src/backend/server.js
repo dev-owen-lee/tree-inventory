@@ -45,7 +45,6 @@ const {
 const allowedOrigins = [
   "https://maplegrovepermaculture.com",
   "https://www.maplegrovepermaculture.com",
-  "https://maple-grove-permaculture-jqm8i27p9-owenlee-dev.vercel.app",
   "http://localhost:3000",
   ...(process.env.CORS_ORIGINS || "")
     .split(",")
