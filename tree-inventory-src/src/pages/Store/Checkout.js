@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import "./checkout.scss";
 import { useSelector } from "react-redux";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import CheckoutForm from "./CheckoutForm";
 import { loadStripe } from "@stripe/stripe-js";
 import { createStorePaymentIntent } from "../../components/api/api";
-import Button from "../../components/Button/Button";
+import StoreDataUnavailable from "./StoreDataUnavailable";
+import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 const Checkout = () => {
   const [stripePublishableKey, setStripePublishableKey] = useState("");
@@ -18,8 +20,9 @@ const Checkout = () => {
   const appliedCoupons = useSelector(
     (state) => state.storeSlice.appliedCoupons,
   );
-  const { data } = useSelector((state) => ({
+  const { data, storeDataStatus } = useSelector((state) => ({
     data: state.storeSlice.pickupLocations,
+    storeDataStatus: state.storeSlice.storeDataStatus,
   }));
   const isNavigatingAway = useRef(false);
 
@@ -101,14 +104,30 @@ const Checkout = () => {
     return totals;
   };
 
+  if (storeDataStatus === "failed") {
+    return (
+      <div className="checkout-container">
+        <div className="checkout-title-container">
+          <h1>Checkout</h1>
+          <Link to="/store/review-cart" className="store-back-link">
+            <FontAwesomeIcon icon={faArrowLeft} />
+            Return to cart
+          </Link>
+        </div>
+        <StoreDataUnavailable />
+      </div>
+    );
+  }
+
   if (cartItems.length === 0) {
     return (
       <div className="checkout-container">
         <div className="checkout-title-container">
-          <h1>Let's Get You Checked Out</h1>
-          <Button onClick={() => navigate("review-cart")}>
-            Return to Cart
-          </Button>
+          <h1>Checkout</h1>
+          <Link to="/store/review-cart" className="store-back-link">
+            <FontAwesomeIcon icon={faArrowLeft} />
+            Return to cart
+          </Link>
           <h2 className="loading">Loading...</h2>
         </div>
       </div>
@@ -118,8 +137,11 @@ const Checkout = () => {
   return (
     <div className="checkout-container">
       <div className="checkout-title-container">
-        <Button onClick={() => navigate("/store/review-cart")}>Return to Cart</Button>
-        <h1>Let's Get You Checked Out</h1>
+        <h1>Checkout</h1>
+        <Link to="/store/review-cart" className="store-back-link">
+          <FontAwesomeIcon icon={faArrowLeft} />
+          Return to cart
+        </Link>
       </div>
       <div className="checkout-form-container">
         <CheckoutForm

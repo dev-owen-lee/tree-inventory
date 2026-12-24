@@ -14,7 +14,11 @@ import {
   submitStoreEtransfer,
 } from "../../components/api/api";
 import Button from "../../components/Button/Button";
-import { formatCurrency } from "../../utility/UtilityFuncs";
+import {
+  formatCurrency,
+  formatPickupSchedule,
+} from "../../utility/UtilityFuncs";
+import { storeImageFallback, storeImageSrc } from "../../utility/storeImage";
 import {
   validatePaymentCalculations,
   validateStripeAmount,
@@ -76,8 +80,8 @@ function CardPaymentSection({
           <p>Please complete your order using one of these alternatives:</p>
           <ul>
             <li>
-              <strong>Pay by E-Transfer:</strong> Click "Pay with E-Transfer"
-              above to complete your order
+              <strong>Pay by E-Transfer:</strong> Choose E-transfer above to
+              complete your order
             </li>
             <li>
               <strong>Contact us:</strong> Email us at{" "}
@@ -333,88 +337,187 @@ function CheckoutForm({
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const togglePaymentMethod = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onPaymentMethodChange(!payWithCreditCard);
+  const choosePaymentMethod = (useCard) => {
+    onPaymentMethodChange(useCard);
     setPaymentError(null);
   };
+
+  const eTransferTotal =
+    getTotals().subtotal - getTotals().couponSavings + getTotals().tax;
 
   return (
     <form
       className="form-container"
-      onSubmit={payWithCreditCard ? (e) => e.preventDefault() : handleEtransferSubmit}
+      onSubmit={
+        payWithCreditCard ? (e) => e.preventDefault() : handleEtransferSubmit
+      }
     >
       <div className="contact-details">
-        <h2>What's your digits?</h2>
-        <div className="form-group">
-          <label htmlFor="name">Name:</label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            placeholder="Enter Name"
-            value={formData.name}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="phone">Phone:</label>
-          <input
-            type="tel"
-            id="phone"
-            placeholder="(123) 456-7890"
-            name="phone"
-            value={formData.phone}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="email">Email:</label>
-          <input
-            placeholder="example@email.com"
-            type="email"
-            id="email"
-            name="email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-        </div>
-      </div>
-      <div className="pickup-locations">
-        <h2 id="pickup-location-title" className="display-font">
-          Pickup Location:
-        </h2>
-        {(pickupLocations || []).map((location, index) => (
-          <div className="location-item" key={index}>
+          <h2>Your details</h2>
+          <div className="form-group">
+            <label htmlFor="name">Name</label>
             <input
-              type="radio"
-              id={`location${index}`}
-              name="pickupLocation"
-              value={location.LOCATION}
+              type="text"
+              id="name"
+              name="name"
+              placeholder="Enter name"
+              value={formData.name}
               onChange={handleChange}
-              required={index === 0}
+              required
             />
-            <label htmlFor={`location${index}`}>
-              <span className="location">{location.LOCATION}</span> <br />{" "}
-              {location.DATE} - {location.TIME}
-            </label>
           </div>
-        ))}
+
+          <div className="form-group">
+            <label htmlFor="phone">Phone</label>
+            <input
+              type="tel"
+              id="phone"
+              placeholder="(123) 456-7890"
+              name="phone"
+              value={formData.phone}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="email">Email</label>
+            <input
+              placeholder="example@email.com"
+              type="email"
+              id="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+            />
+          </div>
+        </div>
+        <div className="pickup-locations">
+          <h2 id="pickup-location-title">Pickup location</h2>
+          {(pickupLocations || []).map((location, index) => {
+            const schedule = formatPickupSchedule(location.DATE, location.TIME);
+            const selected = formData.pickupLocation === location.LOCATION;
+            return (
+              <label
+                className={`location-item${selected ? " selected" : ""}`}
+                key={index}
+                htmlFor={`location${index}`}
+              >
+                <input
+                  type="radio"
+                  id={`location${index}`}
+                  name="pickupLocation"
+                  value={location.LOCATION}
+                  onChange={handleChange}
+                  required={index === 0}
+                />
+                <span className="location-copy">
+                  <span className="location">{location.LOCATION}</span>
+                  {schedule ? (
+                    <span className="location-schedule">{schedule}</span>
+                  ) : null}
+                </span>
+              </label>
+            );
+          })}
+      </div>
+      <div className="payment-section">
+          <h2>Payment</h2>
+          <div className="payment-methods" role="group" aria-label="Payment method">
+            <button
+              type="button"
+              className={`payment-method${!payWithCreditCard ? " selected" : ""}`}
+              aria-pressed={!payWithCreditCard}
+              onClick={() => choosePaymentMethod(false)}
+            >
+              E-transfer
+            </button>
+            <button
+              type="button"
+              className={`payment-method${payWithCreditCard ? " selected" : ""}`}
+              aria-pressed={payWithCreditCard}
+              onClick={() => choosePaymentMethod(true)}
+            >
+              Credit card
+            </button>
+          </div>
+          {payWithCreditCard &&
+            (!stripePromise || !clientSecret) &&
+            !paymentError && <p>Loading card payment...</p>}
+          {payWithCreditCard && stripePromise && clientSecret && (
+            <Elements stripe={stripePromise} options={{ clientSecret }}>
+              <CardPaymentSection
+                paymentElementReady={paymentElementReady}
+                setPaymentElementReady={setPaymentElementReady}
+                paymentError={paymentError}
+                setPaymentError={setPaymentError}
+                submitting={submitting}
+                onSubmitCard={handleCardSubmit}
+              />
+            </Elements>
+          )}
+          {!payWithCreditCard && (
+            <div className="etransfer-payment-container">
+              <p>
+                Send an Interac e-transfer of{" "}
+                <span className="dollar-total">
+                  {formatCurrency(eTransferTotal)}
+                </span>{" "}
+                to maplegrovepermaculture@gmail.com.
+              </p>
+              <p>
+                Once payment is confirmed, your order is complete and you will
+                receive a confirmation email.
+              </p>
+            </div>
+          )}
+          {!payWithCreditCard && (
+            <Button
+              type="submit"
+              className={`submit-button button-animation ${submitting ? "submitting" : ""}`}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <div className="button-loading-content">
+                  <div className="button-spinner"></div>
+                  <p>Submitting Order...</p>
+                </div>
+              ) : (
+                <p>Pay with E-Transfer</p>
+              )}
+            </Button>
+          )}
       </div>
       <div className="order-summary-container">
-        <div className="order-summary-title-container display-font">
+        <div className="order-summary-title-container">
           <h2>Order Summary</h2>
           <p>{getTotalItemCount()} Items</p>
         </div>
+        <ul className="checkout-item-list">
+          {cartItems.map((item) => (
+            <li key={item.key}>
+              <img
+                src={storeImageSrc(item.imagePath)}
+                alt=""
+                onError={(event) => {
+                  event.target.src = storeImageFallback();
+                }}
+              />
+              <div>
+                <p>{item.title}</p>
+                {item.size ? <p className="checkout-item-size">{item.size}</p> : null}
+                <p className="checkout-item-qty">Qty {item.numInCart}</p>
+              </div>
+              <p className="checkout-item-price">
+                {formatCurrency(item.price * item.numInCart)}
+              </p>
+            </li>
+          ))}
+        </ul>
         <div className="order-financial-info">
           <div>
-            <h3>Subtotal:</h3>{" "}
+            <h3>Subtotal:</h3>
             <span className="subtotal">
               <h3>{formatCurrency(getTotals().subtotal)}</h3>
             </span>
@@ -429,14 +532,15 @@ function CheckoutForm({
               </div>
             ))}
           <div>
-            <h3>Tax (14%):</h3>{" "}
+            <h3>Tax (14%):</h3>
             <span className="subtotal">
               <h3>{formatCurrency(getTotals().tax)}</h3>
             </span>
           </div>
           <div>
             <div>
-              <h3>Credit Card Fee:</h3> <p>3% charge for credit card*</p>
+              <h3>Credit Card Fee:</h3>
+              <p>3% charge for credit card</p>
             </div>
             <span className="est-taxes">
               <h3>
@@ -447,83 +551,16 @@ function CheckoutForm({
             </span>
           </div>
           <div className="total">
-            <h2>Total: </h2>{" "}
+            <h2>Total:</h2>
             <span>
               <h2>
                 {payWithCreditCard
                   ? formatCurrency(getTotals().total)
-                  : formatCurrency(
-                      getTotals().subtotal -
-                        getTotals().couponSavings +
-                        getTotals().tax,
-                    )}
+                  : formatCurrency(eTransferTotal)}
               </h2>
             </span>
           </div>
         </div>
-      </div>
-      <div className="payment-section">
-        <h2>Payment Details</h2>
-        <Button type="button" variant="secondary" onClick={togglePaymentMethod}>
-          {payWithCreditCard ? "Pay with E-Transfer" : "Pay With Credit Card"}
-        </Button>
-        {payWithCreditCard && (!stripePromise || !clientSecret) && !paymentError && (
-          <p>Loading card payment...</p>
-        )}
-        {payWithCreditCard && stripePromise && clientSecret && (
-          <Elements stripe={stripePromise} options={{ clientSecret }}>
-            <CardPaymentSection
-              paymentElementReady={paymentElementReady}
-              setPaymentElementReady={setPaymentElementReady}
-              paymentError={paymentError}
-              setPaymentError={setPaymentError}
-              submitting={submitting}
-              onSubmitCard={handleCardSubmit}
-            />
-          </Elements>
-        )}
-        {!payWithCreditCard && (
-          <div className="etransfer-payment-container">
-            <p>
-              To pay with Interac E-Transfer:
-              <br />
-              <span className="bold">
-                Send an E-Transfer of{" "}
-                <span className="dollar-total">
-                  {formatCurrency(
-                    getTotals().subtotal -
-                      getTotals().couponSavings +
-                      getTotals().tax,
-                  )}
-                  $
-                </span>{" "}
-                to maplegrovepermaculture@gmail.com
-              </span>
-            </p>
-            <br />
-            <p>
-              Once the payment is confirmed, your order will be completed and
-              you will receive a confirmation email!
-            </p>
-            <br />
-          </div>
-        )}
-        {!payWithCreditCard && (
-          <Button
-            type="submit"
-            className={`submit-button button-animation ${submitting ? "submitting" : ""}`}
-            disabled={submitting}
-          >
-            {submitting ? (
-              <div className="button-loading-content">
-                <div className="button-spinner"></div>
-                <p>Submitting Order...</p>
-              </div>
-            ) : (
-              <p>Pay with E-Transfer</p>
-            )}
-          </Button>
-        )}
       </div>
     </form>
   );

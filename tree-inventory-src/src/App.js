@@ -152,9 +152,11 @@ function PageWrapper({ setLoading, children }) {
   const location = useLocation();
 
   useEffect(() => {
-    if (location.pathname.startsWith("/store")) {
+    if (
+      location.pathname.startsWith("/store") ||
+      location.pathname === "/thank-you"
+    ) {
       setLoading(false);
-      // Reset scroll to top when navigating to store page
       window.scrollTo(0, 0);
       return;
     }

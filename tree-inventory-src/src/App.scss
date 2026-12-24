@@ -17,7 +17,7 @@
   font-family: "PlusJakartaSans", sans-serif;
   font-weight: 400;
   letter-spacing: 1px;
-  overflow-x: hidden;
+  overflow-x: clip;
   scrollbar-width: thin;
   scrollbar-color: var(--color-dark) var(--color-white);
 }
