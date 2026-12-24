@@ -8,12 +8,95 @@ const formatCurrency = (value) => {
   }).format(value);
 };
 
-export const getEvents = async (includePrivate = false) => {
+const adminFetch = (path, options = {}) =>
+  fetch(`${process.env.REACT_APP_BACKEND_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+  });
+
+export const getAdminSession = async () => {
   try {
-    const url = includePrivate
-      ? `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events?includePrivate=true`
-      : `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events`;
-    const response = await fetch(url);
+    const response = await adminFetch("/admin/session");
+    if (!response.ok) return false;
+    const data = await response.json();
+    return Boolean(data.isAdmin);
+  } catch (error) {
+    console.error("api.js: Error checking admin session:", error);
+    return false;
+  }
+};
+
+export const loginAdmin = async (username, password) => {
+  const response = await adminFetch("/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+  return response.ok;
+};
+
+export const logoutAdmin = async () => {
+  await adminFetch("/admin/logout", { method: "POST" });
+};
+
+export const lookupCoupon = async (code) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/lookup-coupon`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    },
+  );
+  if (response.status === 404 || response.status === 400) return null;
+  if (!response.ok) {
+    throw new Error("Coupon lookup failed");
+  }
+  return response.json();
+};
+
+/** Set after the first successful public events fetch; reused by Header on remount. */
+let publicEventsCache;
+
+export const peekPublicEvents = () => publicEventsCache;
+
+let publicEventsFetchPromise;
+
+export const getEvents = async (includePrivate = false) => {
+  if (!includePrivate) {
+    if (publicEventsCache !== undefined) {
+      return publicEventsCache;
+    }
+    if (publicEventsFetchPromise) {
+      return publicEventsFetchPromise;
+    }
+    publicEventsFetchPromise = (async () => {
+      try {
+        const response = await fetch(
+          `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events`,
+        );
+        const data = await response.json();
+        publicEventsCache = Array.isArray(data) ? data : [];
+        return publicEventsCache;
+      } catch (error) {
+        console.error("api.js: Error retrieving events:", error);
+        publicEventsCache = [];
+        return null;
+      } finally {
+        publicEventsFetchPromise = undefined;
+      }
+    })();
+    return publicEventsFetchPromise;
+  }
+
+  try {
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events?includePrivate=true`,
+      { credentials: "include" },
+    );
     const data = await response.json();
     return data;
   } catch (error) {
@@ -93,11 +176,10 @@ export const createDonationPaymentIntent = async (amountCents) => {
 };
 
 export const createGratuityPaymentLink = async (eventName, name, email) => {
-  const response = await fetch(
-    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/create-gratuity-link`,
+  const response = await adminFetch(
+    "/google-sheets/events/create-gratuity-link",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eventName, name, email }),
     },
   );
@@ -107,8 +189,8 @@ export const createGratuityPaymentLink = async (eventName, name, email) => {
 };
 
 export const getEventRegistrations = async (eventName) => {
-  const response = await fetch(
-    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/events/${encodeURIComponent(eventName)}/registrations`,
+  const response = await adminFetch(
+    `/google-sheets/events/${encodeURIComponent(eventName)}/registrations`,
   );
   if (!response.ok) return [];
   return response.json();
@@ -172,16 +254,10 @@ export const sendEventConfirmationEmail = async ({
 
 export const addEvent = async (eventData) => {
   try {
-    const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/add-event`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(eventData),
-      },
-    );
+    const response = await adminFetch("/google-sheets/add-event", {
+      method: "POST",
+      body: JSON.stringify(eventData),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -239,6 +315,52 @@ export const postPendingEtransfer = async (formData) => {
   } catch (error) {
     console.error("api.js: Error posting etransfer:", error);
   }
+};
+
+export const restockInventory = async ({ orderId, itemsPurchased }) => {
+  const response = await adminFetch(
+    "/google-sheets/admin/restock-inventory",
+    {
+      method: "POST",
+      body: JSON.stringify({ orderId, itemsPurchased }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+  return response.json();
+};
+
+export const submitStoreEtransfer = async (payload) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/google-sheets/submit-store-etransfer`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `HTTP error! status: ${response.status}`);
+  }
+  return data;
+};
+
+export const completeStoreCardCheckout = async (payload) => {
+  const response = await fetch(
+    `${process.env.REACT_APP_BACKEND_URL}/stripe/complete-store-card-checkout`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `HTTP error! status: ${response.status}`);
+  }
+  return data;
 };
 
 export const updateInventory = async (itemsPurchased, reduceInventory) => {
@@ -379,7 +501,7 @@ export const buildBookingReportData = ({
 export const logBookingPayment = async ({
   name,
   email,
-  propertyDisplayName,
+  propertyId,
   rentalStart,
   rentalEnd,
   totalAmount,
@@ -389,21 +511,35 @@ export const logBookingPayment = async ({
     return;
   }
 
-  const reportData = buildBookingReportData({
-    name,
-    email,
-    propertyDisplayName,
-    rentalStart,
-    rentalEnd,
-    totalAmount,
-    paymentMethod,
-  });
+  const startDate =
+    rentalStart instanceof Date
+      ? rentalStart.toISOString().slice(0, 10)
+      : String(rentalStart).slice(0, 10);
+  const endDate =
+    rentalEnd instanceof Date
+      ? rentalEnd.toISOString().slice(0, 10)
+      : String(rentalEnd).slice(0, 10);
 
   try {
-    if (paymentMethod === "etransfer") {
-      await postPendingEtransfer(reportData);
+    const response = await fetch(
+      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/log-booking-payment`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId,
+          startDate,
+          endDate,
+          name,
+          email,
+          paymentMethod,
+        }),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
     }
-    await postFormData(reportData);
+    return await response.json();
   } catch (error) {
     console.error("api.js: Error logging booking payment:", error);
   }
@@ -411,18 +547,12 @@ export const logBookingPayment = async ({
 
 export const getOrderDetails = async (orderId) => {
   try {
-    const response = await fetch(
-      `${process.env.REACT_APP_BACKEND_URL}/google-sheets/get-order-details`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderId: orderId,
-        }),
-      },
-    );
+    const response = await adminFetch("/google-sheets/get-order-details", {
+      method: "POST",
+      body: JSON.stringify({
+        orderId: orderId,
+      }),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -442,13 +572,13 @@ export const getStripeReceiptUrl = async (paymentIntentId) => {
   return data.receiptUrl;
 };
 
-export const createPaymentIntent = async (totalInCents) => {
+export const createStorePaymentIntent = async ({ items, couponCodes }) => {
   const response = await fetch(
-    `${process.env.REACT_APP_BACKEND_URL}/stripe/create-payment-intent`,
+    `${process.env.REACT_APP_BACKEND_URL}/stripe/create-store-payment-intent`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: totalInCents }),
+      body: JSON.stringify({ items, couponCodes }),
     },
   );
   if (!response.ok) {

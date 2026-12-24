@@ -1,13 +1,17 @@
-import { faBars, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faFacebook, faFacebookF } from "@fortawesome/free-brands-svg-icons";
+import {
+  faBars,
+  faCartShopping,
+  faTimes,
+} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { forwardRef, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { changeTab } from "../__redux/slices/AppSlice";
 import { MGLogo } from "../pages/Hero/Hero";
 import "./header.scss";
-import facebookIcon from "../assets/icons/facebook.svg";
-import { getEvents } from "./api/api";
+import { getEvents, peekPublicEvents } from "./api/api";
 
 const Header = forwardRef((props, ref) => {
   const TabNames = {
@@ -21,11 +25,19 @@ const Header = forwardRef((props, ref) => {
   const [isScrolled, setIsScrolled] = useState(false);
   const dispatch = useDispatch();
   const currentTab = useSelector((state) => state.appSlice.tabSelected);
-  const [showEvents, setShowEvents] = useState(false);
+  const numItemsInCart = useSelector(
+    (state) => state.storeSlice.numItemsInCart,
+  );
+  const location = useLocation();
+  const [showEvents, setShowEvents] = useState(() => {
+    const cached = peekPublicEvents();
+    return cached !== undefined && cached.length > 0;
+  });
+  const showHeaderCart = location.pathname !== "/admin";
 
   const checkForEvents = async () => {
     const events = await getEvents();
-    setShowEvents(events.length !== 0);
+    setShowEvents(Array.isArray(events) && events.length > 0);
   };
   useEffect(() => {
     checkForEvents();
@@ -86,6 +98,29 @@ const Header = forwardRef((props, ref) => {
             <div className="close-icon" onClick={toggleSidebar}>
               <FontAwesomeIcon icon={faTimes} />
             </div>
+            <div className="mobile-menu-intro">
+              <Link
+                to="/"
+                className="mobile-menu-logo"
+                onClick={() => {
+                  dispatch(changeTab(undefined));
+                  setIsSidebarOpen(false);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                <MGLogo logoPosition="stacked" />
+              </Link>
+              <p className="mobile-menu-tagline">
+                Nut trees, berries, and food resilience for our communities.
+              </p>
+              <Link
+                to="/donate"
+                className="mobile-menu-donate"
+                onClick={() => setIsSidebarOpen(false)}
+              >
+                Donate
+              </Link>
+            </div>
             <Link
               to="/store"
               className={`header-link ${currentTab === TabNames.Store ? `active` : ``}`}
@@ -126,15 +161,32 @@ const Header = forwardRef((props, ref) => {
               </h2>
             </Link>
             <a
+              className="header-facebook"
               href="https://www.facebook.com/people/Maple-Grove-Permaculture/100037322333641/"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Facebook"
             >
-              <img src={facebookIcon} alt="facebook icon" />
+              <FontAwesomeIcon icon={faFacebook} />
             </a>
           </div>
-          <div className="hamburger-icon" onClick={toggleSidebar}>
-            <FontAwesomeIcon icon={faBars} />
+          <div className="header-actions">
+            {showHeaderCart && (
+              <Link
+                to="/store/review-cart"
+                className="header-cart"
+                aria-label={`Cart, ${numItemsInCart} ${
+                  numItemsInCart === 1 ? "item" : "items"
+                }`}
+              >
+                <FontAwesomeIcon icon={faCartShopping} />
+                <span className="header-cart-label">Cart</span>
+                <span className="header-cart-count">{numItemsInCart}</span>
+              </Link>
+            )}
+            <div className="hamburger-icon" onClick={toggleSidebar}>
+              <FontAwesomeIcon icon={faBars} />
+            </div>
           </div>
         </div>
       </header>

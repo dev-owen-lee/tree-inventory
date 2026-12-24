@@ -1,12 +1,26 @@
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import Button from "./Button/Button";
 import "./couponModal.scss";
+
 const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
+  useEffect(() => {
+    if (!show) {
+      return undefined;
+    }
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [show]);
+
   if (!show) {
     return null;
   }
 
-  // Post formData to google sheets
   const createCoupon = async () => {
-    let stringifiedFormData = {
+    const stringifiedFormData = {
       ...formData,
       whenBuying: formData.whenBuying
         .filter((innerArray) => innerArray.length > 0)
@@ -18,15 +32,16 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
         `${process.env.REACT_APP_BACKEND_URL}/google-sheets/add-coupon`,
         {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(stringifiedFormData),
         },
       );
       if (response.ok) {
-        //added coupon
+        onClose();
       }
     } catch (error) {
-      console.error("Error confirming orders:", error);
+      console.error("Error creating coupon:", error);
     }
   };
 
@@ -56,7 +71,6 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
     setFormData({ ...formData, whenBuying: updatedWhenBuying });
   };
 
-  // function to flatten storeData into a single list of objects
   const getAllTrees = (storeData) => {
     const allTrees = [];
 
@@ -65,7 +79,6 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
         const categoryData = storeData[category];
 
         if (typeof categoryData === "object" && !Array.isArray(categoryData)) {
-          // For nested objects like "fruit trees"
           for (const subCategory in categoryData) {
             if (categoryData.hasOwnProperty(subCategory)) {
               allTrees.push(
@@ -87,107 +100,184 @@ const CouponModal = ({ storeData, formData, setFormData, show, onClose }) => {
       setFormData({ ...formData, whenBuying: updatedWhenBuying });
     }
   };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    createCoupon();
+  };
+
   const allItems = getAllTrees(storeData);
-  return (
-    <div className="coupon-modal">
-      <div className="coupon-modal-content">
+
+  const modal = (
+    <div
+      className="coupon-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="coupon-modal-title"
+      onClick={onClose}
+    >
+      <div
+        className="coupon-modal-content"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="coupon-modal-header">
-          <h4 className="coupon-modal-title">Create New Coupon</h4>
+          <h2 id="coupon-modal-title" className="coupon-modal-title">
+            Create a store coupon
+          </h2>
         </div>
-        <div className="coupon-modal-body">
-          <p>
-            1. Pick a cupon code (ex. SAVE10)
-            <br />
-            2. Pick coupon savings in $ (ex. 10)
-            <br />
-            3. Select Conditions for coupon <br />
-            (ex. 1: Select all the apples 2: Select all the apples again)
-            <br />
-            <br />
-            Result: When users enter SAVE10 they will save 10$ when they buy two
-            apple trees
-          </p>
-          <form className="coupon-form-container">
-            <div className="coupon-form-group">
-              <label htmlFor="name">Coupon Code:</label>
-              <input
-                type="text"
-                id="Coupon Code"
-                name="couponCode"
-                value={formData.couponCode}
-                onChange={handleFormChange}
-                required
-              />
-              <label htmlFor="name">Savings:</label>
-              <div className="savings-container">
-                <input
-                  type="text"
-                  id="dollarsSaved"
-                  name="dollarsSaved"
-                  value={formData.dollarsSaved}
-                  onChange={handleFormChange}
-                  required
-                />
-                <p>$</p>
-              </div>
-              <p>When Buying</p>
-              <div className="conditions-container">
-                {formData.whenBuying.map((group, groupIndex) => (
-                  <div className="when-buying-container" key={groupIndex}>
-                    <div className="when-buying-header">
-                      <p>Condition {groupIndex + 1}</p>
-                      <button
-                        className="remove-condition-button"
-                        onClick={() => handleRemoveCondition(groupIndex)}
-                      >
-                        X
-                      </button>
-                    </div>
-                    {allItems.map((item) => (
-                      <div
-                        onClick={() =>
-                          handleItemSelection(groupIndex, item.Variety)
-                        }
-                        key={item.Variety}
-                      >
-                        <input
-                          type="checkbox"
-                          id={`${groupIndex}-${item.Variety}`}
-                          name={item.Variety}
-                          value={item.Variety}
-                          checked={group.includes(item.Variety)}
-                          onChange={() => {}}
-                        />
-                        <label htmlFor={`${groupIndex}-${item.Variety}`}>
-                          {item.Variety}
-                        </label>
-                      </div>
-                    ))}
+
+        <form className="coupon-modal-form" onSubmit={handleSubmit}>
+          <div className="coupon-modal-body">
+            <ol className="coupon-instructions">
+              <li><strong>01.</strong> Pick a coupon code customers will type at checkout.</li>
+              <li><strong>02.</strong> Enter how many dollars the coupon takes off .</li>
+              <li><strong>03.</strong> Choose what must be in the cart.</li>
+            </ol>
+
+            <div className="coupon-example">
+              <p className="coupon-example-label">Example</p>
+              <p>
+                Code SAVE10 is $10 off when you buy two apple trees.
+                <br />
+                <br /> Add 2 required items, and select all apple trees in both
+                boxes. This tells the system: "the user must have one item from
+                each of these lists of required items for the discount to
+                apply."
+              </p>
+            </div>
+
+            <div className="coupon-form-container">
+              <section className="coupon-step-block">
+                <h3 className="coupon-step-title">
+                  <span className="coupon-step-num">1</span>
+                  Coupon code
+                </h3>
+                <div className="coupon-field">
+                  <label className="visually-hidden" htmlFor="coupon-code">
+                    Coupon code
+                  </label>
+                  <input
+                    type="text"
+                    id="coupon-code"
+                    name="couponCode"
+                    placeholder="SAVE10"
+                    value={formData.couponCode}
+                    onChange={handleFormChange}
+                    required
+                  />
+                </div>
+              </section>
+
+              <section className="coupon-step-block">
+                <h3 className="coupon-step-title">
+                  <span className="coupon-step-num">2</span>
+                  Dollar savings
+                </h3>
+                <div className="coupon-field coupon-field--savings">
+                  <label className="visually-hidden" htmlFor="coupon-savings">
+                    Savings in dollars
+                  </label>
+                  <div className="savings-input-row">
+                    <input
+                      type="text"
+                      id="coupon-savings"
+                      name="dollarsSaved"
+                      inputMode="decimal"
+                      placeholder="10"
+                      value={formData.dollarsSaved}
+                      onChange={handleFormChange}
+                      required
+                    />
+                    <span className="savings-suffix" aria-hidden="true">
+                      $
+                    </span>
                   </div>
-                ))}
+                </div>
+              </section>
+
+              <section className="coupon-step-block">
+                <h3 className="coupon-step-title">
+                  <span className="coupon-step-num">3</span>
+                  Required items in the cart
+                </h3>
+                <p className="coupon-step-hint">
+                  {formData.whenBuying.length === 0
+                    ? "Optional. Skip this step if the coupon should work on any order. Otherwise add a box for each item the customer must buy."
+                    : "In each box, check every variety that counts for that slot. The customer only needs one of the checked varieties in that box."}
+                </p>
+                <div className="conditions-container">
+                  {formData.whenBuying.map((group, groupIndex) => (
+                    <div className="condition-slot-wrapper" key={groupIndex}>
+                      {groupIndex > 0 && (
+                        <p className="condition-and" aria-hidden="true">
+                          and
+                        </p>
+                      )}
+                      <div className="when-buying-container">
+                        <div className="when-buying-header">
+                          <p>Box {groupIndex + 1}</p>
+                          <button
+                            type="button"
+                            className="remove-condition-button"
+                            aria-label={`Remove box ${groupIndex + 1}`}
+                            onClick={() => handleRemoveCondition(groupIndex)}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        {allItems.map((item) => {
+                          const inputId = `${groupIndex}-${item.Variety}`;
+                          return (
+                            <label
+                              className="condition-item"
+                              key={inputId}
+                              htmlFor={inputId}
+                            >
+                              <input
+                                type="checkbox"
+                                id={inputId}
+                                name={item.Variety}
+                                value={item.Variety}
+                                checked={group.includes(item.Variety)}
+                                onChange={() =>
+                                  handleItemSelection(groupIndex, item.Variety)
+                                }
+                              />
+                              <span>{item.Variety}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
                 {formData.whenBuying.length < 6 && (
-                  <button
-                    className="plus-btn button-animation"
+                  <Button
                     type="button"
+                    className="add-condition-btn"
                     onClick={handleAddCondition}
                   >
-                    +
-                  </button>
+                    {formData.whenBuying.length === 0
+                      ? "Add required item"
+                      : "Add another required item"}
+                  </Button>
                 )}
-              </div>
+              </section>
             </div>
-          </form>
-        </div>
-        <div className="coupon-modal-footer">
-          <button onClick={onClose} className="btn btn-secondary">
-            Cancel
-          </button>
-          <button onClick={createCoupon} className="btn btn-primary">
-            Create
-          </button>
-        </div>
+          </div>
+
+          <div className="coupon-modal-footer">
+            <Button type="button" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit">Create coupon</Button>
+          </div>
+        </form>
       </div>
     </div>
   );
+
+  return createPortal(modal, document.body);
 };
+
 export default CouponModal;

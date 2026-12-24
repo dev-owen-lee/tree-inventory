@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from "react";
 import { useTable } from "react-table";
 import "./transferTable.scss";
 import { Modal } from "../pages/Admin/Admin";
-import { updateInventory, getOrderDetails } from "./api/api";
+import { restockInventory } from "./api/api";
 
 const TransferTable = ({ data, onSelectedRowsChange }) => {
   const [selectedRows, setSelectedRows] = useState([]);
@@ -77,18 +77,6 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
     onSelectedRowsChange(selectedRows);
   }, [selectedRows, onSelectedRowsChange]);
 
-  // Helper function to tranform the string retrieved from google sheets to an object
-  function parseItemsFromString(itemsString) {
-    const itemsArray = itemsString.split("\n");
-    const itemsObject = {};
-
-    itemsArray.forEach((item) => {
-      const [title, quantity] = item.match(/(.*?)\s\((\d+)\)/).slice(1);
-      itemsObject[title] = parseInt(quantity, 10);
-    });
-    return itemsObject;
-  }
-
   const removeOrder = async (orderId) => {
     console.log("Removing order", orderId);
     // remove order from Pending Etransfers on Google Sheets
@@ -97,6 +85,7 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
         `${process.env.REACT_APP_BACKEND_URL}/google-sheets/remove-order`,
         {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ orderId: orderId }),
         },
@@ -124,12 +113,7 @@ const TransferTable = ({ data, onSelectedRowsChange }) => {
     //Remove row from Google Sheets
     await removeOrder(IDtoRemove);
 
-    // get order data -> how many items are purchased -> inventory adjustment
-    const orderDetails = await getOrderDetails(IDtoRemove);
-    //Adjust Inventory\
-    console.log("Order details", orderDetails);
-    let itemsPurchased = parseItemsFromString(orderDetails["Items Purchased"]);
-    await updateInventory(itemsPurchased, false); //false signifies increase inventory
+    await restockInventory({ orderId: IDtoRemove });
     console.log("Inventory updated");
   };
 

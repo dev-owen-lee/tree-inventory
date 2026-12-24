@@ -1,97 +1,304 @@
 @import "../assets/colors.scss";
 @import "../assets/page-layout.scss";
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .coupon-modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(105, 96, 96, 0.5);
+  inset: 0;
+  z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  padding: 1rem;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.55);
+
   .coupon-modal-content {
-    max-width: 550px;
-    max-height: 80%;
-    overflow-y: scroll;
-    background-color: $accent;
-    padding: 1em;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 36rem;
+    max-height: min(90vh, 54rem);
+    background-color: var(--color-light);
     border-radius: $borderRadius;
-    box-shadow: $box-shadow;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
 
-    .coupon-modal-header {
-      margin-bottom: 1em;
-    }
+  .coupon-modal-header {
+    flex-shrink: 0;
+    padding: 1.1rem 1.35rem;
+    border-bottom: 2px solid var(--color-green-200);
+    background-color: var(--color-dark);
+    color: var(--color-light);
+  }
 
-    .coupon-modal-body {
-      .coupon-form-group {
-        margin-top: 1em;
-        display: flex;
-        flex-direction: column;
-        .savings-container {
-          display: flex;
-          gap: 1em;
-          margin-bottom: 2em;
-          #dollarsSaved {
-            width: 50%;
-          }
-        }
-      }
-      .conditions-container {
-        margin-top: 1em;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1em;
-        .when-buying-container {
-          position: relative;
-          border-radius: $borderRadius;
-          resize: vertical;
-          min-height: 100px;
-          padding: 0.25em;
-          background-color: #f4f4f4;
-          height: 8em;
-          overflow-y: scroll;
-          border: 1px solid $darkBrown;
-          input {
-            margin-right: 0.5em;
-          }
-          .when-buying-header {
-            width: 100%;
-            display: flex;
-            justify-content: space-around;
-            align-items: center;
-            border-bottom: 1px solid $darkBrown;
-            .remove-condition-button {
-              cursor: pointer;
-              font-size: 24px;
-              border-radius: $borderRadius;
-              top: 0;
-              right: 0;
-              color: $darkBrown;
-              border: none;
-            }
-          }
-        }
-        .plus-btn {
-          width: 50px;
-          height: 50px;
-          border-radius: 50px;
-          border: none;
-        }
+  .coupon-modal-title {
+    margin: 0;
+    font-family: var(--display-font);
+    font-size: 1.35rem;
+    font-weight: 300;
+    letter-spacing: 0.02em;
+  }
+
+  .coupon-modal-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .coupon-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.15rem 1.35rem 0.75rem;
+  }
+
+  .coupon-instructions {
+    margin: 0 0 1rem;
+    padding-left: 1.2rem;
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--color-dark);
+
+    li {
+      margin-bottom: 0.55rem;
+      padding-left: 0.25rem;
+
+      &:last-child {
+        margin-bottom: 0;
       }
     }
 
-    .coupon-modal-footer {
-      text-align: right;
-      margin-top: 1em;
-      button {
-        padding: 0.25em;
-        margin-left: 1em;
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  .coupon-example {
+    margin-bottom: 1.25rem;
+    padding: 0.85rem 1rem;
+    border-radius: $borderRadius;
+    border: 1px solid var(--color-green-200);
+    background-color: rgba(179, 209, 159, 0.35);
+
+    p {
+      margin: 0;
+      font-family: "PlusJakartaSans", sans-serif;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--color-dark);
+    }
+  }
+
+  .coupon-example-label {
+    margin-bottom: 0.35rem !important;
+    font-weight: 700;
+    font-size: 0.82rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-dark-light) !important;
+  }
+
+  .coupon-form-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .coupon-step-block {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .coupon-step-title {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin: 0 0 0.5rem;
+    font-family: var(--display-font);
+    font-size: 1.15rem;
+    font-weight: 300;
+    color: var(--color-dark);
+  }
+
+  .coupon-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--color-green-300);
+    color: var(--color-light);
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .coupon-step-hint {
+    margin: 0 0 0.75rem;
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.88rem;
+    line-height: 1.45;
+    color: var(--color-dark-light);
+  }
+
+  .coupon-field {
+    input[type="text"] {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border-radius: $borderRadius;
+      border: 2px solid var(--color-green-200);
+      background-color: rgba(255, 255, 255, 0.6);
+      font-family: "PlusJakartaSans", sans-serif;
+      font-size: 0.95rem;
+      color: var(--color-dark);
+
+      &:focus {
+        outline: 2px solid var(--color-green-300);
+        outline-offset: 1px;
       }
     }
+  }
+
+  .coupon-field--savings {
+    max-width: 9rem;
+  }
+
+  .savings-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .savings-suffix {
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--color-dark);
+  }
+
+  .conditions-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .condition-slot-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .condition-and {
+    margin: 0.15rem 0 0;
+    text-align: center;
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-dark-light);
+  }
+
+  .when-buying-container {
+    display: flex;
+    flex-direction: column;
+    max-height: 10.5rem;
+    overflow-y: auto;
+    padding: 0.55rem 0.75rem 0.75rem;
+    border-radius: $borderRadius;
+    border: 1px solid rgba(38, 46, 41, 0.22);
+    background-color: rgba(255, 255, 255, 0.55);
+  }
+
+  .when-buying-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.45rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid rgba(38, 46, 41, 0.15);
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-dark);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .remove-condition-button {
+    flex-shrink: 0;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid rgba(38, 46, 41, 0.25);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-dark);
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: rgba(183, 39, 42, 0.1);
+    }
+  }
+
+  .condition-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.2rem 0;
+    cursor: pointer;
+    font-family: "PlusJakartaSans", sans-serif;
+    font-size: 0.85rem;
+    line-height: 1.35;
+    color: var(--color-dark);
+
+    input {
+      flex-shrink: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+  }
+
+  .add-condition-btn {
+    margin-top: 0.65rem;
+  }
+
+  .coupon-modal-footer {
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1rem 1.35rem 1.15rem;
+    border-top: 1px solid rgba(38, 46, 41, 0.12);
+    background-color: rgba(255, 255, 255, 0.35);
   }
 }

@@ -1,0 +1,14 @@
+---
+description: Tree-inventory project pointers for the agent
+alwaysApply: true
+---
+
+# Tree-inventory
+
+Follow repo [AGENTS.md](../../AGENTS.md). For product/security work, read [tree-inventory-src/docs/README.md](../../tree-inventory-src/docs/README.md) and [CONTEXT.md](../../tree-inventory-src/docs/CONTEXT.md).
+
+- Application code lives under `tree-inventory-src/` (not repo root).
+- Live store data is Google Sheets via the backend, not `store-data.json`.
+- Keep secrets out of `REACT_APP_*` and out of git.
+- Prefer minimal, localized diffs that match neighboring code style.
+- Commit `tree-inventory-src/docs/` and README/AGENTS updates when they change; this repo keeps specs in git.

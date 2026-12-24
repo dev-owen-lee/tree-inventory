@@ -10,9 +10,29 @@ import {
   getEventRegistrations,
   createGratuityPaymentLink,
   sendGratuityFollowUpEmail,
+  getAdminSession,
+  loginAdmin,
+  logoutAdmin,
 } from "../../components/api/api";
 import { formatCurrency } from "../../utility/UtilityFuncs";
 import Button from "../../components/Button/Button";
+
+const AdminSection = ({ title, description, actions, children, bodyClassName }) => (
+  <section className="admin-section">
+    <div className="admin-section-header">
+      <div>
+        <h2>{title}</h2>
+        {description && <p className="admin-section-desc">{description}</p>}
+      </div>
+      {actions && <div className="admin-section-actions">{actions}</div>}
+    </div>
+    {children ? (
+      <div className={`admin-section-body ${bodyClassName || ""}`.trim()}>
+        {children}
+      </div>
+    ) : null}
+  </section>
+);
 
 const Admin = () => {
   const [pendingEtransfers, setPendingEtransers] = useState([]);
@@ -27,25 +47,45 @@ const Admin = () => {
   const [gratuityFeedback, setGratuityFeedback] = useState(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [confirmFeedback, setConfirmFeedback] = useState(null); // { type: 'success' | 'error', message: string }
-  let coupon = new Coupon("", "");
-  const [couponFormData, setCouponFormData] = useState(coupon);
+  const [couponFormData, setCouponFormData] = useState(
+    () => new Coupon("", ""),
+  );
   const showConfirmModal = () => setConfirmModalVisible(true);
   const hideConfirmModal = () => {
     setConfirmModalVisible(false);
     setConfirmFeedback(null);
   };
-  const showCouponModal = () => setCouponModalVisible(true);
-  const hideCouponModal = () => setCouponModalVisible(false);
+  const resetCouponForm = () => setCouponFormData(new Coupon("", ""));
+  const showCouponModal = () => {
+    resetCouponForm();
+    setCouponModalVisible(true);
+  };
+  const hideCouponModal = () => {
+    setCouponModalVisible(false);
+    resetCouponForm();
+  };
 
   const { storeData } = useSelector((state) => ({
     storeData: state.storeSlice.googleSheetData,
   }));
 
   useEffect(() => {
+    getAdminSession().then(setIsLoggedIn);
+  }, []);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setPendingEtransers([]);
+      setEvents([]);
+      setEventRegistrations([]);
+      return;
+    }
+
     const fetchEtransfers = async () => {
       try {
         const response = await fetch(
           `${process.env.REACT_APP_BACKEND_URL}/google-sheets/pending-etransfers`,
+          { credentials: "include" },
         );
         const data = await response.json();
         const filtered = Array.isArray(data)
@@ -54,7 +94,6 @@ const Admin = () => {
                 !order["Items Purchased"]?.toLowerCase().includes("night"),
             )
           : [];
-        console.log("Pending Etransfers", filtered);
         setPendingEtransers(filtered);
       } catch (error) {
         console.error("Error:", error);
@@ -62,19 +101,16 @@ const Admin = () => {
     };
 
     fetchEtransfers();
-  }, []);
-
-  useEffect(() => {
     getEvents(true).then((data) => setEvents(Array.isArray(data) ? data : []));
-  }, []);
+  }, [isLoggedIn]);
 
   useEffect(() => {
-    if (selectedEventName) {
+    if (isLoggedIn && selectedEventName) {
       getEventRegistrations(selectedEventName).then(setEventRegistrations);
     } else {
       setEventRegistrations([]);
     }
-  }, [selectedEventName]);
+  }, [isLoggedIn, selectedEventName]);
 
   const confirmOrders = async () => {
     setIsConfirming(true);
@@ -86,6 +122,7 @@ const Admin = () => {
         `${process.env.REACT_APP_BACKEND_URL}/google-sheets/confirm-orders`,
         {
           method: "POST",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(selectedRows),
         },
@@ -223,27 +260,53 @@ const Admin = () => {
   return (
     <div className="content-container">
       <div className="admin-content">
-        <h1 className="admin-title">Admin</h1>
-        {isLoggedIn ? (
-          <div className="logged-in-content-container">
+        <header className="admin-header">
+          <div>
+            <h1>Admin</h1>
+            {isLoggedIn && (
+              <p className="admin-header-intro">
+                Confirm e-transfer orders, manage coupons, and send event
+                gratuity follow-ups.
+              </p>
+            )}
+          </div>
+          {isLoggedIn && (
             <Button
-              className={
-                selectedRows.length <= 0
-                  ? "submit-button"
-                  : "submit-button button-animation"
-              }
-              disabled={selectedRows.length <= 0}
-              onClick={showConfirmModal}
+              variant="primary"
+              onClick={async () => {
+                await logoutAdmin();
+                setIsLoggedIn(false);
+              }}
             >
-              Confirm Orders
+              Log out
             </Button>
-            <div className="confirmEtransfers">
+          )}
+        </header>
+
+        {isLoggedIn ? (
+          <div className="admin-body">
+            <AdminSection
+              title="Pending e-transfers"
+              description="Select paid orders, then confirm to move them out of the queue and email customers."
+              actions={
+                <Button
+                  className={
+                    selectedRows.length > 0 ? "button-animation" : undefined
+                  }
+                  disabled={selectedRows.length <= 0}
+                  onClick={showConfirmModal}
+                >
+                  Confirm orders
+                </Button>
+              }
+              bodyClassName="admin-section-body--table"
+            >
               <Modal
                 show={isConfirmModalVisible}
                 onClose={hideConfirmModal}
                 onConfirm={confirmOrders}
-                title="Confirm Orders"
-                message="Are you sure you want to confirm these orders?"
+                title="Confirm orders"
+                message="Are you sure you want to confirm the selected orders?"
                 actionButton="Confirm"
                 isConfirming={isConfirming}
                 feedback={confirmFeedback}
@@ -253,12 +316,15 @@ const Admin = () => {
                 data={pendingEtransfers}
                 onSelectedRowsChange={setSelectedRows}
               />
-            </div>
-            <div className="coupon-container">
-              <h2>Coupons</h2>
-              <Button className="new-coupon-btn" onClick={showCouponModal}>
-                Create New Coupon
-              </Button>
+            </AdminSection>
+
+            <AdminSection
+              title="Coupons"
+              description="Create discount codes for the store checkout."
+              actions={
+                <Button onClick={showCouponModal}>Create coupon</Button>
+              }
+            >
               {isCouponModalVisible && (
                 <CouponModal
                   storeData={storeData}
@@ -268,46 +334,54 @@ const Admin = () => {
                   show={isCouponModalVisible}
                 />
               )}
-            </div>
-            <div className="events-gratuity-container">
-              <h2>Event Gratuity Emails</h2>
-              <p className="events-gratuity-desc">
-                Send follow-up gratuity payment links to event registrants.
-              </p>
-              <select
-                value={selectedEventName}
-                onChange={(e) => setSelectedEventName(e.target.value)}
-                className="events-select"
-              >
-                <option value="">Select an event</option>
-                {events.map((ev) => (
-                  <option
-                    key={ev.NAME || ev.name}
-                    value={(ev.NAME || ev.name || "").toString().trim()}
-                  >
-                    {ev.NAME || ev.name}
-                  </option>
-                ))}
-              </select>
+            </AdminSection>
+
+            <AdminSection
+              title="Event gratuity emails"
+              description="Send follow-up payment links to everyone registered for an event."
+            >
+              <div className="admin-field">
+                <label htmlFor="admin-event-select">Event</label>
+                <select
+                  id="admin-event-select"
+                  value={selectedEventName}
+                  onChange={(e) => setSelectedEventName(e.target.value)}
+                >
+                  <option value="">Select an event</option>
+                  {events.map((ev) => (
+                    <option
+                      key={ev.NAME || ev.name}
+                      value={(ev.NAME || ev.name || "").toString().trim()}
+                    >
+                      {ev.NAME || ev.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {eventRegistrations.length > 0 && (
                 <>
-                  <p className="registrations-count">
-                    {eventRegistrations.length} registration(s)
+                  <p className="admin-section-desc">
+                    {eventRegistrations.length} registration
+                    {eventRegistrations.length !== 1 ? "s" : ""} for this
+                    event.
                   </p>
                   <Button
                     onClick={sendGratuityEmails}
                     disabled={sendingGratuity}
                   >
-                    {sendingGratuity ? "Sending..." : "Send Gratuity Emails"}
+                    {sendingGratuity ? "Sending..." : "Send gratuity emails"}
                   </Button>
                   {gratuityFeedback && (
-                    <p className={`gratuity-feedback ${gratuityFeedback.type}`}>
+                    <p
+                      className={`admin-feedback ${gratuityFeedback.type}`}
+                      role="status"
+                    >
                       {gratuityFeedback.message}
                     </p>
                   )}
                 </>
               )}
-            </div>
+            </AdminSection>
           </div>
         ) : (
           <Login onLogin={setIsLoggedIn} />
@@ -322,32 +396,50 @@ const Login = ({ onLogin }) => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleLogin = () => {
-    if (
-      username === process.env.REACT_APP_ADMIN_USERNAME &&
-      password === process.env.REACT_APP_ADMIN_PASSWORD
-    ) {
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    setError("");
+    const loggedIn = await loginAdmin(username, password);
+    if (loggedIn) {
       onLogin(true);
     } else {
       setError("Invalid username or password");
     }
   };
+
   return (
-    <div className="credential-container">
-      <input
-        type="text"
-        placeholder="Username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-      />
-      <input
-        type="password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <Button onClick={handleLogin}>Login</Button>
-      {error && <p>{error}</p>}
+    <div className="admin-login">
+      <form className="admin-login-card" onSubmit={handleLogin}>
+        <h2>Sign in</h2>
+        <div className="admin-field">
+          <label htmlFor="admin-username">Username</label>
+          <input
+            id="admin-username"
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="admin-password">Password</label>
+          <input
+            id="admin-password"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
+        <Button type="submit">Sign in</Button>
+        {error && (
+          <p className="admin-login-error" role="alert">
+            {error}
+          </p>
+        )}
+      </form>
     </div>
   );
 };

@@ -60,8 +60,10 @@
   }
 
   @media screen and (max-width: 900px) {
-    padding: 0;
-
+    padding: 2em 0;
+    h1{
+      text-align: center;
+    }
     .text-container {
       padding: 0;
       padding-inline: 0.5em;

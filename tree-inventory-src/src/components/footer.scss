@@ -213,6 +213,10 @@
   padding-top: 1.25rem;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
 
   p {
     margin: 0;
@@ -220,5 +224,18 @@
     font-size: 0.85rem;
     color: rgba(244, 235, 221, 0.55);
     letter-spacing: 0.02em;
+  }
+}
+
+.footer-admin-link {
+  font-family: "PlusJakartaSans", sans-serif;
+  font-size: 0.8rem;
+  color: rgba(244, 235, 221, 0.4);
+  text-decoration: none;
+  letter-spacing: 0.02em;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: rgba(244, 235, 221, 0.7);
   }
 }

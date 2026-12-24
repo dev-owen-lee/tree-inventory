@@ -19,6 +19,7 @@ import {
   fetchPickupLocations,
   fetchStoreData,
   fetchValidCoupons,
+  revalidateRestoredCoupons,
 } from "./__redux/slices/StoreSlice";
 import { setIsMobile } from "./__redux/slices/AppSlice";
 import ThankYou from "./pages/Store/ThankYou";
@@ -58,6 +59,7 @@ function App() {
     dispatch(fetchStoreData());
     dispatch(fetchPickupLocations());
     dispatch(fetchValidCoupons());
+    dispatch(revalidateRestoredCoupons());
 
     const handleResize = () => {
       dispatch(setIsMobile(window.innerWidth < 1000));
@@ -150,9 +152,11 @@ function PageWrapper({ setLoading, children }) {
   const location = useLocation();
 
   useEffect(() => {
-    if (location.pathname.startsWith("/store")) {
+    if (
+      location.pathname.startsWith("/store") ||
+      location.pathname === "/thank-you"
+    ) {
       setLoading(false);
-      // Reset scroll to top when navigating to store page
       window.scrollTo(0, 0);
       return;
     }

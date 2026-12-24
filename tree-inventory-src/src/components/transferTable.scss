@@ -27,6 +27,7 @@
   }
 }
 .no-pending-etransfers {
-  width: 50vw;
-  text-align: center;
+  text-align: start;
+  font-size: 1.2rem;
+  color: var(--color-purple-100);
 }

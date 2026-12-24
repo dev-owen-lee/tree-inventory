@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import "./missing-inventory-modal.scss";
 import { useDispatch, useSelector } from "react-redux";
 import { updateCartItemQuantity } from "../__redux/slices/StoreSlice";
+import { storeImageFallback, storeImageSrc } from "../utility/storeImage";
 function MissingInventoryModal({ items, onClose }) {
   const dispatch = useDispatch();
 
@@ -51,13 +52,13 @@ const InventoryCard = ({ item, onBuyRest, purchased }) => {
   const isMobile = useSelector((state) => state.appSlice.isMobile);
 
   const handleImageError = (e) => {
-    e.target.src = "../store-images/rootstock.png";
+    e.target.src = storeImageFallback();
   };
   return (
     <div className="InventoryCard">
       {!isMobile && (
         <img
-          src={"." + item.imagePath}
+          src={storeImageSrc(item.imagePath)}
           alt={item.title}
           onError={handleImageError}
         />
