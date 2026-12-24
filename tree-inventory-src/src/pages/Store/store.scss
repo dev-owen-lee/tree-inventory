@@ -1,516 +1,211 @@
 @import "../../assets/colors.scss";
-@import "../../assets/page-layout.scss";
 
-.store-hero-container {
+.store-page {
+  width: min(1310px, 94%);
+  margin: 7em auto 2.5em;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  padding: 2em 4em;
   gap: 1em;
-  border-radius: 20px;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  padding: 2em;
-  padding-top: 4em;
+}
+
+.store-page--flow {
+  gap: 1.25em;
+}
+
+.store-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1em 1.5em;
   background-color: var(--color-green-100);
-  position: relative;
+  padding: 1.25em 1.5em;
+  border-radius: $borderRadius;
 
-  .store-title-container {
-    height: 100%;
-    max-width: 1000px;
-    align-items: flex-start;
-    width: 100%;
-
-    .store-title {
-      font-family: "Londrina";
-      color: var(--color-purple-200);
-      font-size: 3rem;
-      font-weight: 400;
-    }
-
-    h2 {
-      font-weight: 300;
-    }
-
-    //MOBILE
-    @media screen and (max-width: 950px) {
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      margin-top: 3em;
-      margin-left: 0em;
-
-      h2 {
-      }
-
-      .store-title {
-        font-size: 3rem;
-      }
-    }
-  }
-
-  .hero-content-container {
+  &-title {
     display: flex;
-    width: 100%;
-    gap: 3em;
-    max-width: 1000px;
-    background-color: var(--color-green-100);
-    flex-direction: row;
-    padding-bottom: 6em;
-
-    .inline-store-hero-img {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .store-hero-right {
-      display: flex;
-      flex-direction: column;
-      gap: 4em;
-      height: 100%;
-      justify-content: center;
-      align-items: center;
-
-      div {
-        text-align: center;
-      }
-
-      .__store-hero {
-        flex: 1;
-        min-width: 30em;
-      }
-
-      .sale-banner {
-        padding: 0em 1em 0em 1em;
-        border-left: 2px solid var(--color-green-300);
-        border-right: 2px solid var(--color-green-300);
-
-        h2 {
-          color: var(--color-dark);
-        }
-      }
-
-      .pickup-locations-button-container {
-        position: relative;
-        width: 100%;
-        display: flex;
-        justify-content: center;
-
-        .pickup-locations-button {
-          background-color: var(--color-green-200);
-          color: var(--color-dark);
-          border: 2px solid var(--color-green-300);
-          border-radius: $borderRadius;
-          padding: 0.5em 1em;
-          font-size: 1.2rem;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.3s ease;
-          font-family: "Londrina", sans-serif;
-
-          &:hover {
-            background-color: var(--color-green-300);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-          }
-        }
-
-        .pickup-locations-popover {
-          position: absolute;
-          top: 100%;
-          left: 50%;
-          transform: translateX(-50%);
-          margin-top: 0.5em;
-          background-color: white;
-          border: 2px solid var(--color-green-300);
-          border-radius: $borderRadius;
-          width: clamp(300px, 400px, 100%);
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-          z-index: 1000;
-
-          h3 {
-            color: var(--color-dark);
-            font-size: 1.2rem;
-            font-weight: 600;
-            border-bottom: 2px solid var(--color-green-200);
-            padding: 0.5em 0;
-          }
-
-          .pickup-locations-list {
-            display: flex;
-            align-items: flex-start;
-            flex-direction: column;
-            background-color: var(--color-light);
-            overflow: hidden;
-            border-radius: 8px;
-          }
-
-          .pickup-location-item {
-            display: flex;
-            width: 100%;
-            text-align: left;
-            flex-direction: column;
-            gap: 0.25em;
-            padding: 0.25em 0.75em;
-
-            .location-name {
-              font-weight: 600;
-              // color: var(--color-green-300);
-              font-size: 0.8rem;
-            }
-
-            .location-details {
-              color: var(--color-dark);
-              font-size: 0.9rem;
-            }
-          }
-        }
-      }
-    }
-
-    .store-text-container {
-      display: flex;
-      flex-direction: column;
-      gap: 1em;
-
-      .store-subtitle {
-        font-size: 1rem;
-        font-weight: 400;
-      }
-
-      .accordion-item {
-        margin: 1.5em 0em;
-        border: 1px solid var(--color-purple-200);
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        transition: all 0.3s ease;
-
-        &:hover {
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-          transform: translateY(-2px);
-
-          p {
-            font-weight: bold;
-          }
-        }
-
-        .accordion-header {
-          background: linear-gradient(
-            135deg,
-            var(--color-purple-200),
-            var(--color-purple-300)
-          );
-          padding: 1em 1.5em;
-          cursor: pointer;
-          color: white;
-          font-weight: 600;
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          transition: all 0.3s ease;
-
-          .accordion-icon {
-            font-size: 1.5em;
-            font-weight: bold;
-            line-height: 1;
-            transition: transform 0.3s ease;
-            min-width: 20px;
-            text-align: center;
-          }
-        }
-
-        span {
-          font-family: "Londrina";
-          font-weight: 300;
-          letter-spacing: 1px;
-          font-size: 1.1rem;
-          color: var(--color-light);
-        }
-
-        .accordion-content {
-          overflow: hidden;
-          background-color: white;
-          transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          padding: 0 1.5em;
-
-          p {
-            margin: 1em 0;
-            font-weight: 500;
-            line-height: 1.6;
-            color: var(--color-dark);
-          }
-
-          ul {
-            margin: 1em 0;
-            padding-left: 1.5em;
-
-            li {
-              margin: 0.5em 0;
-              line-height: 1.5;
-              color: var(--color-dark);
-            }
-          }
-
-          .advertised-coupon-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.4em;
-            margin: 1em 0;
-          }
-
-          .advertised-coupon-card {
-            display: flex;
-            align-items: baseline;
-            flex-wrap: wrap;
-            column-gap: 0.5em;
-            row-gap: 0.15em;
-            padding: 0.3em 0.55em 0.3em 0.65em;
-            line-height: 1.5;
-            background-color: var(--color-light);
-            border-left: 3px solid var(--color-green-300);
-            border-radius: 0 6px 6px 0;
-
-            .coupon-code {
-              font-family: "Courier New", Courier, monospace;
-              font-size: 0.85em;
-              font-weight: 700;
-              letter-spacing: 0.05em;
-              color: var(--color-dark);
-              background-color: var(--color-green-100);
-              padding: 0.1em 0.45em;
-              border-radius: 4px;
-              white-space: nowrap;
-            }
-
-            .coupon-description {
-              font-family: "Plus Jakarta Sans", sans-serif;
-              font-size: 0.8rem;
-              font-weight: 500;
-              color: var(--color-dark);
-
-              &::before {
-                content: "·";
-                margin-right: 0.45em;
-                color: var(--color-green-300);
-                font-weight: 700;
-              }
-            }
-          }
-
-          .bold {
-            font-weight: 600;
-            color: var(--color-purple-600);
-          }
-        }
-      }
-    }
-
-    // MOBILE store-hero-container
+    flex-direction: column;
+    gap: 0.5em;
+    line-height: 1.1;
+    padding-top: 0.5em;
   }
 
-  @media screen and (max-width: 950px) {
-    .hero-content-container {
-      padding-bottom: 0;
-    }
+  h3 {
+    font-size: 1.1rem;
+    color: var(--color-green-500);
+    margin: 0;
+  }
 
-    .store-title-container {
-      flex-direction: column;
-      width: 100%;
-      align-items: center;
-      text-align: center;
-      margin-bottom: 2em;
+  &-copy {
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    min-width: 0;
 
-      .store-text-container {
+    .store-sales-strip {
+      padding: 0.85em 1em;
+      background-color: var(--color-white);
+      border: 2px solid var(--color-green-300);
+      border-radius: $borderRadius;
+
+      .store-sales-label {
+        margin: 0 0 0.5em;
+        font-family: "Londrina", sans-serif;
+        font-size: 1.1rem;
+        letter-spacing: 0.04em;
+        color: var(--color-purple-200);
+      }
+
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
         display: flex;
         flex-direction: column;
+        gap: 0.5em;
+      }
+
+      li {
+        display: flex;
+        gap: 0.75em;
         align-items: center;
-        width: 100%;
-
-        .store-subtitle {
-          max-width: 80%;
-        }
-
-        .accordion {
-          display: flex;
-          flex-direction: column;
-          gap: 1em;
-        }
-
-        .accordion-item {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          align-items: center;
-          width: 90%;
-          margin: 0 auto;
-
-          .accordion-header {
-            width: 100%;
-            text-align: center;
-            font-size: 0.95em;
-            padding: 0.8em 1em;
-          }
-
-          .accordion-content {
-            width: 100%;
-            text-align: left;
-            padding: 0 1em;
-
-            p {
-              font-size: 1rem;
-            }
-
-            &.open {
-              padding: 1em;
-            }
-          }
-        }
       }
 
-      .__store-hero {
-        width: 80%;
-        margin-top: 0;
-      }
-    }
-
-    .pickup-locations-button-container.mobile {
-      width: 100%;
-      display: flex;
-      justify-content: center;
-      margin-top: 1em;
-
-      .pickup-locations-button {
-        background-color: var(--color-green-200);
-        color: var(--color-dark);
-        border: 2px solid var(--color-green-300);
-        border-radius: $borderRadius;
-        padding: 1em 2.5em;
-        font-size: 1.2rem;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        font-family: "Londrina", sans-serif;
-        width: auto;
-
-        &:active {
-          background-color: var(--color-green-300);
-          transform: scale(0.98);
-        }
+      strong {
+        flex-shrink: 0;
+        font-family: "Courier New", Courier, monospace;
+        background-color: var(--color-light);
+        padding: 0.15em 0.45em;
+        text-align: center;
+        border-radius: 4px;
+        min-width: 8.4rem;
       }
     }
   }
 
-  .store-content-container {
-    display: flex;
-    width: 100%;
-    min-height: 80vh;
-    //MOBILE
+  &-photo {
+    grid-column: 2;
+    justify-self: center;
+    align-self: center;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: $borderRadius;
+  }
 
-    @media screen and (max-width: 950px) {
-      flex-direction: column;
-      height: fit-content;
+  &-lower {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  h1 {
+    font-family: "Londrina", sans-serif;
+    font-weight: 400;
+    font-size: 2.6rem;
+    color: var(--color-purple-200);
+    margin: 0;
+  }
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+    font-size: 1.02rem;
+  }
+
+  @media screen and (max-width: 1100px) {
+    grid-template-columns: 1fr;
+    gap: 0.75em;
+    padding: 1em 0.75em;
+
+    &-photo {
+      display: none;
+    }
+
+    &-lower {
+      grid-column: 1;
+    }
+
+    &-copy {
+      grid-column: 1;
+      gap: 1.1em;
+      padding: 0;
+
+      .store-sales-strip {
+        padding: 1em 0.85em;
+
+        .store-sales-label {
+          margin-bottom: 0.65em;
+          font-size: 1.05rem;
+        }
+
+        ul {
+          gap: 0.65em;
+        }
+
+        li {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.35em;
+          padding: 0.65em 0.75em;
+          font-size: 0.9rem;
+          line-height: 1.45;
+          background-color: var(--color-light);
+          border-left: 3px solid var(--color-green-300);
+          border-radius: 0 $borderRadius $borderRadius 0;
+        }
+
+        strong {
+          padding: 0;
+          min-width: 0;
+          color: var(--color-green-500);
+          width: fit-content;
+        }
+      }
+    }
+
+    h1 {
+      font-size: 2rem;
+      line-height: 1.1;
+    }
+    h3 {
+      font-size: 1rem;
+    }
+
+    .store-details-toggle {
+      font-size: 1.05rem;
+      padding: 0.55em 0.65em 0.55em 0.75em;
     }
   }
 }
 
-// Mobile modal styles - at root level for proper scoping
-@media screen and (max-width: 950px) {
-  .pickup-locations-modal-overlay {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    background-color: rgba(0, 0, 0, 0.5) !important;
-    z-index: 1000 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 1em !important;
+.store-catalog-loading {
+  margin: 0;
+  padding: 1em 0;
+}
+
+.store-unavailable {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1em;
+  padding: 1.4em 1.1em;
+  background-color: var(--color-white);
+  border-radius: $borderRadius;
+  border: 2px solid var(--color-green-300);
+
+  p {
+    margin: 0;
+    line-height: 1.5;
   }
+}
 
-  .pickup-locations-modal {
-    position: relative !important;
-    background-color: white !important;
-    border-radius: $borderRadius !important;
-    width: 100% !important;
-    max-width: 500px !important;
-    overflow: hidden !important;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
-
-    .pickup-locations-modal-header {
-      display: flex !important;
-      justify-content: space-between !important;
-      align-items: center !important;
-      padding: 1.5em !important;
-      border-bottom: 2px solid var(--color-green-200) !important;
-
-      h3 {
-        color: var(--color-dark) !important;
-        margin: 0 !important;
-        font-size: 1.3rem !important;
-        font-weight: 600 !important;
-      }
-
-      .close-button {
-        background: none !important;
-        border: none !important;
-        cursor: pointer !important;
-        padding: 4px !important;
-        width: 32px !important;
-        height: 32px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        border-radius: 50% !important;
-        transition: background-color 0.2s ease !important;
-        flex-shrink: 0 !important;
-
-        svg {
-          width: 24px !important;
-          height: 24px !important;
-        }
-
-        &:hover {
-          background-color: var(--color-light) !important;
-        }
-
-        &:active {
-          background-color: rgba(0, 0, 0, 0.1) !important;
-        }
-      }
-    }
-
-    .pickup-locations-list {
-      max-height: 60vh !important;
-      padding: 1em !important;
-      display: flex !important;
-      height: 100% !important;
-      flex-direction: column !important;
-      gap: 0.75em !important;
-      overflow-y: auto !important;
-    }
-
-    .pickup-location-item {
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 0.25em !important;
-      padding: 1em !important;
-      background-color: var(--color-light) !important;
-      border-radius: 8px !important;
-      border-left: 3px solid var(--color-green-200) !important;
-
-      .location-name {
-        font-weight: 600 !important;
-        color: var(--color-green-300) !important;
-        font-size: 1rem !important;
-      }
-
-      .location-details {
-        color: var(--color-dark) !important;
-        font-size: 0.9rem !important;
-      }
-    }
+@media screen and (max-width: 1100px) {
+  .store-page {
+    width: 100%;
+    margin-top: 6em;
+    padding: 0 0.75em 2em;
+    gap: 0.65em;
   }
 }

@@ -1,0 +1,147 @@
+@import "../../assets/colors.scss";
+
+.store-details {
+  // width: min(36rem, 100%);
+}
+
+@media screen and (max-width: 1100px) {
+  .store-details {
+    width: 100%;
+  }
+}
+
+.store-details-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  width: 100%;
+  background-color: var(--color-light);
+  border: 2px solid var(--color-green-300);
+  border-radius: $borderRadius;
+  color: var(--color-dark);
+  padding: 0.62em 0.75em 0.62em 0.9em;
+  font-family: "Londrina", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.store-details-toggle-label {
+  min-width: 0;
+}
+
+.store-details-toggle-icon {
+  position: relative;
+  flex-shrink: 0;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 999px;
+  background-color: var(--color-green-100);
+  color: var(--color-purple-200);
+  font-size: 1rem;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    background-color: currentColor;
+    transform: translate(-50%, -50%);
+  }
+
+  &::before {
+    width: 0.55em;
+    height: 0.12em;
+  }
+
+  &::after {
+    width: 0.12em;
+    height: 0.55em;
+  }
+}
+
+.store-details-toggle[aria-expanded="true"] .store-details-toggle-icon::after {
+  display: none;
+}
+
+.store-details-toggle:hover {
+  // background-color: var(--color-white);
+  border-color: var(--color-green-500);
+}
+
+.store-details-toggle:hover .store-details-toggle-icon {
+  background-color: var(--color-green-200);
+}
+
+.store-details-toggle:focus-visible {
+  outline: 2px solid var(--color-purple-200);
+  outline-offset: 3px;
+}
+
+.store-details-toggle[aria-expanded="true"] {
+  // background-color: var(--color-white);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.store-details-toggle[aria-expanded="true"] .store-details-toggle-icon {
+  background-color: var(--color-green-300);
+  color: var(--color-light);
+}
+
+.store-details-panel {
+  margin-top: 0;
+  padding: 1em 1.1em 1.2em;
+  background-color: var(--color-white);
+  border: 2px solid var(--color-green-300);
+  border-top: 0;
+  border-radius: 0 0 $borderRadius $borderRadius;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+}
+
+.store-details-panel h2 {
+  font-family: "Londrina", sans-serif;
+  font-weight: 400;
+  font-size: 1.25rem;
+  margin: 0 0 0.35em;
+  color: var(--color-purple-200);
+}
+
+.store-details-panel p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.store-details-coupons,
+.store-details-locations {
+  list-style: none;
+  margin: 0.6em 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+.store-details-coupons li,
+.store-details-locations li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+  padding: 0.45em 0.65em;
+  background-color: var(--color-light);
+  border-left: 3px solid var(--color-green-300);
+}
+
+.store-details-coupons strong {
+  font-family: "Courier New", Courier, monospace;
+  letter-spacing: 0.04em;
+}
